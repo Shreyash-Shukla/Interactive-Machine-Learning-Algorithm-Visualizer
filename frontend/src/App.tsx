@@ -4,6 +4,8 @@ import {
   Activity,
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   CircleHelp,
   Clock3,
@@ -261,7 +263,7 @@ function App() {
         setCustomTraining(result);
       }
       setIndex(0);
-      setPlaying(true);
+      setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setToken(null);
@@ -655,7 +657,7 @@ function App() {
           )}
         </aside>
 
-        <main className="main-content">
+        <main className={`main-content ${token ? "admin-main" : ""}`}>
           <div className="content-heading">
             <div>
             <div className="eyebrow violet">{algorithmNames[algorithm]} / {algorithm === "knn" || isClassification ? "Prediction" : "Training replay"}</div>
@@ -928,6 +930,19 @@ function App() {
                     <Play size={18} fill="currentColor" />
                   )}
                 </button>
+                <button className="icon-button" type="button" aria-label="Previous recorded step"
+                  disabled={!playback || index === 0} onClick={() => { setPlaying(false); setIndex((previous) => Math.max(0, previous - 1)); }}>
+                  <ChevronLeft size={18} />
+                </button>
+                <button className="icon-button" type="button" aria-label="Next recorded step"
+                  disabled={!playback || index >= playback.snapshots.length - 1}
+                  onClick={() => {
+                    if (!playback) return;
+                    setPlaying(false);
+                    setIndex((previous) => Math.min(playback.snapshots.length - 1, previous + 1));
+                  }}>
+                  <ChevronRight size={18} />
+                </button>
                 <button
                   className="icon-button"
                   type="button"
@@ -945,7 +960,7 @@ function App() {
               <div className="timeline">
                 <div className="timeline-labels">
                   <strong>{algorithm === "kmeans" ? "Clustering progress" : "Training progress"}</strong>
-                  <span>
+                  <span aria-live={playing ? "off" : "polite"}>
                     {algorithm === "kmeans" ? `Iteration ${clusterSnapshot?.iteration ?? 0} / ${clusterTraining?.total_iterations ?? maxIterations}` :
                       `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
                   </span>
@@ -961,6 +976,9 @@ function App() {
                   <input
                     type="range"
                     aria-label="Training timeline"
+                    aria-valuetext={algorithm === "kmeans"
+                      ? `Iteration ${clusterSnapshot?.iteration ?? 0} of ${clusterTraining?.total_iterations ?? maxIterations}`
+                      : `Epoch ${snapshot?.epoch ?? 0} of ${training?.total_epochs ?? epochs}`}
                     min={0}
                     max={Math.max(0, (playback?.snapshots.length ?? 1) - 1)}
                     value={index}

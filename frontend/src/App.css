@@ -307,6 +307,9 @@
   .main-content { order: 1; padding: 22px 20px; }
   .sidebar { order: 2; border-right: 0; border-top: 1px solid var(--line); padding: 23px 20px; }
   .public-sidebar, .sidebar .algorithm-section, .sidebar .dataset-section { display: none; }
+  .sidebar:not(.public-sidebar) { order: 0; border-top: 0; border-bottom: 1px solid var(--line); }
+  .sidebar:not(.public-sidebar) .algorithm-section, .sidebar:not(.public-sidebar) .dataset-section { display: block; }
+  .admin-main .mobile-algorithm, .admin-main .mobile-dataset { display: none; }
   .sidebar-intro { display: none; }
   .side-section { padding-top: 15px; }
   .bottom-grid { grid-template-columns: 1fr 1fr; }
@@ -317,6 +320,14 @@
 }
 @media (max-width: 650px) {
   .app-header { height: 56px; padding: 0 16px; }
+  .app-header .ghost.small, .export-button, .region-controls button, .chart-reset { min-height: 44px; }
+  .play-button, .icon-button { width: 44px; height: 44px; }
+  .speed select, .sidebar .select-wrap select, .prediction-settings select, .classification-query-grid input, .prediction-row input, .dialog-content input { min-height: 44px; }
+  .timeline-track { height: 44px; display: flex; align-items: center; }
+  .timeline-track::after { content: ""; position: absolute; left: 0; right: 0; top: 19.5px; height: 5px; border-radius: 2px; background: #444449; pointer-events: none; }
+  .timeline-track::before { top: 19.5px; z-index: 1; }
+  .timeline input { position: relative; z-index: 2; height: 44px; background: transparent; }
+  .timeline input::-webkit-slider-runnable-track { height: 5px; background: transparent; }
   .brand-tagline, .admin-pill { display: none; }
   .main-content { padding: 19px 16px; }
   .content-heading { margin-bottom: 16px; }

@@ -87,7 +87,9 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
       : [{ name: "Data points", type: "scatter", data: points.map((point) => [point.x, point.y]),
           symbolSize: 9, itemStyle: { color: "#e6e6e8", opacity: 0.86 } }],
   };
-  return <div className="chart-wrap"><ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} /></div>;
+  return <div className="chart-wrap" role="img" aria-label={`Cluster map with ${points.length} points and ${clusters} clusters. ${snapshot ? `Selected iteration ${snapshot.iteration}.` : "No clustering result."}`}>
+    <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  </div>;
 }
 
 export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel }: {
@@ -107,7 +109,9 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel 
         itemStyle: { color: colors[1], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5 }]),
     ],
   };
-  return <div className="chart-wrap"><ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} /></div>;
+  return <div className="chart-wrap" role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
+    <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  </div>;
 }
 
 export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], regions, xLabel, yLabel }: {
@@ -157,5 +161,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
       }] : []),
     ],
   };
-  return <div className="chart-wrap"><ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} /></div>;
+  return <div className="chart-wrap" role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features to classify a point."}`}>
+    <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  </div>;
 }

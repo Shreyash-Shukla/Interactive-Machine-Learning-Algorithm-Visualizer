@@ -139,7 +139,7 @@ export function RegressionChart({
     ],
   };
   return (
-    <div className="chart-wrap">
+    <div className="chart-wrap" role="group" aria-label={`Regression plot with ${points.length} points. ${snapshot ? `Epoch ${snapshot.epoch}: slope ${fmt(snapshot.slope)}, intercept ${fmt(snapshot.intercept)}.` : "No model loaded."}`}>
       <button
         className="chart-reset"
         type="button"
@@ -210,7 +210,9 @@ export function ResidualChart({ points, snapshot, xLabel }: {
         symbolSize: 8, itemStyle: { color: "#7cb5ef", opacity: 0.85 } },
     ],
   };
-  return <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />;
+  return <div role="img" aria-label={`Residual plot for ${points.length} points at epoch ${snapshot.epoch}. Positive values are above the model line; negative values are below.`}>
+    <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />
+  </div>;
 }
 
 export function LossChart({
@@ -285,11 +287,13 @@ export function LossChart({
     ],
   };
   return (
+    <div role="img" aria-label={`${valueLabel} over ${snapshots.length} recorded ${stepLabel.toLowerCase()} states. ${current ? `Selected ${stepLabel.toLowerCase()} ${current.epoch}: ${fmt(current.loss)}.` : "No state selected."}`}>
     <ReactEChartsCore
       echarts={echarts}
       option={option}
       notMerge
       style={{ height: 178, width: "100%" }}
     />
+    </div>
   );
 }
