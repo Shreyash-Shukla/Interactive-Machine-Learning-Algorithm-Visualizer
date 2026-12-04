@@ -164,6 +164,7 @@
 .speed select { min-height: 30px; padding: 3px 25px 3px 9px; }
 .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: stretch; }
 .metrics-panel, .loss-panel { min-width: 0; padding: 17px 19px; }
+.residual-panel { margin-top: 12px; padding: 17px 19px 5px; min-width: 0; }
 .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; margin-top: 13px; }
 .metric { padding: 8px 8px 11px 0; min-width: 0; }
 .metric:nth-child(even) { padding-left: 17px; }

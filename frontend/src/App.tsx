@@ -24,7 +24,7 @@ import { predictKnn } from "./lib/knn";
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
-import { LossChart, RegressionChart } from "./components/Charts";
+import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart } from "./components/AlgorithmCharts";
 import { classificationColors } from "./lib/chartColors";
 import { Button } from "./components/ui/button";
@@ -945,6 +945,12 @@ function App() {
               )}
             </section>
           </div>}
+          {algorithm === "linear" && snapshot && <section className="panel residual-panel">
+            <div className="panel-title"><div><h3>Residuals</h3>
+              <span>Actual minus predicted at epoch {snapshot.epoch}. Points near zero have smaller errors.</span>
+            </div></div>
+            <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
+          </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Cluster summary</h3><span>At the selected iteration</span></div></div>

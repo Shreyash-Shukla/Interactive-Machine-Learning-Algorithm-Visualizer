@@ -12,6 +12,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
+import { residualsFor } from "../lib/residuals";
 
 const axis = {
   axisLine: { lineStyle: { color: "#444449" } },
@@ -162,6 +163,54 @@ export function RegressionChart({
       />
     </div>
   );
+}
+
+export function ResidualChart({ points, snapshot, xLabel }: {
+  points: Point[];
+  snapshot: Snapshot;
+  xLabel: string;
+}) {
+  const residuals = residualsFor(points, snapshot);
+  const minX = Math.min(...points.map(({ x }) => x));
+  const maxX = Math.max(...points.map(({ x }) => x));
+  const xPad = (maxX - minX || 1) * 0.1;
+  const maxError = Math.max(1e-9, ...residuals.map(({ error }) => Math.abs(error)));
+  const option: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    grid: { left: 65, right: 26, top: 18, bottom: 49 },
+    tooltip: {
+      trigger: "item",
+      backgroundColor: "#27272b",
+      borderColor: "#55555a",
+      textStyle: { color: "#f5f5f3" },
+      formatter: (params: unknown) => {
+        const item = params as { dataIndex: number; seriesName: string };
+        if (item.seriesName !== "Residual") return "Zero error";
+        const residual = residuals[item.dataIndex];
+        return `X: <b>${fmt(residual.x)}</b><br/>Actual: <b>${fmt(residual.actual)}</b><br/>Predicted: <b>${fmt(residual.predicted)}</b><br/>Residual: <b>${fmt(residual.error)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "value", name: xLabel, nameLocation: "middle", nameGap: 34,
+      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      min: minX - xPad, max: maxX + xPad,
+      ...axis, splitLine: { show: false },
+    },
+    yAxis: {
+      type: "value", name: "Actual − predicted", nameLocation: "middle", nameGap: 50,
+      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      min: -maxError * 1.15, max: maxError * 1.15,
+      ...axis,
+    },
+    series: [
+      { name: "Zero error", type: "line", data: [[minX - xPad, 0], [maxX + xPad, 0]],
+        showSymbol: false, lineStyle: { color: "#77777d", width: 1, type: "dashed" }, silent: true },
+      { name: "Residual", type: "scatter", data: residuals.map(({ x, error }) => [x, error]),
+        symbolSize: 8, itemStyle: { color: "#7cb5ef", opacity: 0.85 } },
+    ],
+  };
+  return <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />;
 }
 
 export function LossChart({
