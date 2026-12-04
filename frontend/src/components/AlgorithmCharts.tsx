@@ -8,12 +8,12 @@ import type { ClusterSnapshot, LabeledPoint, Point } from "../types";
 import type { Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
 import type { ClassCentroid } from "../lib/nearest-centroid";
-import { classificationColors } from "../lib/chartColors";
+import { classificationColors, clusterColors } from "../lib/chartColors";
 import { centroidPaths } from "../lib/centroid-paths";
 
 echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
-const colors = ["#7cb5ef", "#efb56d", "#b695e8", "#80baa7", "#e58e9b"];
+const colors = clusterColors;
 const axis = {
   axisLine: { lineStyle: { color: "#55555a" } },
   axisTick: { show: false },

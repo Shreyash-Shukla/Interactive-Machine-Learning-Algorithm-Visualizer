@@ -26,7 +26,8 @@ import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart } from "./components/AlgorithmCharts";
-import { classificationColors } from "./lib/chartColors";
+import { classificationColors, clusterColors } from "./lib/chartColors";
+import { summarizeClusters } from "./lib/cluster-stats";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -113,6 +114,7 @@ function App() {
   const playback = algorithm === "kmeans" ? clusterTraining : training;
   const snapshot = training?.snapshots[index] ?? null;
   const clusterSnapshot = clusterTraining?.snapshots[index] ?? null;
+  const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
   const excluded = dataset ? isClassification ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
@@ -1019,6 +1021,18 @@ function App() {
                 <div className="empty-loss">Train the model to see inertia over time.</div>}
             </section>
           </div>}
+          {algorithm === "kmeans" && clusterSnapshot && <section className="panel cluster-details">
+            <div className="panel-title"><div><h3>Inside each cluster</h3>
+              <span>At iteration {clusterSnapshot.iteration} · spread is the root mean square distance to the center after axis scaling.</span>
+            </div></div>
+            <div className="cluster-stat-head"><span>Cluster and center</span><span>Points</span><span>RMS spread</span></div>
+            <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row" key={group}>
+              <div className="cluster-identity"><i style={{ backgroundColor: clusterColors[group] }} />
+                <div><strong>Cluster {group + 1}</strong><small>Center ({format(clusterSnapshot.centroids[group][0])}, {format(clusterSnapshot.centroids[group][1])})</small></div>
+              </div>
+              <strong>{count}</strong><strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
+            </div>)}</div>
+          </section>}
           <footer className="app-footer">
             <span>
               <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
