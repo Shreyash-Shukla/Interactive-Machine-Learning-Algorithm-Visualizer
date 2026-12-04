@@ -17,6 +17,7 @@ The original requirements and implementation plan are in [build.md](build.md).
 - React/TypeScript workspace with Apache ECharts scatterplot, fitted line, synchronized loss chart and metrics, playback, speed control, scrubbing, zoom and reset.
 - A residual plot that shows actual minus predicted for every point at the selected regression epoch.
 - An epoch-synchronized gradient descent explainer using the trainer's actual standardized parameters, loss, gradients, and learning rate.
+- Admin regression runs can be compared with the preceding run on the same points (or the bundled example on the first run), with an overlaid loss curve and final metrics.
 - Admin-only CSV/JSON upload, data preview, numeric feature and class label selection, training settings, login, and logout.
 - FastAPI endpoints for health, login, token verification, and protected training. Argon2 password hashes, 30-minute signed tokens, bounded requests, validation, limited concurrency, rate limits, and exact-origin CORS.
 

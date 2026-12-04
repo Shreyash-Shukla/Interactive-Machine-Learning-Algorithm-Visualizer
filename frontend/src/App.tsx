@@ -75,12 +75,14 @@ function App() {
   const [classInputX, setClassInputX] = useState("");
   const [classInputY, setClassInputY] = useState("");
   const [customTraining, setCustomTraining] = useState<Training | null>(null);
+  const [comparisonTraining, setComparisonTraining] = useState<{ training: Training; label: string } | null>(null);
   const [customClusterTraining, setCustomClusterTraining] = useState<ClusterTraining | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
   const clusterExample = clusterExamples.find((item) => item.id === exampleId) ?? clusterExamples[0];
   const classificationExample = classificationExamples.find((item) => item.id === exampleId) ?? classificationExamples[0];
@@ -153,9 +155,11 @@ function App() {
   }, [playing, speed, playback]);
 
   function clearRun() {
+    runGeneration.current += 1;
     setPlaying(false);
     setIndex(0);
     setCustomTraining(null);
+    setComparisonTraining(null);
     setCustomClusterTraining(null);
     setLinearInput("");
     setKnnInput("");
@@ -224,6 +228,7 @@ function App() {
   }
   async function runTraining() {
     if (!token || trainingBusy || selectionError) return;
+    const generation = runGeneration.current;
     setTrainingBusy(true);
     setError("");
     setSlow(false);
@@ -232,9 +237,14 @@ function App() {
     try {
       if (algorithm === "kmeans") {
         const result = await trainKMeans(points, clusters, maxIterations, token);
+        if (generation !== runGeneration.current) return;
         setCustomClusterTraining(result);
       } else {
         const result = await train(points, learningRate, epochs, token);
+        if (generation !== runGeneration.current) return;
+        setComparisonTraining(customTraining
+          ? { training: customTraining, label: "Previous run" }
+          : dataset ? null : { training: linearExample.training, label: "Bundled example" });
         setCustomTraining(result);
       }
       setIndex(0);
@@ -253,9 +263,11 @@ function App() {
     }
   }
   function signOut() {
+    runGeneration.current += 1;
     setToken(null);
     setDataset(null);
     setCustomTraining(null);
+    setComparisonTraining(null);
     setCustomClusterTraining(null);
     setClassInputX("");
     setClassInputY("");
@@ -957,7 +969,8 @@ function App() {
                 </div>
               </div>
               {training ? (
-                <LossChart snapshots={training.snapshots} current={snapshot} />
+                <LossChart snapshots={training.snapshots} current={snapshot}
+                  comparisonSnapshots={comparisonTraining?.training.snapshots} />
               ) : (
                 <div className="empty-loss">
                   Train the model to see loss over time.
@@ -965,6 +978,22 @@ function App() {
               )}
             </section>
           </div>}
+          {algorithm === "linear" && customTraining && comparisonTraining && <section className="panel comparison-panel">
+            <div className="panel-title"><div><h3>Compare regression runs</h3>
+              <span>Both runs use the same selected points. Metrics use each run's final model.</span>
+            </div></div>
+            <div className="comparison-scroll"><table className="comparison-table">
+              <thead><tr><th scope="col">Measure</th><th scope="col">Current run</th><th scope="col">{comparisonTraining.label}</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Learning rate</th><td>{customTraining.settings.learning_rate}</td><td>{comparisonTraining.training.settings.learning_rate}</td></tr>
+                <tr><th scope="row">Epochs</th><td>{customTraining.total_epochs}</td><td>{comparisonTraining.training.total_epochs}</td></tr>
+                <tr><th scope="row">Final MSE</th><td>{format(customTraining.final_metrics.mse)}</td><td>{format(comparisonTraining.training.final_metrics.mse)}</td></tr>
+                <tr><th scope="row">Final MAE</th><td>{format(customTraining.final_metrics.mae)}</td><td>{format(comparisonTraining.training.final_metrics.mae)}</td></tr>
+                <tr><th scope="row">Final R²</th><td>{format(customTraining.final_metrics.r2, 3)}</td><td>{format(comparisonTraining.training.final_metrics.r2, 3)}</td></tr>
+              </tbody>
+            </table></div>
+            <p className="comparison-key"><span className="current-line" /> Current loss <span className="previous-line" /> {comparisonTraining.label} loss</p>
+          </section>}
           {algorithm === "linear" && snapshot && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals</h3>
               <span>Actual minus predicted at epoch {snapshot.epoch}. Points near zero have smaller errors.</span>

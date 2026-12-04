@@ -216,11 +216,13 @@ export function ResidualChart({ points, snapshot, xLabel }: {
 export function LossChart({
   snapshots,
   current,
+  comparisonSnapshots,
   stepLabel = "Epoch",
   valueLabel = "MSE",
 }: {
   snapshots: { epoch: number; loss: number }[];
   current: { epoch: number; loss: number } | null;
+  comparisonSnapshots?: { epoch: number; loss: number }[];
   stepLabel?: string;
   valueLabel?: string;
 }) {
@@ -234,20 +236,28 @@ export function LossChart({
       borderColor: "#55555a",
       textStyle: { color: "#f5f5f3" },
       formatter: (params: unknown) => {
-        const p = (params as { value: [number, number] }[])[0];
-        return p
-          ? `${stepLabel} ${p.value[0]}<br/>${valueLabel}: <b>${fmt(p.value[1])}</b>`
+        const items = (params as { seriesName: string; seriesType: string; value: [number, number] }[])
+          .filter((item) => item.seriesType === "line");
+        return items.length
+          ? `${stepLabel} ${items[0].value[0]}<br/>${items.map((item) => `${item.seriesName}: <b>${fmt(item.value[1])}</b>`).join("<br/>")}`
           : "";
       },
     },
     xAxis: {
       type: "value",
       min: 0,
-      max: snapshots.at(-1)?.epoch ?? 1,
+      max: Math.max(snapshots.at(-1)?.epoch ?? 1, comparisonSnapshots?.at(-1)?.epoch ?? 1),
       ...axis,
     },
     yAxis: { type: "value", scale: true, ...axis },
     series: [
+      ...(comparisonSnapshots ? [{
+        type: "line" as const,
+        name: `Previous ${valueLabel}`,
+        data: comparisonSnapshots.map((s) => [s.epoch, s.loss]),
+        showSymbol: false, smooth: false,
+        lineStyle: { color: "#85858b", width: 1.5, type: "dashed" as const },
+      }] : []),
       {
         type: "line",
         name: valueLabel,

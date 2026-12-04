@@ -1,4 +1,35 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const examples = JSON.parse(readFileSync(new URL('../src/data/examples.json', import.meta.url), 'utf8'))
+
+test('admin compares consecutive regression runs on the same points', async ({ page }) => {
+  let requests = 0
+  await page.route('**/api/auth/login', route => route.fulfill({ json: { access_token: 'local-test-token', expires_in: 1800 } }))
+  await page.route('**/api/train', async route => {
+    requests += 1
+    const request = route.request().postDataJSON() as { learning_rate: number; epochs: number; points: unknown[] }
+    expect(request.points).toHaveLength(examples[0].points.length)
+    await route.fulfill({ json: { ...examples[0].training,
+      settings: { learning_rate: request.learning_rate, epochs: request.epochs },
+    } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Admin login' }).click()
+  await page.getByLabel('Password', { exact: true }).fill('local-test-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: /Train model/ }).click()
+  await expect(page.locator('.comparison-panel')).toContainText('Bundled example')
+  await page.getByRole('combobox', { name: 'Learning rate' }).selectOption('0.1')
+  await page.getByRole('button', { name: /Train model/ }).click()
+  await expect(page.locator('.comparison-panel')).toContainText('Previous run')
+  await expect(page.locator('.comparison-table tbody tr').first().locator('td')).toHaveText(['0.1', '0.05'])
+  expect(requests).toBe(2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByRole('combobox', { name: 'Explore a dataset' }).selectOption('ads')
+  await expect(page.locator('.comparison-panel')).toHaveCount(0)
+})
 
 test('public replay stays synchronized and needs no training request', async ({ page }) => {
   const calls: string[] = []
