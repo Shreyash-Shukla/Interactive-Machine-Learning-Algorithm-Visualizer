@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Clock3,
   CloudUpload,
+  Download,
   LockKeyhole,
   LogOut,
   Eye,
@@ -143,6 +144,9 @@ function App() {
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
     ? classifyNaiveBayes(classPoints, classQuery) : null;
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
+  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "kmeans" ? clusterTraining
+    : algorithm === "knn" ? knnResult : algorithm === "knn-class" ? classResult
+      : algorithm === "centroid" ? centroidResult : naiveBayesResult);
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -283,6 +287,31 @@ function App() {
     setIndex(0);
     setPlaying(false);
     setError("");
+  }
+
+  function downloadResults() {
+    if (!exportReady) return;
+    const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
+      : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
+        : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
+          : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult }
+            : algorithm === "centroid" ? { query: classQuery, ...centroidResult }
+              : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence };
+    const data = {
+      format: "ml-lab-results", version: 1, algorithm,
+      dataset: { name: dataset?.name ?? example.title, source: dataset ? "uploaded" : "example",
+        xLabel, yLabel, points: isClassification ? classPoints : points },
+      result,
+    };
+    const name = (dataset?.name ?? example.title).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 80) || "dataset";
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ml-lab-${name}-${algorithm}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -642,9 +671,13 @@ function App() {
                     "Watch a model improve its fit with every recorded step."}
               </p>
             </div>
-            <span className="mode-badge">
-              <span /> {dataset ? "Custom data" : "Example data"}
-            </span>
+            <div className="heading-actions">
+              <span className="mode-badge"><span /> {dataset ? "Custom data" : "Example data"}</span>
+              <button className="ghost export-button" type="button" disabled={!exportReady}
+                onClick={downloadResults} aria-label="Download results as JSON">
+                <Download size={15} /> Download results
+              </button>
+            </div>
           </div>
 
           <div className="mobile-algorithm">

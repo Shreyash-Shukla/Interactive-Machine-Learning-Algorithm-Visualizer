@@ -3,6 +3,34 @@ import { readFileSync } from 'node:fs'
 
 const examples = JSON.parse(readFileSync(new URL('../src/data/examples.json', import.meta.url), 'utf8'))
 
+test('downloads the selected replay state and local prediction without credentials', async ({ page }) => {
+  await page.goto('/')
+  const replayDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download results as JSON' }).click()
+  const replay = await replayDownload
+  expect(replay.suggestedFilename()).toMatch(/-linear\.json$/)
+  const replayData = JSON.parse(readFileSync((await replay.path())!, 'utf8'))
+  expect(replayData.format).toBe('ml-lab-results')
+  expect(replayData.dataset.points).toHaveLength(16)
+  expect(replayData.result.selectedSnapshot.epoch).toBe(0)
+  await page.getByRole('slider', { name: 'Training timeline' }).fill('125')
+  const finalDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download results as JSON' }).click()
+  const finalData = JSON.parse(readFileSync((await (await finalDownload).path())!, 'utf8'))
+  expect(finalData.result.selectedSnapshot.epoch).toBe(500)
+  await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('knn')
+  await expect(page.getByRole('button', { name: 'Download results as JSON' })).toBeDisabled()
+  await page.getByRole('spinbutton', { name: 'Study hours (X)' }).fill('4')
+  const predictionDownload = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download results as JSON' }).click()
+  const predictionText = readFileSync((await (await predictionDownload).path())!, 'utf8')
+  const predictionData = JSON.parse(predictionText)
+  expect(predictionData.algorithm).toBe('knn')
+  expect(predictionData.result.neighbors).toHaveLength(3)
+  expect(predictionData.result.prediction).toBeCloseTo(57.6667, 3)
+  expect(predictionText).not.toMatch(/access_token|password|Authorization/)
+})
+
 test('admin compares consecutive regression runs on the same points', async ({ page }) => {
   let requests = 0
   await page.route('**/api/auth/login', route => route.fulfill({ json: { access_token: 'local-test-token', expires_in: 1800 } }))
