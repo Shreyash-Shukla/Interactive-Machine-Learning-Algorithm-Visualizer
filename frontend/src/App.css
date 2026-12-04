@@ -234,6 +234,19 @@
 .password-toggle { position: absolute; right: 5px; top: 4px; width: 34px; height: 34px; display: grid; place-items: center; color: #d1d1d6; background: transparent; border: 0; border-radius: 4px; }
 .password-toggle:hover { color: #fff; background: #303034; }
 .prediction-panel { margin-top: 12px; padding: 17px 19px; }
+.neighbor-details { margin-top: 12px; padding: 17px 19px 13px; }
+.neighbor-head, .neighbor-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 115px minmax(150px, .6fr); gap: 14px; align-items: center; }
+.neighbor-head { margin-top: 15px; padding: 0 0 8px; color: var(--muted); font-size: 12px; }
+.neighbor-head span:not(:first-child) { text-align: right; }
+.neighbor-rows { list-style: none; margin: 0; padding: 0; }
+.neighbor-rows li { padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
+.neighbor-primary { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.neighbor-primary strong, .neighbor-value strong { font-weight: 550; overflow-wrap: anywhere; }
+.neighbor-primary small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.neighbor-rank { color: var(--muted); min-width: 15px; }
+.neighbor-value { min-width: 0; text-align: right; }
+.neighbor-value small { display: none; }
+.neighbor-foot { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .prediction-settings { width: min(220px, 100%); margin-top: 14px; }
 .classification-query-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(135px, .9fr); gap: 14px; align-items: end; margin-top: 16px; }
 .classification-query-grid > div { min-width: 0; }
@@ -310,6 +323,12 @@
   .classification-legend { padding: 0 14px 12px; }
   .cluster-path-note { padding: 0 14px 12px; }
   .cluster-stat-head, .cluster-stat-row { grid-template-columns: minmax(0, 1fr) 42px 78px; gap: 7px; }
+  .neighbor-head { display: none; }
+  .neighbor-rows { margin-top: 12px; }
+  .neighbor-rows li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+  .neighbor-primary { grid-column: 1 / -1; }
+  .neighbor-value { text-align: left; }
+  .neighbor-value small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
   .optimizer-steps li { padding: 2px 9px; }
   .optimizer-steps strong { font-size: 14px; }
 }

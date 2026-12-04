@@ -12,6 +12,7 @@ The original requirements and implementation plan are in [build.md](build.md).
 - K-Means charts trace each center's recorded path up to the selected playback iteration.
 - Per-cluster summaries show membership counts, center coordinates, and root mean square spread in the trainer's scaled space.
 - KNN regression written from scratch in TypeScript. It averages the Y values of the K nearest X values, highlights those neighbors, and runs locally with no backend request or training epochs.
+- KNN prediction details rank neighbors by distance and show each Y contribution or class vote.
 - KNN classification written from scratch in TypeScript. It finds nearest neighbors using two numeric features, tallies their category labels, and shows the vote on the chart. Two distinct labeled synthetic examples are bundled.
 - Nearest centroid classification written from scratch in TypeScript. It computes the mean feature point for each class, then predicts the class of the nearest center. The class centers and query appear on the chart; it uses the same labeled examples and upload format as KNN classification.
 - Gaussian Naive Bayes classification written from scratch in TypeScript. It computes class priors, feature means, and variances under a normal distribution model, then calculates normalized posterior probabilities via Bayes' theorem. Class distribution means and query appear on the chart; it supports the same labeled examples and upload format as KNN classification.

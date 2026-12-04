@@ -794,7 +794,6 @@ function App() {
             </div>
             {knnInput && knnX === null && <p className="field-error">Enter a finite X value within ±1e12.</p>}
             {selectionError && <p className="field-error">{selectionError}</p>}
-            {knnResult && <p className="side-hint">Using points at X = {knnResult.neighbors.map(({ point }) => format(point.x)).join(", ")}.</p>}
             <p className="side-hint">KNN averages nearby Y values. It does not train over epochs.</p>
           </section>}
 
@@ -826,6 +825,24 @@ function App() {
             {algorithm === "centroid" && <p className="side-hint">The diamonds show class centers. The closest center determines the prediction; exact ties use the first class in the data. No training epochs are needed.</p>}
             {algorithm === "naive-bayes" && <p className="side-hint">Diamonds mark class feature means. The normal distribution evaluates likelihood for each class, multiplied by prior probability. No backend request is needed.</p>}
             {algorithm === "knn-class" && <p className="side-hint">Distance uses both features, scaled to their training ranges. No backend request is needed.</p>}
+          </section>}
+
+          {(knnResult || classResult) && <section className="panel neighbor-details">
+            <div className="panel-title"><div><h3>Neighbors behind this result</h3>
+              <span>{knnResult ? "Distance is the absolute difference in X; each Y contributes equally to the average." :
+                "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
+            </div></div>
+            <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
+            <ol className="neighbor-rows">{(knnResult?.neighbors ?? classResult?.neighbors ?? []).map(({ point, distance, index: pointIndex }, rank) => <li key={pointIndex}>
+              <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
+                <div><strong>({format(point.x)}, {format(point.y)})</strong>
+                  {"label" in point && typeof point.label === "string" && <small>{point.label}</small>}</div>
+              </div>
+              <div className="neighbor-value"><small>Distance</small><strong>{format(distance, 4)}</strong></div>
+              <div className="neighbor-value"><small>Contribution</small><strong>{"label" in point ? `+1 vote for ${point.label}` : format(point.y / (knnResult?.neighbors.length ?? 1), 4)}</strong></div>
+            </li>)}</ol>
+            <p className="neighbor-foot">{knnResult ? `Sum of Y / K = ${format(knnResult.prediction, 4)} ${yLabel}` :
+              `Votes: ${classResult?.votes.map(({ label, count }) => `${label} ${count}`).join(" · ")}`}</p>
           </section>}
 
           {(algorithm === "linear" || algorithm === "kmeans") && <section className="panel playback-panel">
