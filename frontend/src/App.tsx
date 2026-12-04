@@ -28,6 +28,7 @@ import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart } from "./components/AlgorithmCharts";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
+import { decisionRegions } from "./lib/decision-regions";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -82,6 +83,7 @@ function App() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [dragging, setDragging] = useState(false);
+  const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -129,7 +131,10 @@ function App() {
   const classQuery = classX !== null && classY !== null ? { x: classX, y: classY } : null;
   const classResult = algorithm === "knn-class" && !selectionError && classQuery && classPoints.length >= neighbors
     ? classifyKnn(classPoints, classQuery, neighbors) : null;
-  const classes = [...new Set(classPoints.map((point) => point.label))];
+  const classes = useMemo(() => [...new Set(classPoints.map((point) => point.label))], [classPoints]);
+  const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
+    ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes", neighbors)
+    : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, neighbors]);
   const centroids = algorithm === "centroid" && !selectionError ? fitCentroids(classPoints)
     : algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints).centroids : [];
   const centroidResult = algorithm === "centroid" && !selectionError && classQuery
@@ -719,6 +724,7 @@ function App() {
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
+                regions={regions}
                 xLabel={xLabel} yLabel={yLabel} />}
             {isClassification && <div className="classification-legend">
               {classes.slice(0, 8).map((label, index) => <span key={label}>
@@ -726,6 +732,12 @@ function App() {
               </span>)}
               {algorithm === "centroid" && <span>◆ Class center · ▲ Query</span>}
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
+            </div>}
+            {isClassification && !selectionError && <div className="region-controls">
+              <span>Tinted cells sample this classifier's predicted class across the chart.</span>
+              <button type="button" onClick={() => setShowDecisionRegions((shown) => !shown)}>
+                {showDecisionRegions ? "Hide regions" : "Show regions"}
+              </button>
             </div>}
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
             {algorithm === "linear" ? <div className="equation-strip">

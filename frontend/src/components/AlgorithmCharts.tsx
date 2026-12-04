@@ -1,19 +1,24 @@
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
-import { ScatterChart, LineChart } from "echarts/charts";
+import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import type { EChartsOption } from "echarts";
+import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import type { ClusterSnapshot, LabeledPoint, Point } from "../types";
 import type { Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
 import type { ClassCentroid } from "../lib/nearest-centroid";
 import { classificationColors, clusterColors } from "../lib/chartColors";
 import { centroidPaths } from "../lib/centroid-paths";
+import type { DecisionRegions } from "../lib/decision-regions";
 
-echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const colors = clusterColors;
+const regionColors = classificationColors.map((color) => {
+  const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
+  return `rgb(${channels.map((channel, index) => Math.round(19 + (channel - (index === 2 ? 22 : 19)) * 0.18)).join(", ")})`;
+});
 const axis = {
   axisLine: { lineStyle: { color: "#55555a" } },
   axisTick: { show: false },
@@ -105,32 +110,50 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel 
   return <div className="chart-wrap"><ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} /></div>;
 }
 
-export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], xLabel, yLabel }: {
+export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], regions, xLabel, yLabel }: {
   points: LabeledPoint[]; classes: string[]; query: Point | null; prediction: string | null;
-  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; xLabel: string; yLabel: string;
+  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; regions: DecisionRegions | null; xLabel: string; yLabel: string;
 }) {
+  const cellWidth = regions ? regions.cells[1][0] - regions.cells[0][0] : 0;
+  const cellHeight = regions ? regions.cells[regions.columns][1] - regions.cells[0][1] : 0;
+  const renderRegion: CustomSeriesRenderItem = (_params, api) => {
+    const x = Number(api.value(0));
+    const y = Number(api.value(1));
+    const topLeft = api.coord([x - cellWidth / 2, y + cellHeight / 2]);
+    const bottomRight = api.coord([x + cellWidth / 2, y - cellHeight / 2]);
+    return { type: "rect", z2: -100,
+      shape: { x: topLeft[0], y: topLeft[1], width: bottomRight[0] - topLeft[0],
+        height: bottomRight[1] - topLeft[1] },
+      style: { fill: regionColors[Number(api.value(2))] } };
+  };
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
     series: [
+      ...(regions ? [{
+        name: "Decision regions", type: "custom" as const, silent: true, animation: false, zlevel: -1, z: -100,
+        data: regions.cells,
+        renderItem: renderRegion,
+      }] : []),
       ...classes.map((label, index) => ({
         name: label, type: "scatter" as const,
         data: points.filter((point) => point.label === label).map((point) => [point.x, point.y]),
-        symbolSize: 9, itemStyle: { color: classificationColors[index], opacity: 0.8 },
+        symbolSize: points.length > 500 ? 5 : points.length > 100 ? 8 : 12,
+        itemStyle: { color: classificationColors[index], borderColor: "#131316", borderWidth: 1 }, zlevel: 1, z: 4,
       })),
       ...centroids.map((center) => ({
         name: `${center.label} center (${center.count})`, type: "scatter" as const,
         data: [[center.x, center.y]], symbol: "diamond", symbolSize: 20,
-        itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 4,
+        itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5,
       })),
       ...(neighbors.length ? [{
         name: "Selected neighbors", type: "scatter" as const,
         data: neighbors.map(({ point }) => [point.x, point.y]), symbolSize: 18,
-        itemStyle: { color: "transparent", borderColor: "#f5f5f3", borderWidth: 2 }, z: 5,
+        itemStyle: { color: "transparent", borderColor: "#f5f5f3", borderWidth: 2 }, z: 6,
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
         symbol: centroids.length ? "triangle" : "diamond", symbolSize: 24,
-        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 6,
+        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 7,
       }] : []),
     ],
   };

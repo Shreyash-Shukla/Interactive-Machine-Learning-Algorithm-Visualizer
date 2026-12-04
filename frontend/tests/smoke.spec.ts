@@ -100,7 +100,9 @@ test('admin signs in, uploads data, and trains through protected API', async ({ 
 
 test('public K-Means and KNN work without backend requests', async ({ page }) => {
   const calls: string[] = []
+  const pageErrors: string[] = []
   page.on('request', request => { if (request.url().includes('/api/')) calls.push(request.url()) })
+  page.on('pageerror', error => pageErrors.push(error.message))
   await page.goto('/')
   await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('kmeans')
   await expect(page.getByRole('heading', { name: 'Learning patterns' })).toBeVisible()
@@ -121,6 +123,9 @@ test('public K-Means and KNN work without backend requests', async ({ page }) =>
   await expect(page.locator('.neighbor-foot')).toContainText('Sum of Y / K = 57.6667')
   await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('knn-class')
   await expect(page.getByRole('heading', { name: 'Flower varieties' })).toBeVisible()
+  await page.getByRole('button', { name: 'Hide regions' }).click()
+  await expect(page.getByRole('button', { name: 'Show regions' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show regions' }).click()
   await page.getByRole('spinbutton', { name: 'Petal length (cm)' }).fill('1.45')
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('0.25')
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('Setosa')
@@ -133,12 +138,14 @@ test('public K-Means and KNN work without backend requests', async ({ page }) =>
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('Orange')
   await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('centroid')
   await expect(page.getByRole('heading', { name: 'Flower varieties' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide regions' })).toBeVisible()
   await expect(page.getByText('◆ Class center · ▲ Query')).toBeVisible()
   await page.getByRole('spinbutton', { name: 'Petal length (cm)' }).fill('1.45')
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('0.25')
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('Setosa')
   await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('naive-bayes')
   await expect(page.getByRole('heading', { name: 'Flower varieties' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide regions' })).toBeVisible()
   await expect(page.getByText('◆ Class mean · ▲ Query')).toBeVisible()
   await page.getByRole('spinbutton', { name: 'Petal length (cm)' }).fill('1.45')
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('0.25')
@@ -148,6 +155,7 @@ test('public K-Means and KNN work without backend requests', async ({ page }) =>
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('1.4')
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('Versicolor')
   expect(calls).toHaveLength(0)
+  expect(pageErrors).toHaveLength(0)
 })
 
 test('naive bayes classifies uploaded data without calling the training API', async ({ page }) => {

@@ -132,6 +132,9 @@
 .classification-legend { display: flex; flex-wrap: wrap; gap: 8px 17px; padding: 2px 19px 13px; color: var(--muted); font-size: 12px; }
 .classification-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .classification-legend i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.region-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
+.region-controls button { flex: none; color: var(--text); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.region-controls button:hover { color: var(--accent); }
 .cluster-path-note { padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
 .cluster-details { margin-top: 12px; padding: 17px 19px 9px; }
 .cluster-stat-head, .cluster-stat-row { display: grid; grid-template-columns: minmax(0, 1fr) 65px 100px; align-items: center; gap: 12px; }
@@ -321,6 +324,7 @@
   .classification-query-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .classification-query-grid .prediction-result { grid-column: 1 / -1; }
   .classification-legend { padding: 0 14px 12px; }
+  .region-controls { align-items: start; flex-direction: column; gap: 3px; padding: 0 14px 12px; }
   .cluster-path-note { padding: 0 14px 12px; }
   .cluster-stat-head, .cluster-stat-row { grid-template-columns: minmax(0, 1fr) 42px 78px; gap: 7px; }
   .neighbor-head { display: none; }
