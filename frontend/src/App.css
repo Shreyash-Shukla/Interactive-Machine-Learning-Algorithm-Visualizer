@@ -132,6 +132,7 @@
 .classification-legend { display: flex; flex-wrap: wrap; gap: 8px 17px; padding: 2px 19px 13px; color: var(--muted); font-size: 12px; }
 .classification-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .classification-legend i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.cluster-path-note { padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
 .epoch-chip { color: #d2d2d6; font-size: 12px; white-space: nowrap; margin-left: auto; font-variant-numeric: tabular-nums; }
 .playback-panel { padding: 13px 17px; margin-top: 12px; }
 .playback-main { display: flex; align-items: center; gap: 17px; }
@@ -296,6 +297,7 @@
   .classification-query-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .classification-query-grid .prediction-result { grid-column: 1 / -1; }
   .classification-legend { padding: 0 14px 12px; }
+  .cluster-path-note { padding: 0 14px 12px; }
   .optimizer-steps li { padding: 2px 9px; }
   .optimizer-steps strong { font-size: 14px; }
 }

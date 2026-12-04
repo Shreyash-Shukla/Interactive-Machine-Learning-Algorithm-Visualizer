@@ -710,7 +710,7 @@ function App() {
               xLabel={xLabel}
               yLabel={yLabel}
             /> : algorithm === "kmeans" ? <ClusterChart
-              points={points} snapshot={clusterSnapshot} clusters={clusterTraining?.settings.clusters ?? clusters}
+              points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
               neighbors={knnResult?.neighbors ?? []} xLabel={xLabel} yLabel={yLabel} /> :
@@ -725,6 +725,7 @@ function App() {
               {algorithm === "centroid" && <span>◆ Class center · ▲ Query</span>}
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
             </div>}
+            {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
             {algorithm === "linear" ? <div className="equation-strip">
               <span>Current model</span>
               <strong>

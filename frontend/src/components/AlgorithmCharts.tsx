@@ -9,6 +9,7 @@ import type { Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
 import type { ClassCentroid } from "../lib/nearest-centroid";
 import { classificationColors } from "../lib/chartColors";
+import { centroidPaths } from "../lib/centroid-paths";
 
 echarts.use([ScatterChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -53,13 +54,20 @@ function baseOption(points: Point[], xLabel: string, yLabel: string, extraX: num
   };
 }
 
-export function ClusterChart({ points, snapshot, clusters, xLabel, yLabel }: {
-  points: Point[]; snapshot: ClusterSnapshot | null; clusters: number; xLabel: string; yLabel: string;
+export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLabel }: {
+  points: Point[]; snapshot: ClusterSnapshot | null; history: ClusterSnapshot[]; clusters: number; xLabel: string; yLabel: string;
 }) {
+  const paths = snapshot ? centroidPaths(history, snapshot.iteration) : [];
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel),
     series: snapshot
       ? [
+          ...paths.map((path, group) => ({
+            name: `Center ${group + 1} path`, type: "line" as const, data: path,
+            showSymbol: true, symbolSize: 7, smooth: false,
+            lineStyle: { color: colors[group], width: 2.5, opacity: 0.9, type: "dashed" as const },
+            itemStyle: { color: colors[group] }, z: 3,
+          })),
           ...Array.from({ length: clusters }, (_, group) => ({
             name: `Cluster ${group + 1}`, type: "scatter" as const,
             data: points.filter((_, index) => snapshot.assignments[index] === group).map((point) => [point.x, point.y]),

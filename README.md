@@ -9,6 +9,7 @@ The original requirements and implementation plan are in [build.md](build.md).
 - One-variable linear regression written from scratch in Python, with X/Y standardization, batch gradients, conversion back to original units, MSE, MAE, R², and up to 126 genuine training snapshots.
 - A final-model X input that predicts Y locally from the trained slope and intercept, independently of playback.
 - K-Means written from scratch in Python, with scaled Euclidean distance, deterministic initialization, bounded iterations, and genuine centroid/assignment snapshots. Two synthetic cluster examples are bundled for public replay.
+- K-Means charts trace each center's recorded path up to the selected playback iteration.
 - KNN regression written from scratch in TypeScript. It averages the Y values of the K nearest X values, highlights those neighbors, and runs locally with no backend request or training epochs.
 - KNN classification written from scratch in TypeScript. It finds nearest neighbors using two numeric features, tallies their category labels, and shows the vote on the chart. Two distinct labeled synthetic examples are bundled.
 - Nearest centroid classification written from scratch in TypeScript. It computes the mean feature point for each class, then predicts the class of the nearest center. The class centers and query appear on the chart; it uses the same labeled examples and upload format as KNN classification.
