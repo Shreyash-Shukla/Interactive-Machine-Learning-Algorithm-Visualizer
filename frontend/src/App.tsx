@@ -29,6 +29,7 @@ import { ClassificationChart, ClusterChart, KnnChart } from "./components/Algori
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
+import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -141,6 +142,7 @@ function App() {
     ? classifyCentroid(classPoints, classQuery) : null;
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
     ? classifyNaiveBayes(classPoints, classQuery) : null;
+  const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -855,6 +857,22 @@ function App() {
             </li>)}</ol>
             <p className="neighbor-foot">{knnResult ? `Sum of Y / K = ${format(knnResult.prediction, 4)} ${yLabel}` :
               `Votes: ${classResult?.votes.map(({ label, count }) => `${label} ${count}`).join(" · ")}`}</p>
+          </section>}
+
+          {naiveBayesResult && <section className="panel bayes-details">
+            <div className="panel-title"><div><h3>How Bayes weighs the classes</h3>
+              <span>Prior × evidence from {xLabel} × evidence from {yLabel} → posterior</span>
+            </div></div>
+            <div className="bayes-rows">{bayesEvidence.map((row) => <div className="bayes-row" key={row.label}>
+              <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
+                <strong>{row.label}</strong></div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
+              <div className="bayes-factors">
+                <div><span>Prior</span><strong>{format(row.prior * 100, 1)}%</strong></div>
+                <div><span>{xLabel} log density</span><strong>{format(row.logDensityX, 3)}</strong></div>
+                <div><span>{yLabel} log density</span><strong>{format(row.logDensityY, 3)}</strong></div>
+              </div>
+            </div>)}</div>
+            <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
           </section>}
 
           {(algorithm === "linear" || algorithm === "kmeans") && <section className="panel playback-panel">

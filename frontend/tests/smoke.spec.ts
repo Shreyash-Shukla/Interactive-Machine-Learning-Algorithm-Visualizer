@@ -150,6 +150,9 @@ test('public K-Means and KNN work without backend requests', async ({ page }) =>
   await page.getByRole('spinbutton', { name: 'Petal length (cm)' }).fill('1.45')
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('0.25')
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('Setosa')
+  await expect(page.locator('.bayes-row')).toHaveCount(3)
+  await expect(page.locator('.bayes-row').first()).toContainText('Setosa')
+  await expect(page.locator('.bayes-details')).toContainText('Petal length (cm) log density')
   await page.getByRole('combobox', { name: 'Choose an algorithm' }).selectOption('knn-class')
   await page.getByRole('spinbutton', { name: 'Petal length (cm)' }).fill('4.5')
   await page.getByRole('spinbutton', { name: 'Petal width (cm)' }).fill('1.4')
@@ -176,6 +179,7 @@ test('naive bayes classifies uploaded data without calling the training API', as
   await page.getByRole('spinbutton', { name: 'length' }).fill('8')
   await page.getByRole('spinbutton', { name: 'width' }).fill('1.1')
   await expect(page.locator('.classification-query-grid .prediction-result strong')).toHaveText('B')
+  await expect(page.locator('.bayes-row')).toHaveCount(2)
   expect(trainCalls).toHaveLength(0)
 })
 
