@@ -38,7 +38,8 @@ def _standardize(values: list[float]) -> tuple[list[float], float, float]:
 
 def _snapshot(epoch: int, normalized_slope: float, normalized_intercept: float,
               x_mean: float, x_scale: float, y_mean: float, y_scale: float,
-              points: list[tuple[float, float]]) -> dict:
+              points: list[tuple[float, float]], normalized_loss: float,
+              slope_gradient: float, intercept_gradient: float) -> dict:
     slope = normalized_slope * y_scale / x_scale
     intercept = y_mean + normalized_intercept * y_scale - slope * x_mean
     # Evaluate using centered coordinates so large offsets do not erase the fit.
@@ -51,7 +52,12 @@ def _snapshot(epoch: int, normalized_slope: float, normalized_intercept: float,
     variation = math.fsum((y - y_mean) ** 2 for _, y in points)
     r2 = None if variation == 0 else 1 - math.fsum(error * error for error in errors) / variation
     result = {"epoch": epoch, "slope": slope, "intercept": intercept,
-              "mse": mse, "mae": mae, "r2": r2, "loss": mse}
+              "mse": mse, "mae": mae, "r2": r2, "loss": mse,
+              "normalized_slope": normalized_slope,
+              "normalized_intercept": normalized_intercept,
+              "normalized_loss": normalized_loss,
+              "slope_gradient": slope_gradient,
+              "intercept_gradient": intercept_gradient}
     if not all(math.isfinite(value) for value in result.values() if isinstance(value, float)):
         raise ValueError("Training became numerically unstable for this dataset")
     return result
@@ -75,11 +81,12 @@ def train(points: Iterable[tuple[float, float]], learning_rate: float = 0.05, ep
     saved_epochs = {round(i * epochs / min(125, epochs)) for i in range(min(125, epochs) + 1)}
     snapshots = []
     for epoch in range(epochs + 1):
+        normalized_loss, dm, db = loss_and_gradients(normalized, slope, intercept)
         if epoch in saved_epochs:
             snapshots.append(_snapshot(epoch, slope, intercept, x_mean, x_scale,
-                                       y_mean, effective_y_scale, data))
+                                       y_mean, effective_y_scale, data,
+                                       normalized_loss, dm, db))
         if epoch < epochs:
-            _, dm, db = loss_and_gradients(normalized, slope, intercept)
             slope -= learning_rate * dm
             intercept -= learning_rate * db
     final = snapshots[-1]

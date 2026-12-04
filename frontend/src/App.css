@@ -164,6 +164,13 @@
 .speed select { min-height: 30px; padding: 3px 25px 3px 9px; }
 .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: stretch; }
 .metrics-panel, .loss-panel { min-width: 0; padding: 17px 19px; }
+.optimizer-panel { margin-top: 12px; padding: 17px 19px 15px; }
+.optimizer-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; list-style: none; padding: 0; margin: 15px 0 0; }
+.optimizer-steps li { min-width: 0; padding: 2px 15px; border-left: 1px solid var(--line); }
+.optimizer-steps li:first-child { padding-left: 0; border-left: 0; }
+.optimizer-steps span, .optimizer-steps small { display: block; color: var(--muted); font-size: 12px; }
+.optimizer-steps strong { display: block; margin: 7px 0 5px; font-size: 15px; font-weight: 580; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.optimizer-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .residual-panel { margin-top: 12px; padding: 17px 19px 5px; min-width: 0; }
 .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; margin-top: 13px; }
 .metric { padding: 8px 8px 11px 0; min-width: 0; }
@@ -234,6 +241,8 @@
   .header-middle { display: none; }
   .bottom-grid { grid-template-columns: 1fr; }
   .chart-wrap { height: 340px; }
+  .optimizer-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .optimizer-steps li:nth-child(3) { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 800px) {
   .app-header { padding: 0 20px; }
@@ -277,6 +286,8 @@
   .classification-query-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .classification-query-grid .prediction-result { grid-column: 1 / -1; }
   .classification-legend { padding: 0 14px 12px; }
+  .optimizer-steps li { padding: 2px 9px; }
+  .optimizer-steps strong { font-size: 14px; }
 }
 @media (max-width: 390px) {
   .brand-name { font-size: 16px; }

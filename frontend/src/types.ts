@@ -8,6 +8,11 @@ export type Snapshot = {
   mae: number;
   r2: number | null;
   loss: number;
+  normalized_slope: number;
+  normalized_intercept: number;
+  normalized_loss: number;
+  slope_gradient: number;
+  intercept_gradient: number;
 };
 export type Training = {
   settings: { learning_rate: number; epochs: number };

@@ -41,6 +41,15 @@ def test_initial_state_and_metrics():
     assert start["mse"] == 8
     assert start["mae"] == 2.4
     assert start["r2"] == 0
+    assert start["normalized_slope"] == 0
+    assert start["normalized_intercept"] == 0
+    assert start["slope_gradient"] == pytest.approx(-2)
+    assert start["intercept_gradient"] == pytest.approx(0)
+    assert start["normalized_loss"] == pytest.approx(1)
+    next_state = train([(1, 3), (2, 5), (3, 7), (4, 9), (5, 11)], epochs=100)["snapshots"][1]
+    assert next_state["normalized_slope"] == pytest.approx(
+        start["normalized_slope"] - 0.05 * start["slope_gradient"]
+    )
 
 
 def test_constant_y_and_invalid_data():

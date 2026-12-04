@@ -49,6 +49,8 @@ const format = (value: number | null, digits = 2) =>
       );
 const equation = (slope: number, intercept: number) =>
   `y = ${format(slope, 3)}x ${intercept < 0 ? "−" : "+"} ${format(Math.abs(intercept), 3)}`;
+const formatOptimizer = (value: number) =>
+  Math.abs(value) < 1e-10 ? "≈ 0" : Math.abs(value) < 1e-4 ? value.toExponential(2) : format(value, 4);
 
 function App() {
   const [algorithm, setAlgorithm] = useState<Algorithm>("linear");
@@ -893,6 +895,24 @@ function App() {
             </div>
           </section>}
 
+          {algorithm === "linear" && snapshot && training && <section className="panel optimizer-panel">
+            <div className="panel-title"><div><h3>Inside gradient descent</h3>
+              <span>One update from epoch {snapshot.epoch} · calculations use standardized X and Y</span>
+            </div></div>
+            <ol className="optimizer-steps">
+              <li><span>1 · Predict</span><strong>ŷ = m̃x̃ + b̃</strong>
+                <small>m̃ = {formatOptimizer(snapshot.normalized_slope)} · b̃ = {formatOptimizer(snapshot.normalized_intercept)}</small></li>
+              <li><span>2 · Measure</span><strong>MSE = {formatOptimizer(snapshot.normalized_loss)}</strong>
+                <small>Mean squared error in standardized units</small></li>
+              <li><span>3 · Find direction</span><strong>∂L/∂m̃ = {formatOptimizer(snapshot.slope_gradient)}</strong>
+                <small>∂L/∂b̃ = {formatOptimizer(snapshot.intercept_gradient)}</small></li>
+              <li><span>4 · Update</span>{snapshot.epoch < training.total_epochs ? <>
+                <strong>m̃ → {formatOptimizer(snapshot.normalized_slope - training.settings.learning_rate * snapshot.slope_gradient)}</strong>
+                <small>b̃ → {formatOptimizer(snapshot.normalized_intercept - training.settings.learning_rate * snapshot.intercept_gradient)} · learning rate {training.settings.learning_rate}</small>
+              </> : <><strong>Training complete</strong><small>No further parameter update</small></>}</li>
+            </ol>
+            <p className="optimizer-note">Each update subtracts learning rate × gradient. Replay frames may skip epochs; this shows the immediate next update from the selected state.</p>
+          </section>}
           {algorithm === "linear" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title">
