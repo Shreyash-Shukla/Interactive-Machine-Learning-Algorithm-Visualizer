@@ -90,6 +90,22 @@ describe("Gaussian Naive Bayes classification", () => {
     expect(result.prediction).toBe("First");
   });
 
+  it("classifies three distinct classes and orders posteriors descending", () => {
+    const threeClasses = [
+      { x: 0, y: 0, label: "Low" },
+      { x: 1, y: 1, label: "Low" },
+      { x: 5, y: 5, label: "Mid" },
+      { x: 6, y: 6, label: "Mid" },
+      { x: 10, y: 10, label: "High" },
+      { x: 11, y: 11, label: "High" },
+    ];
+    const result = classifyNaiveBayes(threeClasses, { x: 5.4, y: 5.6 });
+    expect(result.prediction).toBe("Mid");
+    expect(result.posteriors).toHaveLength(3);
+    expect(result.posteriors[0].probability).toBeGreaterThan(result.posteriors[1].probability);
+    expect(result.posteriors[1].probability).toBeGreaterThanOrEqual(result.posteriors[2].probability);
+  });
+
   it("rejects invalid inputs", () => {
     expect(() => classifyNaiveBayes(points, { x: Infinity, y: 0 })).toThrow(/finite/);
     expect(() => classifyNaiveBayes(points, { x: 0, y: NaN })).toThrow(/finite/);
@@ -97,3 +113,4 @@ describe("Gaussian Naive Bayes classification", () => {
     expect(() => fitNaiveBayes(points.slice(0, 2))).toThrow(/two to eight/);
   });
 });
+
