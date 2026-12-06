@@ -19,4 +19,17 @@ describe("bayesBreakdown", () => {
       expect(row.prior).toBe(0.5);
     }
   });
+
+  it("throws when class statistics are missing for a posterior label", () => {
+    const result = classifyNaiveBayes(
+      [
+        { x: 0, y: 0, label: "A" }, { x: 1, y: 1, label: "A" },
+        { x: 4, y: 4, label: "B" }, { x: 5, y: 5, label: "B" },
+      ],
+      { x: 0.5, y: 0.5 },
+    );
+    expect(() => bayesBreakdown({ ...result, stats: [] }, { x: 0.5, y: 0.5 })).toThrow(
+      /Class statistics are missing/,
+    );
+  });
 });

@@ -31,7 +31,8 @@ export type NaiveBayesResult = {
   centroids: ClassCentroid[];
 };
 
-function gaussianLogPdf(value: number, mean: number, variance: number): number {
+/** Compute the log probability density of a 1D Gaussian distribution. */
+export function gaussianLogPdf(value: number, mean: number, variance: number): number {
   return -0.5 * Math.log(2 * Math.PI * variance) - ((value - mean) ** 2) / (2 * variance);
 }
 
