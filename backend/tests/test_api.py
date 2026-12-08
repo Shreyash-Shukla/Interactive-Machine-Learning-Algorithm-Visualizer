@@ -82,3 +82,26 @@ def test_kmeans_is_protected_and_validated(client):
     assert response.json()["settings"]["clusters"] == 2
     assert len(response.json()["snapshots"][-1]["assignments"]) == 4
     assert client.post("/api/kmeans/train", json={**data, "clusters": 6}, headers=headers).status_code == 422
+
+
+def test_logistic_is_protected_and_validated(client):
+    data = {
+        "points": [
+            {"x": 1, "y": 1, "label": "No"},
+            {"x": 2, "y": 2, "label": "No"},
+            {"x": 8, "y": 8, "label": "Yes"},
+            {"x": 9, "y": 9, "label": "Yes"},
+        ],
+        "learning_rate": 0.25,
+        "epochs": 300,
+    }
+    assert client.post("/api/logistic/train", json=data).status_code == 401
+    headers = auth(client)
+    response = client.post("/api/logistic/train", json=data, headers=headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["classes"] == ["No", "Yes"]
+    assert body["final_metrics"]["accuracy"] == 1.0
+    assert body["snapshots"][-1]["epoch"] == 300
+    bad = {**data, "points": [{**p, "label": "Only"} for p in data["points"]]}
+    assert client.post("/api/logistic/train", json=bad, headers=headers).status_code == 422

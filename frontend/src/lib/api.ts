@@ -1,4 +1,4 @@
-import type { ClusterTraining, Point, Training } from "../types";
+import type { ClusterTraining, LabeledPoint, LogisticTraining, Point, Training } from "../types";
 
 const base = (
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
@@ -71,3 +71,9 @@ export const trainKMeans = (
   max_iterations: number,
   token: string,
 ) => call<ClusterTraining>("/api/kmeans/train", { points, clusters, max_iterations }, token);
+export const trainLogistic = (
+  points: LabeledPoint[],
+  learning_rate: number,
+  epochs: number,
+  token: string,
+) => call<LogisticTraining>("/api/logistic/train", { points, learning_rate, epochs }, token);

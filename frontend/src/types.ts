@@ -43,6 +43,37 @@ export type ClusterExample = {
   points: [number, number][];
   training: ClusterTraining;
 };
+export type LogisticSnapshot = {
+  epoch: number;
+  w1: number;
+  w2: number;
+  bias: number;
+  loss: number;
+  accuracy: number;
+  normalized_w1: number;
+  normalized_w2: number;
+  normalized_bias: number;
+};
+export type LogisticTraining = {
+  settings: { learning_rate: number; epochs: number };
+  classes: [string, string];
+  total_epochs: number;
+  final_w1: number;
+  final_w2: number;
+  final_bias: number;
+  final_metrics: { loss: number; accuracy: number };
+  snapshots: LogisticSnapshot[];
+};
+export type LogisticExample = {
+  id: string;
+  title: string;
+  short: string;
+  description: string;
+  xLabel: string;
+  yLabel: string;
+  points: [number, number, string][];
+  training: LogisticTraining;
+};
 export type ClassificationExample = {
   id: string;
   title: string;

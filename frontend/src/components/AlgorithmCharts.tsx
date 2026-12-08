@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
-import type { ClusterSnapshot, LabeledPoint, Point } from "../types";
+import type { ClusterSnapshot, LabeledPoint, LogisticSnapshot, Point } from "../types";
 import type { Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
 import type { ClassCentroid } from "../lib/nearest-centroid";
 import { classificationColors, clusterColors } from "../lib/chartColors";
 import { centroidPaths } from "../lib/centroid-paths";
 import type { DecisionRegions } from "../lib/decision-regions";
+import { logisticBoundarySegment } from "../lib/logistic";
 import { formatQueryCoordinate } from "../lib/chart-query";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
@@ -62,32 +63,88 @@ function baseOption(points: Point[], xLabel: string, yLabel: string, extraX: num
 }
 
 function useChartGridClick(onGridClick?: (coord: [number, number]) => void) {
-  const [chart, setChart] = useState<echarts.ECharts | null>(null);
-  const callbackRef = useRef(onGridClick);
-  useEffect(() => {
-    callbackRef.current = onGridClick;
-  }, [onGridClick]);
+  const chartRef = useRef<ReactEChartsCore>(null);
+  const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    if (!chart) return;
-    const zr = chart.getZr();
-    const handleClick = (event: { offsetX: number; offsetY: number }) => {
-      if (!callbackRef.current) return;
-      const px = [event.offsetX, event.offsetY];
-      if (!chart.containPixel("grid", px)) return;
-      const coord = chart.convertFromPixel("grid", px) as [number, number] | undefined;
-      if (!coord || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return;
-      callbackRef.current(coord);
-    };
-    zr.on("click", handleClick);
-    return () => {
-      zr.off("click", handleClick);
-    };
-  }, [chart]);
-
-  return useCallback((instance: unknown) => {
-    setChart(instance as echarts.ECharts);
+  const onChartReady = useCallback(() => {
+    setReady(true);
   }, []);
+
+  const onClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (!onGridClick) return;
+      const chart = chartRef.current?.getEchartsInstance();
+      if (!chart) return;
+      const rect = chart.getDom().getBoundingClientRect();
+      const px = [event.clientX - rect.left, event.clientY - rect.top];
+      try {
+        if (!chart.containPixel("grid", px)) return;
+        const coord = chart.convertFromPixel("grid", px) as [number, number] | undefined;
+        if (!coord || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return;
+        onGridClick(coord);
+      } catch {
+        // Chart option may not have mounted its grid yet.
+      }
+    },
+    [onGridClick],
+  );
+
+  return { chartRef, ready, onChartReady, onClick };
+}
+
+function pointClickCallback(points: Point[], onSelectPoint?: (x: string, y: string) => void) {
+  return onSelectPoint
+    ? ([x, y]: [number, number]) => {
+        const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
+        const formattedY = formatQueryCoordinate(y, points.map((point) => point.y));
+        if (formattedX && formattedY) onSelectPoint(formattedX, formattedY);
+      }
+    : undefined;
+}
+
+function regionSeries(regions: DecisionRegions | null) {
+  if (!regions) return [];
+  const cellWidth = regions.cells[1][0] - regions.cells[0][0];
+  const cellHeight = regions.cells[regions.columns][1] - regions.cells[0][1];
+  const renderRegion: CustomSeriesRenderItem = (_params, api) => {
+    const x = Number(api.value(0));
+    const y = Number(api.value(1));
+    const topLeft = api.coord([x - cellWidth / 2, y + cellHeight / 2]);
+    const bottomRight = api.coord([x + cellWidth / 2, y - cellHeight / 2]);
+    return {
+      type: "rect",
+      z2: -100,
+      shape: {
+        x: topLeft[0],
+        y: topLeft[1],
+        width: bottomRight[0] - topLeft[0],
+        height: bottomRight[1] - topLeft[1],
+      },
+      style: { fill: regionColors[Number(api.value(2))] },
+    };
+  };
+  return [{
+    name: "Decision regions",
+    type: "custom" as const,
+    silent: true,
+    animation: false,
+    zlevel: -1,
+    z: -100,
+    data: regions.cells,
+    renderItem: renderRegion,
+  }];
+}
+
+function classPointSeries(points: LabeledPoint[], classes: string[]) {
+  return classes.map((label, index) => ({
+    name: label,
+    type: "scatter" as const,
+    data: points.filter((point) => point.label === label).map((point) => [point.x, point.y]),
+    symbolSize: points.length > 500 ? 5 : points.length > 100 ? 8 : 12,
+    itemStyle: { color: classificationColors[index], borderColor: "#131316", borderWidth: 1 },
+    zlevel: 1,
+    z: 4,
+  }));
 }
 
 export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLabel }: {
@@ -127,7 +184,7 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
   points: Point[]; query: number | null; prediction: number | null; neighbors: Neighbor[];
   xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
 }) {
-  const onChartReady = useChartGridClick(onSelectX
+  const { chartRef, ready, onChartReady, onClick } = useChartGridClick(onSelectX
     ? ([x]) => {
         const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
         if (formattedX) onSelectX(formattedX);
@@ -146,8 +203,8 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
         itemStyle: { color: colors[1], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5 }]),
     ],
   };
-  return <div className={`chart-wrap${onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
-    <ReactEChartsCore onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  return <div onClick={onClick} className={`chart-wrap${ready && onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
+    <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
   </div>;
 }
 
@@ -156,39 +213,12 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
   neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; regions: DecisionRegions | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
-  const onChartReady = useChartGridClick(onSelectPoint
-    ? ([x, y]) => {
-        const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
-        const formattedY = formatQueryCoordinate(y, points.map((point) => point.y));
-        if (formattedX && formattedY) onSelectPoint(formattedX, formattedY);
-      }
-    : undefined);
-  const cellWidth = regions ? regions.cells[1][0] - regions.cells[0][0] : 0;
-  const cellHeight = regions ? regions.cells[regions.columns][1] - regions.cells[0][1] : 0;
-  const renderRegion: CustomSeriesRenderItem = (_params, api) => {
-    const x = Number(api.value(0));
-    const y = Number(api.value(1));
-    const topLeft = api.coord([x - cellWidth / 2, y + cellHeight / 2]);
-    const bottomRight = api.coord([x + cellWidth / 2, y - cellHeight / 2]);
-    return { type: "rect", z2: -100,
-      shape: { x: topLeft[0], y: topLeft[1], width: bottomRight[0] - topLeft[0],
-        height: bottomRight[1] - topLeft[1] },
-      style: { fill: regionColors[Number(api.value(2))] } };
-  };
+  const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
     series: [
-      ...(regions ? [{
-        name: "Decision regions", type: "custom" as const, silent: true, animation: false, zlevel: -1, z: -100,
-        data: regions.cells,
-        renderItem: renderRegion,
-      }] : []),
-      ...classes.map((label, index) => ({
-        name: label, type: "scatter" as const,
-        data: points.filter((point) => point.label === label).map((point) => [point.x, point.y]),
-        symbolSize: points.length > 500 ? 5 : points.length > 100 ? 8 : 12,
-        itemStyle: { color: classificationColors[index], borderColor: "#131316", borderWidth: 1 }, zlevel: 1, z: 4,
-      })),
+      ...regionSeries(regions),
+      ...classPointSeries(points, classes),
       ...centroids.map((center) => ({
         name: `${center.label} center (${center.count})`, type: "scatter" as const,
         data: [[center.x, center.y]], symbol: "diamond", symbolSize: 20,
@@ -206,7 +236,38 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
       }] : []),
     ],
   };
-  return <div className={`chart-wrap${onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features or click the chart to classify a point."}`}>
-    <ReactEChartsCore onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features or click the chart to classify a point."}`}>
+    <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  </div>;
+}
+
+export function LogisticChart({ points, classes, snapshot, regions, query, prediction, xLabel, yLabel, onSelectPoint }: {
+  points: LabeledPoint[]; classes: string[]; snapshot: LogisticSnapshot | null; regions: DecisionRegions | null;
+  query: Point | null; prediction: string | null; xLabel: string; yLabel: string;
+  onSelectPoint?: (x: string, y: string) => void;
+}) {
+  const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
+  const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
+  const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
+  const boundary = snapshot ? logisticBoundarySegment(snapshot, minX, maxX, minY, maxY) : [];
+  const option: EChartsOption = {
+    ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
+    series: [
+      ...regionSeries(regions),
+      ...classPointSeries(points, classes),
+      ...(boundary.length === 2 ? [{
+        name: "50% boundary", type: "line" as const, data: boundary,
+        showSymbol: false, smooth: false,
+        lineStyle: { color: "#f5f5f3", width: 2.2, type: "dashed" as const }, zlevel: 1, z: 5,
+      }] : []),
+      ...(query && prediction ? [{
+        name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
+        symbol: "triangle", symbolSize: 24,
+        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, zlevel: 1, z: 7,
+      }] : []),
+    ],
+  };
+  return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Logistic regression boundary map with ${points.length} labeled points. ${snapshot ? `Epoch ${snapshot.epoch}, training accuracy ${Math.round(snapshot.accuracy * 100)}%.` : "No model loaded."}`}>
+    <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
   </div>;
 }

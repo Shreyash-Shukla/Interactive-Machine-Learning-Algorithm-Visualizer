@@ -1,12 +1,13 @@
 # ML Lab
 
-ML Lab is an interactive visualizer for Linear Regression, K-Means Clustering, KNN Regression, KNN Classification, Nearest Centroid Classification, and Gaussian Naive Bayes Classification. It shows real gradient descent or centroid states as a model learns, highlights the neighboring points behind KNN predictions, displays class centers behind nearest centroid predictions, and reveals Gaussian probability distributions and Bayes' theorem posteriors. Public visitors can explore bundled synthetic examples without starting the backend; the administrator can upload CSV or JSON data and run new training on the Python API.
+ML Lab is an interactive visualizer for Linear Regression, Logistic Regression, K-Means Clustering, KNN Regression, KNN Classification, Nearest Centroid Classification, and Gaussian Naive Bayes Classification. It shows real gradient descent or centroid states as a model learns, highlights the neighboring points behind KNN predictions, displays class centers behind nearest centroid predictions, and reveals Gaussian probability distributions and Bayes' theorem posteriors. Public visitors can explore bundled synthetic examples without starting the backend; the administrator can upload CSV or JSON data and run new training on the Python API.
 
 The original requirements and implementation plan are in [build.md](build.md).
 
 ## What is implemented
 
 - One-variable linear regression written from scratch in Python, with X/Y standardization, batch gradients, conversion back to original units, MSE, MAE, R², and up to 126 genuine training snapshots.
+- Binary logistic regression written from scratch in Python, with standardized feature gradients, binary cross-entropy (log loss), training accuracy, animated 50% decision boundary, and two bundled replay datasets.
 - A final-model X input that predicts Y locally from the trained slope and intercept, independently of playback.
 - K-Means written from scratch in Python, with scaled Euclidean distance, deterministic initialization, bounded iterations, and genuine centroid/assignment snapshots. Two synthetic cluster examples are bundled for public replay.
 - K-Means charts trace each center's recorded path up to the selected playback iteration.
@@ -131,9 +132,11 @@ cd backend
 ```
 
 Commit the updated `frontend/src/data/examples.json` with the code change.
-The same command also regenerates `frontend/src/data/cluster_examples.json` from the K-Means trainer.
+The same command also regenerates `frontend/src/data/cluster_examples.json` and `frontend/src/data/logistic_examples.json`.
 
 ## Other algorithms
+
+- **Logistic regression:** Trains a binary linear boundary via batch gradient descent minimizing binary cross-entropy log loss using standardized X and Y features. The timeline animates the 50% probability boundary (`w₁x + w₂y + b = 0`), log loss curve, training accuracy, and interactive query probabilities. Training uses the protected `/api/logistic/train` route.
 
 - **K-Means:** Select 2–5 clusters and at most 10, 20, or 30 iterations. Each iteration assigns every point to the nearest center in scaled X/Y coordinates and then moves each center to its assigned points' mean. The timeline shows actual centers, assignments, and inertia. Training uses the protected `/api/kmeans/train` route and shares the existing request, rate, and concurrency limits.
 - **KNN regression:** Choose K from 1, 3, 5, 7, or 9, then enter X. The prediction is the arithmetic mean of the selected neighbors' Y values. Equal-distance ties use dataset order. It has no fitted coefficients or training timeline; queries run in the browser.

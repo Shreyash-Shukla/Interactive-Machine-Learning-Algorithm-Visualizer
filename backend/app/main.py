@@ -16,7 +16,8 @@ from fastapi.responses import JSONResponse
 
 from app.ml.linear_regression import train
 from app.ml.kmeans import train as cluster
-from app.schemas import KMeansRequest, LoginRequest, TrainRequest
+from app.ml.logistic_regression import train as train_logistic
+from app.schemas import KMeansRequest, LoginRequest, LogisticRequest, TrainRequest
 
 MAX_BODY = 350_000
 TOKEN_MINUTES = 30
@@ -73,7 +74,7 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
 
 @app.middleware("http")
 async def enforce_body_size(request: Request, call_next):
-    if request.url.path in ("/api/train", "/api/kmeans/train", "/api/auth/login") and request.method == "POST":
+    if request.url.path in ("/api/train", "/api/kmeans/train", "/api/logistic/train", "/api/auth/login") and request.method == "POST":
         length = request.headers.get("content-length")
         if length and length.isdigit() and int(length) > MAX_BODY:
             return JSONResponse({"detail": "Request body is too large"}, status_code=413)
@@ -128,6 +129,23 @@ def train_clusters(payload: KMeansRequest, request: Request, _: str = Depends(re
         raise HTTPException(429, "Training is busy. Please retry in a moment")
     try:
         return cluster(((point.x, point.y) for point in payload.points), payload.clusters, payload.max_iterations)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    finally:
+        _training_slot.release()
+
+
+@app.post("/api/logistic/train")
+def train_logistic_model(payload: LogisticRequest, request: Request, _: str = Depends(require_admin)):
+    _limit(_training_attempts, _client(request), 10, 60)
+    if not _training_slot.acquire(blocking=False):
+        raise HTTPException(429, "Training is busy. Please retry in a moment")
+    try:
+        return train_logistic(
+            ((point.x, point.y, point.label) for point in payload.points),
+            payload.learning_rate,
+            payload.epochs,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     finally:

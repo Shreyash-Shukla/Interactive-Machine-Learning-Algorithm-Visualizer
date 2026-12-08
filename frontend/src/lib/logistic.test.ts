@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import type { LogisticSnapshot } from "../types";
+import { logisticBoundarySegment, logisticDecisionRegions, predictLogistic, sigmoid } from "./logistic";
+
+const sampleSnapshot: LogisticSnapshot = {
+  epoch: 100,
+  w1: 1,
+  w2: 1,
+  bias: -10,
+  loss: 0.12,
+  accuracy: 1,
+  normalized_w1: 2,
+  normalized_w2: 2,
+  normalized_bias: 0,
+};
+
+describe("logistic regression helpers", () => {
+  it("computes stable sigmoid and class predictions", () => {
+    expect(sigmoid(0)).toBe(0.5);
+    expect(sigmoid(1000)).toBe(1);
+    expect(sigmoid(-1000)).toBe(0);
+
+    const low = predictLogistic(sampleSnapshot, { x: 2, y: 2 }, ["No", "Yes"]);
+    expect(low.prediction).toBe("No");
+    expect(low.probabilityPositive).toBeLessThan(0.01);
+    expect(low.probabilityNegative + low.probabilityPositive).toBeCloseTo(1, 6);
+
+    const high = predictLogistic(sampleSnapshot, { x: 8, y: 8 }, ["No", "Yes"]);
+    expect(high.prediction).toBe("Yes");
+    expect(high.probabilityPositive).toBeGreaterThan(0.99);
+
+    const boundary = predictLogistic(sampleSnapshot, { x: 5, y: 5 }, ["No", "Yes"]);
+    expect(boundary.probabilityPositive).toBe(0.5);
+    expect(boundary.prediction).toBe("Yes");
+  });
+
+  it("clips decision boundary segment cleanly to visible box bounds", () => {
+    // x + y = 10 clipped to [0, 10] x [0, 10] goes from (0, 10) to (10, 0)
+    const diag = logisticBoundarySegment(sampleSnapshot, 0, 10, 0, 10);
+    expect(diag).toEqual([[0, 10], [10, 0]]);
+
+    // Vertical boundary x = 4 (w1=1, w2=0, bias=-4)
+    const vertical = logisticBoundarySegment(
+      { ...sampleSnapshot, w1: 1, w2: 0, bias: -4 },
+      0, 10, 0, 10,
+    );
+    expect(vertical).toEqual([[4, 0], [4, 10]]);
+
+    // Zero weights at epoch 0 return no boundary line
+    expect(logisticBoundarySegment({ ...sampleSnapshot, w1: 0, w2: 0, bias: 0 }, 0, 10, 0, 10)).toEqual([]);
+  });
+
+  it("builds sampled decision regions and rejects invalid query coordinates", () => {
+    const pts = [
+      { x: 1, y: 1, label: "No" },
+      { x: 9, y: 9, label: "Yes" },
+    ];
+    const regions = logisticDecisionRegions(pts, sampleSnapshot);
+    expect(regions).not.toBeNull();
+    expect(regions?.cells).toHaveLength(28 * 20);
+    expect(regions?.cells[0][2]).toBe(0);
+    expect(regions?.cells[regions.cells.length - 1][2]).toBe(1);
+    expect(logisticDecisionRegions(pts, { ...sampleSnapshot, w1: 0, w2: 0, bias: 0 })).toBeNull();
+    expect(() => predictLogistic(sampleSnapshot, { x: Infinity, y: 1 }, ["No", "Yes"])).toThrow(/finite/);
+  });
+});

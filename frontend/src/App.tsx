@@ -21,14 +21,15 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { ApiError, login, train, trainKMeans } from "./lib/api";
+import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
 import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateClassificationSelection, validateSelection } from "./lib/dataset";
 import { predictKnn } from "./lib/knn";
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
+import { logisticDecisionRegions, predictLogistic } from "./lib/logistic";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
-import { ClassificationChart, ClusterChart, KnnChart } from "./components/AlgorithmCharts";
+import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -39,15 +40,17 @@ import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
 import classificationExamplesJson from "./data/classification_examples.json";
-import type { ClassificationExample, ClusterExample, ClusterTraining, Dataset, Example, LabeledPoint, Point, Training } from "./types";
+import logisticExamplesJson from "./data/logistic_examples.json";
+import type { ClassificationExample, ClusterExample, ClusterTraining, Dataset, Example, LabeledPoint, LogisticExample, LogisticTraining, Point, Training } from "./types";
 import "./App.css";
 
 const examples = examplesJson as Example[];
 const clusterExamples = clusterExamplesJson as ClusterExample[];
 const classificationExamples = classificationExamplesJson as ClassificationExample[];
-type Algorithm = "linear" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes";
+const logisticExamples = logisticExamplesJson as LogisticExample[];
+type Algorithm = "linear" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes";
 const algorithmNames: Record<Algorithm, string> = {
-  linear: "Linear regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes",
+  linear: "Linear regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes",
 };
 const format = (value: number | null, digits = 2) =>
   value === null
@@ -75,6 +78,8 @@ function App() {
   const [slow, setSlow] = useState(false);
   const [learningRate, setLearningRate] = useState(0.05);
   const [epochs, setEpochs] = useState(500);
+  const [logisticLearningRate, setLogisticLearningRate] = useState(0.25);
+  const [logisticEpochs, setLogisticEpochs] = useState(300);
   const [clusters, setClusters] = useState(3);
   const [maxIterations, setMaxIterations] = useState(20);
   const [neighbors, setNeighbors] = useState(3);
@@ -85,6 +90,7 @@ function App() {
   const [customTraining, setCustomTraining] = useState<Training | null>(null);
   const [comparisonTraining, setComparisonTraining] = useState<{ training: Training; label: string } | null>(null);
   const [customClusterTraining, setCustomClusterTraining] = useState<ClusterTraining | null>(null);
+  const [customLogisticTraining, setCustomLogisticTraining] = useState<LogisticTraining | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -95,23 +101,31 @@ function App() {
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
   const clusterExample = clusterExamples.find((item) => item.id === exampleId) ?? clusterExamples[0];
   const classificationExample = classificationExamples.find((item) => item.id === exampleId) ?? classificationExamples[0];
+  const logisticExample = logisticExamples.find((item) => item.id === exampleId) ?? logisticExamples[0];
   const isClassification = algorithm === "knn-class" || algorithm === "centroid" || algorithm === "naive-bayes";
-  const example = algorithm === "kmeans" ? clusterExample : isClassification ? classificationExample : linearExample;
-  const activeExamples = algorithm === "kmeans" ? clusterExamples : isClassification ? classificationExamples : examples;
+  const usesLabeledData = isClassification || algorithm === "logistic";
+  const example = algorithm === "kmeans" ? clusterExample : algorithm === "logistic" ? logisticExample : isClassification ? classificationExample : linearExample;
+  const activeExamples = algorithm === "kmeans" ? clusterExamples : algorithm === "logistic" ? logisticExamples : isClassification ? classificationExamples : examples;
   const classPoints: LabeledPoint[] = useMemo(
     () => dataset ? selectedLabeledPoints(dataset).points :
-      classificationExample.points.map(([x, y, label]) => ({ x, y, label })),
-    [dataset, classificationExample],
+      (algorithm === "logistic" ? logisticExample : classificationExample).points.map(([x, y, label]) => ({ x, y, label })),
+    [dataset, algorithm, logisticExample, classificationExample],
   );
   const points: Point[] = useMemo(
     () =>
-      isClassification ? classPoints.map(({ x, y }) => ({ x, y })) : dataset
+      usesLabeledData ? classPoints.map(({ x, y }) => ({ x, y })) : dataset
         ? selectedPoints(dataset).points
         : example.points.map(([x, y]) => ({ x, y })),
-    [isClassification, classPoints, dataset, example],
+    [usesLabeledData, classPoints, dataset, example],
   );
-  const selectionError = dataset ? isClassification
-    ? validateClassificationSelection(dataset, algorithm === "centroid" || algorithm === "naive-bayes" ? 2 : neighbors)
+  const selectionError = dataset ? usesLabeledData
+    ? (() => {
+        const baseError = validateClassificationSelection(dataset, algorithm === "knn-class" ? neighbors : 2);
+        if (baseError) return baseError;
+        if (algorithm === "logistic" && new Set(classPoints.map((point) => point.label)).size !== 2)
+          return "Logistic regression requires exactly two distinct classes.";
+        return null;
+      })()
     : validateSelection(dataset, algorithm, algorithm === "kmeans" ? clusters : neighbors) : null;
   const training: Training | null = algorithm === "linear" ? (dataset
     ? customTraining
@@ -119,13 +133,17 @@ function App() {
   const clusterTraining: ClusterTraining | null = algorithm === "kmeans" ? (dataset
     ? customClusterTraining
     : (customClusterTraining ?? clusterExample.training)) : null;
-  const playback = algorithm === "kmeans" ? clusterTraining : training;
+  const logisticTraining: LogisticTraining | null = algorithm === "logistic" ? (dataset
+    ? customLogisticTraining
+    : (customLogisticTraining ?? logisticExample.training)) : null;
+  const playback = algorithm === "kmeans" ? clusterTraining : algorithm === "logistic" ? logisticTraining : training;
   const snapshot = training?.snapshots[index] ?? null;
   const clusterSnapshot = clusterTraining?.snapshots[index] ?? null;
+  const logisticSnapshot = logisticTraining?.snapshots[index] ?? null;
   const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
-  const excluded = dataset ? isClassification ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
+  const excluded = dataset ? usesLabeledData ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
   const linearX = numeric(linearInput);
   const linearPrediction = training && linearX !== null
     ? training.final_slope * linearX + training.final_intercept : null;
@@ -138,19 +156,24 @@ function App() {
   const classResult = algorithm === "knn-class" && !selectionError && classQuery && classPoints.length >= neighbors
     ? classifyKnn(classPoints, classQuery, neighbors) : null;
   const classes = useMemo(() => [...new Set(classPoints.map((point) => point.label))], [classPoints]);
+  const displayClasses = algorithm === "logistic" && logisticTraining ? logisticTraining.classes : classes.slice(0, 8);
   const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
     ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes", neighbors)
-    : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, neighbors]);
+    : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
+      ? logisticDecisionRegions(classPoints, logisticSnapshot)
+      : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, neighbors, logisticSnapshot]);
   const centroids = algorithm === "centroid" && !selectionError ? fitCentroids(classPoints)
     : algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints).centroids : [];
   const centroidResult = algorithm === "centroid" && !selectionError && classQuery
     ? classifyCentroid(classPoints, classQuery) : null;
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
     ? classifyNaiveBayes(classPoints, classQuery) : null;
+  const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
+    ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
   const datasetSummary = useMemo(
-    () => (selectionError ? null : summarizeDataset(isClassification ? classPoints : points)),
-    [selectionError, isClassification, classPoints, points],
+    () => (selectionError ? null : summarizeDataset(usesLabeledData ? classPoints : points)),
+    [selectionError, usesLabeledData, classPoints, points],
   );
   const classifierEval = useMemo(
     () => (isClassification && !selectionError
@@ -158,9 +181,9 @@ function App() {
       : null),
     [isClassification, selectionError, classPoints, classes, algorithm, neighbors],
   );
-  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "kmeans" ? clusterTraining
-    : algorithm === "knn" ? knnResult : algorithm === "knn-class" ? classResult
-      : algorithm === "centroid" ? centroidResult : naiveBayesResult);
+  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "logistic" ? logisticTraining
+    : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
+      : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult : naiveBayesResult);
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -188,6 +211,7 @@ function App() {
     setCustomTraining(null);
     setComparisonTraining(null);
     setCustomClusterTraining(null);
+    setCustomLogisticTraining(null);
     setLinearInput("");
     setKnnInput("");
     setClassInputX("");
@@ -197,7 +221,15 @@ function App() {
   function selectAlgorithm(next: Algorithm) {
     setAlgorithm(next);
     setDataset(null);
-    setExampleId(next === "kmeans" ? clusterExamples[0].id : next === "knn-class" || next === "centroid" || next === "naive-bayes" ? classificationExamples[0].id : examples[0].id);
+    setExampleId(
+      next === "kmeans"
+        ? clusterExamples[0].id
+        : next === "logistic"
+          ? logisticExamples[0].id
+          : next === "knn-class" || next === "centroid" || next === "naive-bayes"
+            ? classificationExamples[0].id
+            : examples[0].id,
+    );
     clearRun();
   }
   function selectExample(id: string) {
@@ -266,6 +298,10 @@ function App() {
         const result = await trainKMeans(points, clusters, maxIterations, token);
         if (generation !== runGeneration.current) return;
         setCustomClusterTraining(result);
+      } else if (algorithm === "logistic") {
+        const result = await trainLogistic(classPoints, logisticLearningRate, logisticEpochs, token);
+        if (generation !== runGeneration.current) return;
+        setCustomLogisticTraining(result);
       } else {
         const result = await train(points, learningRate, epochs, token);
         if (generation !== runGeneration.current) return;
@@ -296,6 +332,7 @@ function App() {
     setCustomTraining(null);
     setComparisonTraining(null);
     setCustomClusterTraining(null);
+    setCustomLogisticTraining(null);
     setClassInputX("");
     setClassInputY("");
     setIndex(0);
@@ -306,15 +343,16 @@ function App() {
   function downloadResults() {
     if (!exportReady) return;
     const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
-      : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
-        : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
-          : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult, crossValidation: classifierEval }
-            : algorithm === "centroid" ? { query: classQuery, ...centroidResult, crossValidation: classifierEval }
-              : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence, crossValidation: classifierEval };
+      : algorithm === "logistic" ? { training: logisticTraining, selectedSnapshot: logisticSnapshot, query: classQuery, prediction: logisticPrediction }
+        : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
+          : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
+            : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult, crossValidation: classifierEval }
+              : algorithm === "centroid" ? { query: classQuery, ...centroidResult, crossValidation: classifierEval }
+                : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence, crossValidation: classifierEval };
     const data = {
       format: "ml-lab-results", version: 1, algorithm,
       dataset: { name: dataset?.name ?? example.title, source: dataset ? "uploaded" : "example",
-        xLabel, yLabel, points: isClassification ? classPoints : points },
+        xLabel, yLabel, points: usesLabeledData ? classPoints : points },
       result,
     };
     const name = (dataset?.name ?? example.title).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 80) || "dataset";
@@ -382,6 +420,7 @@ function App() {
             <div className="select-wrap">
               <select id="algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
                 <option value="linear">Linear regression</option>
+                <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
                 <option value="knn">KNN regression</option>
                 <option value="knn-class">KNN classification</option>
@@ -524,7 +563,7 @@ function App() {
                         </div>
                       </div>
                     </div>
-                    {isClassification && <div className="label-column">
+                    {usesLabeledData && <div className="label-column">
                       <label className="field-label" htmlFor="class-column">Class label</label>
                       <div className="select-wrap">
                         <select id="class-column" value={dataset.labelColumn} onChange={(event) => selectLabelColumn(event.target.value)}>
@@ -565,7 +604,7 @@ function App() {
                   </>
                 )}
               </section>
-              {(algorithm === "linear" || algorithm === "kmeans") && <section className="side-section settings-section">
+              {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic") && <section className="side-section settings-section">
                 <div className="section-label">
                   Training setup
                 </div>
@@ -601,6 +640,46 @@ function App() {
                     id="epochs"
                     value={epochs}
                     onChange={(event) => setEpochs(Number(event.target.value))}
+                  >
+                    {[100, 300, 500, 1000].map((value) => (
+                      <option key={value} value={value}>
+                        {value} epochs
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} />
+                </div>
+                </> : algorithm === "logistic" ? <>
+                <label className="field-label" htmlFor="logistic-learning-rate">
+                  Learning rate{" "}
+                  <span title="Step size for logistic gradient descent updates.">
+                    <CircleHelp size={13} />
+                  </span>
+                </label>
+                <div className="select-wrap">
+                  <select
+                    id="logistic-learning-rate"
+                    value={logisticLearningRate}
+                    onChange={(event) => setLogisticLearningRate(Number(event.target.value))}
+                  >
+                    <option value={0.05}>0.05 · Gentle</option>
+                    <option value={0.1}>0.1 · Steady</option>
+                    <option value={0.25}>0.25 · Balanced</option>
+                    <option value={0.5}>0.5 · Fast</option>
+                  </select>
+                  <ChevronDown size={16} />
+                </div>
+                <label className="field-label spaced" htmlFor="logistic-epochs">
+                  Epochs{" "}
+                  <span title="The number of full passes over the labeled points.">
+                    <CircleHelp size={13} />
+                  </span>
+                </label>
+                <div className="select-wrap">
+                  <select
+                    id="logistic-epochs"
+                    value={logisticEpochs}
+                    onChange={(event) => setLogisticEpochs(Number(event.target.value))}
                   >
                     {[100, 300, 500, 1000].map((value) => (
                       <option key={value} value={value}>
@@ -680,6 +759,7 @@ function App() {
                   : algorithm === "knn-class" ? "See how nearby labeled examples vote for a class." :
                     algorithm === "centroid" ? "See how each class center guides a prediction." :
                     algorithm === "naive-bayes" ? "See how Gaussian distributions and Bayes' theorem determine class probabilities." :
+                    algorithm === "logistic" ? "Watch the 50% decision boundary rotate as binary cross-entropy loss drops." :
                     algorithm === "knn" ? "See which nearby examples shape a prediction." :
                     algorithm === "kmeans" ? "Watch the cluster centers move toward groups of points." :
                     "Watch a model improve its fit with every recorded step."}
@@ -699,6 +779,7 @@ function App() {
             <div className="select-wrap">
               <select id="mobile-algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
                 <option value="linear">Linear regression</option>
+                <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
                 <option value="knn">KNN regression</option>
                 <option value="knn-class">KNN classification</option>
@@ -751,8 +832,8 @@ function App() {
             <div className="panel-top">
               <div className="panel-title">
                 <div>
-                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "kmeans" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : "Class map"}</h3>
-                  <span>{points.length} observations · {xLabel} {isClassification ? "×" : "→"} {yLabel}</span>
+                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "kmeans" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : algorithm === "logistic" ? "Decision boundary" : "Class map"}</h3>
+                  <span>{points.length} observations · {xLabel} {usesLabeledData ? "×" : "→"} {yLabel}</span>
                 </div>
               </div>
               <span className="live-indicator">
@@ -770,21 +851,26 @@ function App() {
               xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
               neighbors={knnResult?.neighbors ?? []} xLabel={xLabel} yLabel={yLabel}
-              onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> :
+              onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" ?
+              <LogisticChart points={classPoints} classes={displayClasses} snapshot={logisticSnapshot}
+                regions={regions} query={logisticPrediction ? classQuery : null}
+                prediction={logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
+                onSelectPoint={!selectionError && logisticSnapshot ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
                 regions={regions}
                 xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} />}
-            {isClassification && <div className="classification-legend">
-              {classes.slice(0, 8).map((label, index) => <span key={label}>
+            {usesLabeledData && <div className="classification-legend">
+              {displayClasses.map((label, index) => <span key={label}>
                 <i style={{ backgroundColor: classificationColors[index] }} />{label}
               </span>)}
               {algorithm === "centroid" && <span>◆ Class center · ▲ Query</span>}
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
+              {algorithm === "logistic" && <span>┈ 50% boundary · ▲ Query</span>}
             </div>}
-            {isClassification && !selectionError && <div className="region-controls">
+            {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && !selectionError && <div className="region-controls">
               <span>Click anywhere on the chart to query a point. Tinted cells sample predicted classes.</span>
               <div className="region-actions">
                 {(classInputX || classInputY) && <button type="button" onClick={() => { setClassInputX(""); setClassInputY(""); }}>
@@ -809,6 +895,18 @@ function App() {
               </strong>
               <span className="epoch-chip">
                 {snapshot ? `Epoch ${snapshot.epoch}` : "No run"}
+              </span>
+            </div> : algorithm === "logistic" ? <div className="equation-strip">
+              <span>50% boundary</span>
+              <strong>
+                {logisticSnapshot
+                  ? logisticSnapshot.w1 === 0 && logisticSnapshot.w2 === 0
+                    ? "P = 0.50 everywhere (untrained)"
+                    : `${format(logisticSnapshot.w1, 3)}x ${logisticSnapshot.w2 < 0 ? "−" : "+"} ${format(Math.abs(logisticSnapshot.w2), 3)}y ${logisticSnapshot.bias < 0 ? "−" : "+"} ${format(Math.abs(logisticSnapshot.bias), 3)} = 0`
+                  : "Train to see a boundary"}
+              </strong>
+              <span className="epoch-chip">
+                {logisticSnapshot ? `Epoch ${logisticSnapshot.epoch}` : "No run"}
               </span>
             </div> : algorithm === "kmeans" ? <div className="equation-strip">
               <span>Current iteration</span>
@@ -869,8 +967,8 @@ function App() {
             <p className="side-hint">KNN averages nearby Y values. It does not train over epochs.</p>
           </section>}
 
-          {isClassification && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : "Nearby labeled examples vote for the predicted category."}</span></div></div>
+          {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && <section className="panel prediction-panel">
+            <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
             {algorithm === "knn-class" && <div className="prediction-settings">
               <label className="field-label" htmlFor="class-neighbor-count">Nearest neighbors (K)</label>
               <div className="select-wrap">
@@ -887,15 +985,19 @@ function App() {
                 <input id="class-query-y" type="number" inputMode="decimal" value={classInputY}
                   onChange={(event) => setClassInputY(event.target.value)} placeholder="Enter second feature" /></div>
               <div className="prediction-result" aria-live="polite"><span>Predicted class</span>
-                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? "—"}</strong></div>
+                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? logisticPrediction?.prediction ?? "—"}</strong></div>
             </div>
             {((classInputX && classX === null) || (classInputY && classY === null)) &&
               <p className="field-error">Enter finite feature values within ±1e12.</p>}
             {selectionError && <p className="field-error" role="alert">{selectionError}</p>}
             {classResult && <p className="side-hint">Neighbor votes: {classResult.votes.map((vote) => `${vote.label} ${vote.count}`).join(" · ")}. Ties go to the class of the closest neighbor.</p>}
             {naiveBayesResult && <p className="side-hint">Posterior probabilities: {naiveBayesResult.posteriors.map((p) => `${p.label} ${format(p.probability * 100, 1)}%`).join(" · ")}.</p>}
+            {logisticPrediction && displayClasses.length === 2 && <p className="side-hint">
+              P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}.
+            </p>}
             {algorithm === "centroid" && <p className="side-hint">The diamonds show class centers. The closest center determines the prediction; exact ties use the first class in the data. No training epochs are needed.</p>}
             {algorithm === "naive-bayes" && <p className="side-hint">Diamonds mark class feature means. The normal distribution evaluates likelihood for each class, multiplied by prior probability. No backend request is needed.</p>}
+            {algorithm === "logistic" && <p className="side-hint">The dashed line marks P = 0.50 (logit z = 0). Move the training timeline to see how probabilities evolve over epochs.</p>}
             {algorithm === "knn-class" && <p className="side-hint">Distance uses both features, scaled to their training ranges. No backend request is needed.</p>}
           </section>}
 
@@ -1005,7 +1107,7 @@ function App() {
             </div>
           </section>}
 
-          {(algorithm === "linear" || algorithm === "kmeans") && <section className="panel playback-panel">
+          {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic") && <section className="panel playback-panel">
             <div className="playback-main">
               <div className="playback-buttons">
                 <button
@@ -1057,7 +1159,8 @@ function App() {
                   <strong>{algorithm === "kmeans" ? "Clustering progress" : "Training progress"}</strong>
                   <span aria-live={playing ? "off" : "polite"}>
                     {algorithm === "kmeans" ? `Iteration ${clusterSnapshot?.iteration ?? 0} / ${clusterTraining?.total_iterations ?? maxIterations}` :
-                      `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
+                      algorithm === "logistic" ? `Epoch ${logisticSnapshot?.epoch ?? 0} / ${logisticTraining?.total_epochs ?? logisticEpochs}` :
+                        `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
                   </span>
                 </div>
                 <div
@@ -1073,7 +1176,9 @@ function App() {
                     aria-label="Training timeline"
                     aria-valuetext={algorithm === "kmeans"
                       ? `Iteration ${clusterSnapshot?.iteration ?? 0} of ${clusterTraining?.total_iterations ?? maxIterations}`
-                      : `Epoch ${snapshot?.epoch ?? 0} of ${training?.total_epochs ?? epochs}`}
+                      : algorithm === "logistic"
+                        ? `Epoch ${logisticSnapshot?.epoch ?? 0} of ${logisticTraining?.total_epochs ?? logisticEpochs}`
+                        : `Epoch ${snapshot?.epoch ?? 0} of ${training?.total_epochs ?? epochs}`}
                     min={0}
                     max={Math.max(0, (playback?.snapshots.length ?? 1) - 1)}
                     value={index}
@@ -1196,6 +1301,24 @@ function App() {
             </div></div>
             <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
           </section>}
+          {algorithm === "logistic" && <div className="bottom-grid">
+            <section className="panel metrics-panel">
+              <div className="panel-title"><div><h3>Model metrics</h3><span>On the selected labeled data</span></div></div>
+              <div className="metrics-grid">
+                <div className="metric"><span>Log loss (BCE)</span><strong>{logisticSnapshot ? format(logisticSnapshot.loss, 4) : "—"}</strong><small>Binary cross-entropy</small></div>
+                <div className="metric"><span>Training accuracy</span><strong>{logisticSnapshot ? `${format(logisticSnapshot.accuracy * 100, 1)}%` : "—"}</strong><small>Classified at P ≥ 0.50</small></div>
+                <div className="metric"><span>Positive class</span><strong>{displayClasses[1] ?? "—"}</strong><small>Target probability P = 1</small></div>
+                <div className="metric"><span>Current epoch</span><strong>{logisticSnapshot?.epoch ?? "—"}</strong><small>of {logisticTraining?.total_epochs ?? logisticEpochs} epochs</small></div>
+              </div>
+            </section>
+            <section className="panel loss-panel">
+              <div className="panel-title"><div><h3>Training log loss</h3><span>Binary cross-entropy over epochs. Lower means better separation.</span></div></div>
+              {logisticTraining ? <LossChart stepLabel="Epoch" valueLabel="Log loss"
+                snapshots={logisticTraining.snapshots.map((item) => ({ epoch: item.epoch, loss: item.loss }))}
+                current={logisticSnapshot ? { epoch: logisticSnapshot.epoch, loss: logisticSnapshot.loss } : null} /> :
+                <div className="empty-loss">Train the model to see log loss over time.</div>}
+            </section>
+          </div>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Cluster summary</h3><span>At the selected iteration</span></div></div>
@@ -1252,7 +1375,7 @@ function App() {
             </div>
             {datasetSummary.classCounts && <div className="class-balance" aria-label="Class distribution">
               {datasetSummary.classCounts.map((item) => {
-                const color = classificationColors[classes.indexOf(item.label) % classificationColors.length];
+                const color = classificationColors[displayClasses.indexOf(item.label) % classificationColors.length];
                 return <span className="class-balance-chip" key={item.label}>
                   <i style={{ backgroundColor: color }} />
                   <strong>{item.label}</strong>
@@ -1263,7 +1386,7 @@ function App() {
           </section>}
           <footer className="app-footer">
             <span>
-              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
+              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
             </span>
             <span>
               {token ? "Admin session" : "Public demo"}{" "}

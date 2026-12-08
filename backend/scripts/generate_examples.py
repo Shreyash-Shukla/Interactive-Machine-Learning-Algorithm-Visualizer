@@ -4,6 +4,7 @@ from pathlib import Path
 
 from app.ml.linear_regression import train
 from app.ml.kmeans import train as cluster
+from app.ml.logistic_regression import train as train_logistic
 
 EXAMPLES = [
     {
@@ -58,3 +59,43 @@ cluster_target.write_text(json.dumps([
     {**example, "training": cluster(example["points"])} for example in CLUSTER_EXAMPLES
 ], separators=(",", ":")), encoding="utf-8")
 print(f"Generated {cluster_target}")
+
+LOGISTIC_EXAMPLES = [
+    {
+        "id": "admission",
+        "title": "Exam & project admission",
+        "short": "Admission",
+        "xLabel": "Practice exam (%)",
+        "yLabel": "Project score (%)",
+        "description": "Synthetic student scores showing how a linear boundary separates waitlisted and admitted outcomes.",
+        "points": [
+            [42, 48, "Waitlist"], [48, 52, "Waitlist"], [51, 44, "Waitlist"], [55, 58, "Waitlist"],
+            [58, 49, "Waitlist"], [61, 55, "Waitlist"], [64, 46, "Waitlist"], [67, 57, "Waitlist"],
+            [69, 51, "Waitlist"], [73, 53, "Waitlist"],
+            [68, 76, "Admitted"], [72, 79, "Admitted"], [75, 71, "Admitted"], [78, 84, "Admitted"],
+            [81, 74, "Admitted"], [84, 88, "Admitted"], [87, 77, "Admitted"], [90, 92, "Admitted"],
+            [92, 81, "Admitted"], [95, 89, "Admitted"],
+        ],
+    },
+    {
+        "id": "loan-approval",
+        "title": "Income & debt ratio approval",
+        "short": "Loan approval",
+        "xLabel": "Monthly income ($k)",
+        "yLabel": "Debt ratio (%)",
+        "description": "Synthetic credit profiles showing approval rising with income and falling with higher debt ratios.",
+        "points": [
+            [2.4, 48, "Declined"], [2.8, 42, "Declined"], [3.1, 52, "Declined"], [3.5, 45, "Declined"],
+            [3.9, 50, "Declined"], [4.2, 39, "Declined"], [4.5, 46, "Declined"], [4.8, 41, "Declined"],
+            [5.2, 49, "Declined"], [5.6, 44, "Declined"],
+            [4.6, 18, "Approved"], [5.1, 22, "Approved"], [5.5, 16, "Approved"], [6.0, 25, "Approved"],
+            [6.4, 19, "Approved"], [6.9, 28, "Approved"], [7.3, 21, "Approved"], [7.8, 26, "Approved"],
+            [8.2, 17, "Approved"], [8.7, 24, "Approved"],
+        ],
+    },
+]
+logistic_target = target.with_name("logistic_examples.json")
+logistic_target.write_text(json.dumps([
+    {**example, "training": train_logistic(example["points"])} for example in LOGISTIC_EXAMPLES
+], separators=(",", ":")), encoding="utf-8")
+print(f"Generated {logistic_target}")
