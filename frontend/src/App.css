@@ -147,6 +147,21 @@
 .cluster-stat-head span:not(:first-child), .cluster-stat-row > strong { text-align: right; }
 .cluster-stat-row { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
 .cluster-stat-row > strong { font-weight: 550; }
+.dataset-summary-panel { margin-top: 12px; padding: 17px 19px 15px; }
+.dataset-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.summary-stat { min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.summary-stat:first-child { padding-left: 0; border-left: 0; }
+.summary-stat > span, .summary-stat small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.summary-stat strong { display: block; margin: 5px 0 4px; font-size: 16px; font-weight: 580; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.class-balance { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.class-balance-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 5px; background: var(--raised);
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.class-balance-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.class-balance-chip strong { font-weight: 550; }
+.class-balance-chip span { color: var(--muted); }
 .cluster-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cluster-identity i { width: 9px; height: 9px; flex: none; border-radius: 50%; }
 .cluster-identity strong, .cluster-identity small { display: block; }
@@ -370,6 +385,9 @@
   .bayes-factors > div:first-child { grid-column: 1 / -1; }
   .optimizer-steps li { padding: 2px 9px; }
   .optimizer-steps strong { font-size: 14px; }
+  .dataset-summary-grid { grid-template-columns: 1fr; gap: 12px; }
+  .summary-stat { padding-left: 0; padding-top: 12px; border-left: 0; border-top: 1px solid var(--line); }
+  .summary-stat:first-child { padding-top: 0; border-top: 0; }
 }
 @media (max-width: 390px) {
   .brand-name { font-size: 16px; }

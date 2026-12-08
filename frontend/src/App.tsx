@@ -33,6 +33,7 @@ import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
+import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -146,6 +147,10 @@ function App() {
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
     ? classifyNaiveBayes(classPoints, classQuery) : null;
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
+  const datasetSummary = useMemo(
+    () => (selectionError ? null : summarizeDataset(isClassification ? classPoints : points)),
+    [selectionError, isClassification, classPoints, points],
+  );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "kmeans" ? clusterTraining
     : algorithm === "knn" ? knnResult : algorithm === "knn-class" ? classResult
       : algorithm === "centroid" ? centroidResult : naiveBayesResult);
@@ -1141,6 +1146,41 @@ function App() {
               </div>
               <strong>{count}</strong><strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
             </div>)}</div>
+          </section>}
+          {datasetSummary && <section className="panel dataset-summary-panel">
+            <div className="panel-title">
+              <div>
+                <h3>Dataset profile</h3>
+                <span>{datasetSummary.count} usable observations · {xLabel} and {yLabel} summary</span>
+              </div>
+            </div>
+            <div className="dataset-summary-grid">
+              <div className="summary-stat">
+                <span>{xLabel}</span>
+                <strong>Mean {format(datasetSummary.x.mean)}</strong>
+                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · SD {format(datasetSummary.x.std)}</small>
+              </div>
+              <div className="summary-stat">
+                <span>{yLabel}</span>
+                <strong>Mean {format(datasetSummary.y.mean)}</strong>
+                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · SD {format(datasetSummary.y.std)}</small>
+              </div>
+              <div className="summary-stat">
+                <span>Linear correlation (r)</span>
+                <strong>{format(datasetSummary.correlation, 3)}</strong>
+                <small>{describeCorrelation(datasetSummary.correlation)}</small>
+              </div>
+            </div>
+            {datasetSummary.classCounts && <div className="class-balance" aria-label="Class distribution">
+              {datasetSummary.classCounts.map((item) => {
+                const color = classificationColors[classes.indexOf(item.label) % classificationColors.length];
+                return <span className="class-balance-chip" key={item.label}>
+                  <i style={{ backgroundColor: color }} />
+                  <strong>{item.label}</strong>
+                  <span>{item.count} ({format(item.share * 100, 0)}%)</span>
+                </span>;
+              })}
+            </div>}
           </section>}
           <footer className="app-footer">
             <span>
