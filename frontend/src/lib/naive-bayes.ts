@@ -97,12 +97,11 @@ export function fitNaiveBayes(points: LabeledPoint[]): NaiveBayesModel {
   return { classes, centroids, totalPoints: total };
 }
 
-export function classifyNaiveBayes(points: LabeledPoint[], query: Point): NaiveBayesResult {
+/** Predict class probabilities for a query point using a fitted Naive Bayes model. */
+export function predictNaiveBayes(model: NaiveBayesModel, query: Point): NaiveBayesResult {
   if (![query.x, query.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e12)) {
     throw new Error("Enter finite feature values within ±1e12.");
   }
-
-  const model = fitNaiveBayes(points);
 
   const rawPosteriors = model.classes.map((cls, order) => {
     const logPrior = Math.log(cls.prior);
@@ -137,4 +136,12 @@ export function classifyNaiveBayes(points: LabeledPoint[], query: Point): NaiveB
     stats: model.classes,
     centroids: model.centroids,
   };
+}
+
+export function classifyNaiveBayes(points: LabeledPoint[], query: Point): NaiveBayesResult {
+  if (![query.x, query.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e12)) {
+    throw new Error("Enter finite feature values within ±1e12.");
+  }
+
+  return predictNaiveBayes(fitNaiveBayes(points), query);
 }

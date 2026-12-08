@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
+import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
 
 describe("Gaussian Naive Bayes classification", () => {
   const points = [
@@ -104,6 +104,14 @@ describe("Gaussian Naive Bayes classification", () => {
     expect(result.posteriors).toHaveLength(3);
     expect(result.posteriors[0].probability).toBeGreaterThan(result.posteriors[1].probability);
     expect(result.posteriors[1].probability).toBeGreaterThanOrEqual(result.posteriors[2].probability);
+  });
+
+  it("reuses a pre-fitted model with predictNaiveBayes", () => {
+    const model = fitNaiveBayes(points);
+    const direct = classifyNaiveBayes(points, { x: 8.5, y: 8.2 });
+    const reused = predictNaiveBayes(model, { x: 8.5, y: 8.2 });
+    expect(reused).toEqual(direct);
+    expect(() => predictNaiveBayes(model, { x: NaN, y: 0 })).toThrow(/finite/);
   });
 
   it("rejects invalid inputs", () => {

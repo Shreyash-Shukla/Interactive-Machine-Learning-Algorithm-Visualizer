@@ -1,7 +1,7 @@
 import type { LabeledPoint } from "../types";
 import { classifyKnn } from "./knn-classification";
 import { classifyCentroid } from "./nearest-centroid";
-import { classifyNaiveBayes } from "./naive-bayes";
+import { fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
 
 export type Classifier = "knn-class" | "centroid" | "naive-bayes";
 export type DecisionRegions = { cells: [number, number, number][]; columns: number; rows: number };
@@ -19,6 +19,7 @@ export function decisionRegions(points: LabeledPoint[], classes: string[], algor
   };
   const [minX, maxX] = range(xs);
   const [minY, maxY] = range(ys);
+  const nbModel = algorithm === "naive-bayes" ? fitNaiveBayes(points) : null;
   const cells: [number, number, number][] = [];
   for (let row = 0; row < rows; row += 1) {
     for (let col = 0; col < columns; col += 1) {
@@ -28,7 +29,7 @@ export function decisionRegions(points: LabeledPoint[], classes: string[], algor
       };
       const prediction = algorithm === "knn-class" ? classifyKnn(points, query, k).prediction
         : algorithm === "centroid" ? classifyCentroid(points, query).prediction
-          : classifyNaiveBayes(points, query).prediction;
+          : predictNaiveBayes(nbModel!, query).prediction;
       cells.push([query.x, query.y, classes.indexOf(prediction)]);
     }
   }
