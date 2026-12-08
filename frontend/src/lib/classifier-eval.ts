@@ -1,0 +1,127 @@
+import type { LabeledPoint } from "../types";
+import type { Classifier } from "./decision-regions";
+import { classifyKnn } from "./knn-classification";
+import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
+import { classifyCentroid } from "./nearest-centroid";
+
+export type PerClassEval = {
+  label: string;
+  total: number;
+  correct: number;
+  accuracy: number | null;
+};
+
+export type ClassifierEvaluation = {
+  method: "leave-one-out" | "10-fold";
+  classes: string[];
+  evaluated: number;
+  skipped: number;
+  correct: number;
+  accuracy: number;
+  matrix: number[][];
+  perClass: PerClassEval[];
+};
+
+const LOO_THRESHOLD = 200;
+const K_FOLDS = 10;
+
+function predictWith(
+  train: LabeledPoint[],
+  query: LabeledPoint,
+  algorithm: Classifier,
+  k: number,
+  nbModel: ReturnType<typeof fitNaiveBayes> | null,
+): string {
+  if (algorithm === "knn-class") {
+    return classifyKnn(train, query, k).prediction;
+  }
+  if (algorithm === "centroid") {
+    return classifyCentroid(train, query).prediction;
+  }
+  return nbModel
+    ? predictNaiveBayes(nbModel, query).prediction
+    : classifyNaiveBayes(train, query).prediction;
+}
+
+/** Evaluate a classifier using held-out leave-one-out (N <= 200) or 10-fold CV. */
+export function evaluateClassifier(
+  points: LabeledPoint[],
+  classes: string[],
+  algorithm: Classifier,
+  k = 3,
+): ClassifierEvaluation | null {
+  if (points.length < 3 || classes.length < 2 || classes.length > 8) return null;
+
+  const method: ClassifierEvaluation["method"] =
+    points.length <= LOO_THRESHOLD ? "leave-one-out" : "10-fold";
+  const foldCount = method === "leave-one-out" ? points.length : K_FOLDS;
+  const folds: LabeledPoint[][] = Array.from({ length: foldCount }, () => []);
+  points.forEach((point, index) => {
+    folds[index % foldCount].push(point);
+  });
+
+  const classIndex = new Map(classes.map((label, idx) => [label, idx]));
+  const matrix = Array.from({ length: classes.length }, () =>
+    Array.from({ length: classes.length }, () => 0),
+  );
+  const perClassTotals = Array.from({ length: classes.length }, () => 0);
+  const perClassCorrect = Array.from({ length: classes.length }, () => 0);
+
+  let evaluated = 0;
+  let skipped = 0;
+  let correct = 0;
+
+  for (let fold = 0; fold < foldCount; fold += 1) {
+    const testPoints = folds[fold];
+    if (!testPoints.length) continue;
+    const trainPoints = folds.flatMap((group, idx) => (idx === fold ? [] : group));
+    const minTrain = algorithm === "knn-class" ? k : 2;
+    const distinctTrainClasses = new Set(trainPoints.map((point) => point.label)).size;
+
+    if (trainPoints.length < minTrain || distinctTrainClasses < 2 || distinctTrainClasses > 8) {
+      skipped += testPoints.length;
+      continue;
+    }
+
+    const nbModel = algorithm === "naive-bayes" ? fitNaiveBayes(trainPoints) : null;
+
+    for (const point of testPoints) {
+      const actualIdx = classIndex.get(point.label);
+      if (actualIdx === undefined) {
+        skipped += 1;
+        continue;
+      }
+      const predicted = predictWith(trainPoints, point, algorithm, k, nbModel);
+      const predIdx = classIndex.get(predicted);
+      if (predIdx === undefined) {
+        skipped += 1;
+        continue;
+      }
+      evaluated += 1;
+      perClassTotals[actualIdx] += 1;
+      matrix[actualIdx][predIdx] += 1;
+      if (predIdx === actualIdx) {
+        correct += 1;
+        perClassCorrect[actualIdx] += 1;
+      }
+    }
+  }
+
+  if (evaluated === 0) return null;
+
+  return {
+    method,
+    classes,
+    evaluated,
+    skipped,
+    correct,
+    accuracy: correct / evaluated,
+    matrix,
+    perClass: classes.map((label, idx) => ({
+      label,
+      total: perClassTotals[idx],
+      correct: perClassCorrect[idx],
+      accuracy: perClassTotals[idx] > 0 ? perClassCorrect[idx] / perClassTotals[idx] : null,
+    })),
+  };
+}

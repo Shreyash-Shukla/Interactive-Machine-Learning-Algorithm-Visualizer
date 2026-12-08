@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { evaluateClassifier } from "./classifier-eval";
+import type { Classifier } from "./decision-regions";
+
+describe("evaluateClassifier", () => {
+  const wellSeparated = [
+    { x: 1.0, y: 0.1, label: "A" },
+    { x: 1.2, y: 0.25, label: "A" },
+    { x: 1.4, y: 0.4, label: "A" },
+    { x: 8.0, y: 2.0, label: "B" },
+    { x: 8.2, y: 2.2, label: "B" },
+    { x: 8.4, y: 2.4, label: "B" },
+  ];
+
+  it.each<Classifier>(["knn-class", "centroid", "naive-bayes"])(
+    "computes 100% leave-one-out accuracy and diagonal confusion matrix for %s on separated clusters",
+    (algorithm) => {
+      const result = evaluateClassifier(wellSeparated, ["A", "B"], algorithm, 3);
+      expect(result).not.toBeNull();
+      expect(result?.method).toBe("leave-one-out");
+      expect(result?.evaluated).toBe(6);
+      expect(result?.skipped).toBe(0);
+      expect(result?.correct).toBe(6);
+      expect(result?.accuracy).toBe(1);
+      expect(result?.matrix).toEqual([
+        [3, 0],
+        [0, 3],
+      ]);
+      expect(result?.perClass).toEqual([
+        { label: "A", total: 3, correct: 3, accuracy: 1 },
+        { label: "B", total: 3, correct: 3, accuracy: 1 },
+      ]);
+    },
+  );
+
+  it("captures misclassifications truthfully when held-out points overlap", () => {
+    const overlapping = [
+      { x: 0, y: 0, label: "A" },
+      { x: 0.1, y: 0, label: "A" },
+      { x: 5.0, y: 0, label: "A" }, // outlier inside B's cluster
+      { x: 4.9, y: 0, label: "B" },
+      { x: 5.1, y: 0, label: "B" },
+      { x: 5.2, y: 0, label: "B" },
+    ];
+    const result = evaluateClassifier(overlapping, ["A", "B"], "knn-class", 3);
+    expect(result).not.toBeNull();
+    expect(result?.correct).toBe(5);
+    expect(result?.accuracy).toBeCloseTo(5 / 6, 6);
+    expect(result?.matrix).toEqual([
+      [2, 1],
+      [0, 3],
+    ]);
+  });
+
+  it("switches to 10-fold CV above 200 points and handles insufficient folds gracefully", () => {
+    const large = Array.from({ length: 220 }, (_, i) => ({
+      x: i % 2 === 0 ? 1 + (i % 5) * 0.1 : 10 + (i % 5) * 0.1,
+      y: i % 2 === 0 ? 1 : 10,
+      label: i % 2 === 0 ? "A" : "B",
+    }));
+    const result = evaluateClassifier(large, ["A", "B"], "centroid", 3);
+    expect(result?.method).toBe("10-fold");
+    expect(result?.evaluated).toBe(220);
+    expect(result?.accuracy).toBe(1);
+
+    expect(evaluateClassifier([{ x: 0, y: 0, label: "A" }, { x: 1, y: 1, label: "B" }], ["A", "B"], "centroid")).toBeNull();
+    expect(evaluateClassifier(wellSeparated.slice(0, 4), ["A", "B"], "knn-class", 5)).toBeNull();
+  });
+});

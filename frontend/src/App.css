@@ -291,6 +291,19 @@
 .bayes-factors span, .bayes-factors strong { display: block; overflow-wrap: anywhere; }
 .bayes-factors strong { margin-top: 3px; font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
 .bayes-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.eval-panel { margin-top: 12px; padding: 17px 19px 15px; }
+.eval-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.eval-score { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.eval-score span { display: block; color: var(--muted); font-size: 12px; }
+.eval-score strong { display: block; margin-top: 2px; font-size: 21px; font-weight: 600; color: var(--accent); }
+.eval-class-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.confusion-table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.confusion-table th, .confusion-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.confusion-table th:first-child { text-align: left; padding-left: 0; font-weight: 550; }
+.confusion-table th:not(:first-child), .confusion-table td { text-align: right; }
+.confusion-table thead th { color: var(--muted); font-weight: 500; }
+.confusion-table td.is-diagonal { color: var(--text); font-weight: 650; background: rgba(124, 181, 239, 0.08); }
+.confusion-table td.is-zero { color: #66666d; }
 .prediction-settings { width: min(220px, 100%); margin-top: 14px; }
 .classification-query-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(135px, .9fr); gap: 14px; align-items: end; margin-top: 16px; }
 .classification-query-grid > div { min-width: 0; }
@@ -389,6 +402,8 @@
   .neighbor-value small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
   .bayes-factors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bayes-factors > div:first-child { grid-column: 1 / -1; }
+  .eval-head { flex-direction: column; gap: 10px; }
+  .eval-score { text-align: left; }
   .optimizer-steps li { padding: 2px 9px; }
   .optimizer-steps strong { font-size: 14px; }
   .dataset-summary-grid { grid-template-columns: 1fr; gap: 12px; }

@@ -34,6 +34,7 @@ import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
+import { evaluateClassifier } from "./lib/classifier-eval";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -150,6 +151,12 @@ function App() {
   const datasetSummary = useMemo(
     () => (selectionError ? null : summarizeDataset(isClassification ? classPoints : points)),
     [selectionError, isClassification, classPoints, points],
+  );
+  const classifierEval = useMemo(
+    () => (isClassification && !selectionError
+      ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes", neighbors)
+      : null),
+    [isClassification, selectionError, classPoints, classes, algorithm, neighbors],
   );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "kmeans" ? clusterTraining
     : algorithm === "knn" ? knnResult : algorithm === "knn-class" ? classResult
@@ -301,9 +308,9 @@ function App() {
     const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
       : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
         : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
-          : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult }
-            : algorithm === "centroid" ? { query: classQuery, ...centroidResult }
-              : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence };
+          : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult, crossValidation: classifierEval }
+            : algorithm === "centroid" ? { query: classQuery, ...centroidResult, crossValidation: classifierEval }
+              : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence, crossValidation: classifierEval };
     const data = {
       format: "ml-lab-results", version: 1, algorithm,
       dataset: { name: dataset?.name ?? example.title, source: dataset ? "uploaded" : "example",
@@ -946,6 +953,56 @@ function App() {
               </div>
             </div>)}</div>
             <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
+          </section>}
+
+          {classifierEval && <section className="panel eval-panel">
+            <div className="eval-head">
+              <div className="panel-title">
+                <div>
+                  <h3>Held-out cross-validation</h3>
+                  <span>
+                    {classifierEval.method === "leave-one-out" ? "Leave-one-out" : "10-fold"} evaluation across {classifierEval.evaluated} points
+                    {classifierEval.skipped > 0 ? ` (${classifierEval.skipped} skipped in tiny folds)` : ""}
+                  </span>
+                </div>
+              </div>
+              <div className="eval-score" aria-live="polite">
+                <span>Accuracy</span>
+                <strong>{format(classifierEval.accuracy * 100, 1)}%</strong>
+              </div>
+            </div>
+            <div className="eval-class-list">
+              {classifierEval.perClass.map((item) => {
+                const color = classificationColors[classes.indexOf(item.label) % classificationColors.length];
+                return <span className="class-balance-chip" key={item.label}>
+                  <i style={{ backgroundColor: color }} />
+                  <strong>{item.label}</strong>
+                  <span>{item.correct}/{item.total} ({item.accuracy === null ? "—" : `${format(item.accuracy * 100, 0)}%`})</span>
+                </span>;
+              })}
+            </div>
+            <div className="comparison-scroll">
+              <table className="confusion-table" aria-label="Cross-validation confusion matrix">
+                <thead>
+                  <tr>
+                    <th scope="col">Actual \ Predicted</th>
+                    {classifierEval.classes.map((label) => <th scope="col" key={label}>{label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {classifierEval.classes.map((actualLabel, rowIdx) => (
+                    <tr key={actualLabel}>
+                      <th scope="row">{actualLabel}</th>
+                      {classifierEval.matrix[rowIdx].map((count, colIdx) => (
+                        <td key={classifierEval.classes[colIdx]} className={rowIdx === colIdx ? "is-diagonal" : count === 0 ? "is-zero" : ""}>
+                          {count}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>}
 
           {(algorithm === "linear" || algorithm === "kmeans") && <section className="panel playback-panel">
