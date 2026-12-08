@@ -757,12 +757,14 @@ function App() {
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
-              neighbors={knnResult?.neighbors ?? []} xLabel={xLabel} yLabel={yLabel} /> :
+              neighbors={knnResult?.neighbors ?? []} xLabel={xLabel} yLabel={yLabel}
+              onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
                 regions={regions}
-                xLabel={xLabel} yLabel={yLabel} />}
+                xLabel={xLabel} yLabel={yLabel}
+                onSelectPoint={!selectionError ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} />}
             {isClassification && <div className="classification-legend">
               {classes.slice(0, 8).map((label, index) => <span key={label}>
                 <i style={{ backgroundColor: classificationColors[index] }} />{label}
@@ -771,10 +773,19 @@ function App() {
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
             </div>}
             {isClassification && !selectionError && <div className="region-controls">
-              <span>Tinted cells sample this classifier's predicted class across the chart.</span>
-              <button type="button" onClick={() => setShowDecisionRegions((shown) => !shown)}>
-                {showDecisionRegions ? "Hide regions" : "Show regions"}
-              </button>
+              <span>Click anywhere on the chart to query a point. Tinted cells sample predicted classes.</span>
+              <div className="region-actions">
+                {(classInputX || classInputY) && <button type="button" onClick={() => { setClassInputX(""); setClassInputY(""); }}>
+                  Clear query
+                </button>}
+                <button type="button" onClick={() => setShowDecisionRegions((shown) => !shown)}>
+                  {showDecisionRegions ? "Hide regions" : "Show regions"}
+                </button>
+              </div>
+            </div>}
+            {algorithm === "knn" && !selectionError && <div className="region-controls">
+              <span>Click anywhere on the chart to query an X coordinate.</span>
+              {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
             </div>}
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
             {algorithm === "linear" ? <div className="equation-strip">

@@ -15,6 +15,7 @@ The original requirements and implementation plan are in [build.md](build.md).
 - KNN prediction details rank neighbors by distance and show each Y contribution or class vote.
 - KNN classification written from scratch in TypeScript. It finds nearest neighbors using two numeric features, tallies their category labels, and shows the vote on the chart. Two distinct labeled synthetic examples are bundled.
 - Classification charts can overlay sampled decision regions for KNN, nearest centroid, and Naive Bayes; the background uses each algorithm's actual prediction function.
+- Prediction charts for KNN regression, KNN classification, nearest centroid, and Naive Bayes support direct click-to-query on the plot canvas as well as manual feature entry.
 - Nearest centroid classification written from scratch in TypeScript. It computes the mean feature point for each class, then predicts the class of the nearest center. The class centers and query appear on the chart; it uses the same labeled examples and upload format as KNN classification.
 - Gaussian Naive Bayes classification written from scratch in TypeScript. It computes class priors, feature means, and variances under a normal distribution model, then calculates normalized posterior probabilities via Bayes' theorem. Class distribution means and query appear on the chart; it supports the same labeled examples and upload format as KNN classification.
 - A Naive Bayes evidence panel shows each class prior, the two feature log densities, and the resulting posterior probability.

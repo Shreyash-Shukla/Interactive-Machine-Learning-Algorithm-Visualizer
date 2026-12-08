@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
@@ -11,6 +12,7 @@ import type { ClassCentroid } from "../lib/nearest-centroid";
 import { classificationColors, clusterColors } from "../lib/chartColors";
 import { centroidPaths } from "../lib/centroid-paths";
 import type { DecisionRegions } from "../lib/decision-regions";
+import { formatQueryCoordinate } from "../lib/chart-query";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -59,6 +61,35 @@ function baseOption(points: Point[], xLabel: string, yLabel: string, extraX: num
   };
 }
 
+function useChartGridClick(onGridClick?: (coord: [number, number]) => void) {
+  const [chart, setChart] = useState<echarts.ECharts | null>(null);
+  const callbackRef = useRef(onGridClick);
+  useEffect(() => {
+    callbackRef.current = onGridClick;
+  }, [onGridClick]);
+
+  useEffect(() => {
+    if (!chart) return;
+    const zr = chart.getZr();
+    const handleClick = (event: { offsetX: number; offsetY: number }) => {
+      if (!callbackRef.current) return;
+      const px = [event.offsetX, event.offsetY];
+      if (!chart.containPixel("grid", px)) return;
+      const coord = chart.convertFromPixel("grid", px) as [number, number] | undefined;
+      if (!coord || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return;
+      callbackRef.current(coord);
+    };
+    zr.on("click", handleClick);
+    return () => {
+      zr.off("click", handleClick);
+    };
+  }, [chart]);
+
+  return useCallback((instance: unknown) => {
+    setChart(instance as echarts.ECharts);
+  }, []);
+}
+
 export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLabel }: {
   points: Point[]; snapshot: ClusterSnapshot | null; history: ClusterSnapshot[]; clusters: number; xLabel: string; yLabel: string;
 }) {
@@ -92,10 +123,16 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
   </div>;
 }
 
-export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel }: {
+export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel, onSelectX }: {
   points: Point[]; query: number | null; prediction: number | null; neighbors: Neighbor[];
-  xLabel: string; yLabel: string;
+  xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
 }) {
+  const onChartReady = useChartGridClick(onSelectX
+    ? ([x]) => {
+        const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
+        if (formattedX) onSelectX(formattedX);
+      }
+    : undefined);
   const chosen = new Set(neighbors.map((neighbor) => neighbor.index));
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query === null ? [] : [query], prediction === null ? [] : [prediction]),
@@ -109,15 +146,23 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel 
         itemStyle: { color: colors[1], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5 }]),
     ],
   };
-  return <div className="chart-wrap" role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
-    <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  return <div className={`chart-wrap${onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
+    <ReactEChartsCore onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
   </div>;
 }
 
-export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], regions, xLabel, yLabel }: {
+export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], regions, xLabel, yLabel, onSelectPoint }: {
   points: LabeledPoint[]; classes: string[]; query: Point | null; prediction: string | null;
   neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; regions: DecisionRegions | null; xLabel: string; yLabel: string;
+  onSelectPoint?: (x: string, y: string) => void;
 }) {
+  const onChartReady = useChartGridClick(onSelectPoint
+    ? ([x, y]) => {
+        const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
+        const formattedY = formatQueryCoordinate(y, points.map((point) => point.y));
+        if (formattedX && formattedY) onSelectPoint(formattedX, formattedY);
+      }
+    : undefined);
   const cellWidth = regions ? regions.cells[1][0] - regions.cells[0][0] : 0;
   const cellHeight = regions ? regions.cells[regions.columns][1] - regions.cells[0][1] : 0;
   const renderRegion: CustomSeriesRenderItem = (_params, api) => {
@@ -161,7 +206,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
       }] : []),
     ],
   };
-  return <div className="chart-wrap" role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features to classify a point."}`}>
-    <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+  return <div className={`chart-wrap${onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features or click the chart to classify a point."}`}>
+    <ReactEChartsCore onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
   </div>;
 }

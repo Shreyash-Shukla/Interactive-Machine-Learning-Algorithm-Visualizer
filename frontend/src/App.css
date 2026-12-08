@@ -122,6 +122,7 @@
 .panel-title > div > span { color: var(--muted); font-size: 12px; }
 .live-indicator { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .chart-wrap { height: clamp(288px, 34vw, 365px); position: relative; }
+.chart-wrap.interactive { cursor: crosshair; }
 .chart-reset {
   position: absolute; z-index: 2; right: 20px; bottom: 8px;
   display: inline-flex; align-items: center; gap: 6px;
@@ -136,6 +137,7 @@
 .classification-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .classification-legend i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .region-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
+.region-actions { display: inline-flex; align-items: center; gap: 14px; flex: none; }
 .region-controls button { flex: none; color: var(--text); background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
 .region-controls button:hover { color: var(--accent); }
 .cluster-path-note { padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
