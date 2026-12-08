@@ -304,6 +304,20 @@
 .confusion-table thead th { color: var(--muted); font-weight: 500; }
 .confusion-table td.is-diagonal { color: var(--text); font-weight: 650; background: rgba(124, 181, 239, 0.08); }
 .confusion-table td.is-zero { color: #66666d; }
+.tree-details { margin-top: 12px; padding: 17px 19px 15px; }
+.tree-rules-wrap { margin-top: 14px; overflow-x: auto; }
+.tree-node { font-size: 13px; }
+.tree-split-head, .tree-leaf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+.tree-split-head strong { font-weight: 580; }
+.tree-split-head small, .tree-leaf-result small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tree-children { margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line); }
+.tree-branch-tag {
+  padding: 2px 7px; border-radius: 4px; background: var(--raised); border: 1px solid var(--line);
+  font-size: 12px; font-variant-numeric: tabular-nums; color: #d4d4d8;
+}
+.tree-leaf-result { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.tree-leaf-result i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tree-leaf-result strong { font-weight: 580; }
 .prediction-settings { width: min(220px, 100%); margin-top: 14px; }
 .classification-query-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(135px, .9fr); gap: 14px; align-items: end; margin-top: 16px; }
 .classification-query-grid > div { min-width: 0; }

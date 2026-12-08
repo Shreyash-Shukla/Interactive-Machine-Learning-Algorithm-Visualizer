@@ -13,6 +13,7 @@ import { classificationColors, clusterColors } from "../lib/chartColors";
 import { centroidPaths } from "../lib/centroid-paths";
 import type { DecisionRegions } from "../lib/decision-regions";
 import { logisticBoundarySegment } from "../lib/logistic";
+import { treeSplitSegments, type TreeNode } from "../lib/decision-tree";
 import { formatQueryCoordinate } from "../lib/chart-query";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
@@ -208,16 +209,35 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
   </div>;
 }
 
-export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], regions, xLabel, yLabel, onSelectPoint }: {
+export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], splitTree = null, regions, xLabel, yLabel, onSelectPoint }: {
   points: LabeledPoint[]; classes: string[]; query: Point | null; prediction: string | null;
-  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; regions: DecisionRegions | null; xLabel: string; yLabel: string;
+  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; splitTree?: TreeNode | null; regions: DecisionRegions | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
+  const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
+  const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
+  const splitSegments = splitTree ? treeSplitSegments(splitTree, minX, maxX, minY, maxY) : [];
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
     series: [
       ...regionSeries(regions),
+      ...splitSegments.map((segment, index) => ({
+        name: `Split ${index + 1}`,
+        type: "line" as const,
+        silent: true,
+        data: segment.coords,
+        showSymbol: false,
+        smooth: false,
+        lineStyle: {
+          color: "#f5f5f3",
+          width: segment.depth === 0 ? 2 : 1.5,
+          opacity: Math.max(0.45, 0.9 - segment.depth * 0.15),
+          type: "dashed" as const,
+        },
+        zlevel: 1,
+        z: 3,
+      })),
       ...classPointSeries(points, classes),
       ...centroids.map((center) => ({
         name: `${center.label} center (${center.count})`, type: "scatter" as const,
@@ -231,7 +251,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
-        symbol: centroids.length ? "triangle" : "diamond", symbolSize: 24,
+        symbol: centroids.length || splitTree ? "triangle" : "diamond", symbolSize: 24,
         itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 7,
       }] : []),
     ],

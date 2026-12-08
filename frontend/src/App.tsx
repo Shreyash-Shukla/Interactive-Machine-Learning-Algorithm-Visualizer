@@ -28,8 +28,10 @@ import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
 import { logisticDecisionRegions, predictLogistic } from "./lib/logistic";
+import { fitDecisionTree, predictDecisionTree, summarizeTree } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
+import { TreeRules } from "./components/TreeRules";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -48,9 +50,9 @@ const examples = examplesJson as Example[];
 const clusterExamples = clusterExamplesJson as ClusterExample[];
 const classificationExamples = classificationExamplesJson as ClassificationExample[];
 const logisticExamples = logisticExamplesJson as LogisticExample[];
-type Algorithm = "linear" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes";
+type Algorithm = "linear" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
 const algorithmNames: Record<Algorithm, string> = {
-  linear: "Linear regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes",
+  linear: "Linear regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
 };
 const format = (value: number | null, digits = 2) =>
   value === null
@@ -83,6 +85,7 @@ function App() {
   const [clusters, setClusters] = useState(3);
   const [maxIterations, setMaxIterations] = useState(20);
   const [neighbors, setNeighbors] = useState(3);
+  const [treeDepth, setTreeDepth] = useState(3);
   const [linearInput, setLinearInput] = useState("");
   const [knnInput, setKnnInput] = useState("");
   const [classInputX, setClassInputX] = useState("");
@@ -102,7 +105,7 @@ function App() {
   const clusterExample = clusterExamples.find((item) => item.id === exampleId) ?? clusterExamples[0];
   const classificationExample = classificationExamples.find((item) => item.id === exampleId) ?? classificationExamples[0];
   const logisticExample = logisticExamples.find((item) => item.id === exampleId) ?? logisticExamples[0];
-  const isClassification = algorithm === "knn-class" || algorithm === "centroid" || algorithm === "naive-bayes";
+  const isClassification = algorithm === "knn-class" || algorithm === "centroid" || algorithm === "naive-bayes" || algorithm === "decision-tree";
   const usesLabeledData = isClassification || algorithm === "logistic";
   const example = algorithm === "kmeans" ? clusterExample : algorithm === "logistic" ? logisticExample : isClassification ? classificationExample : linearExample;
   const activeExamples = algorithm === "kmeans" ? clusterExamples : algorithm === "logistic" ? logisticExamples : isClassification ? classificationExamples : examples;
@@ -157,17 +160,25 @@ function App() {
     ? classifyKnn(classPoints, classQuery, neighbors) : null;
   const classes = useMemo(() => [...new Set(classPoints.map((point) => point.label))], [classPoints]);
   const displayClasses = algorithm === "logistic" && logisticTraining ? logisticTraining.classes : classes.slice(0, 8);
+  const treeParam = algorithm === "decision-tree" ? treeDepth : neighbors;
   const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
-    ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes", neighbors)
+    ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
     : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
       ? logisticDecisionRegions(classPoints, logisticSnapshot)
-      : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, neighbors, logisticSnapshot]);
+      : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, logisticSnapshot]);
   const centroids = algorithm === "centroid" && !selectionError ? fitCentroids(classPoints)
     : algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints).centroids : [];
+  const decisionTree = useMemo(
+    () => (algorithm === "decision-tree" && !selectionError ? fitDecisionTree(classPoints, treeDepth) : null),
+    [algorithm, selectionError, classPoints, treeDepth],
+  );
+  const treeSummary = useMemo(() => (decisionTree ? summarizeTree(decisionTree) : null), [decisionTree]);
   const centroidResult = algorithm === "centroid" && !selectionError && classQuery
     ? classifyCentroid(classPoints, classQuery) : null;
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
     ? classifyNaiveBayes(classPoints, classQuery) : null;
+  const treeResult = algorithm === "decision-tree" && !selectionError && decisionTree && classQuery
+    ? predictDecisionTree(decisionTree, classQuery) : null;
   const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
@@ -177,13 +188,14 @@ function App() {
   );
   const classifierEval = useMemo(
     () => (isClassification && !selectionError
-      ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes", neighbors)
+      ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
       : null),
-    [isClassification, selectionError, classPoints, classes, algorithm, neighbors],
+    [isClassification, selectionError, classPoints, classes, algorithm, treeParam],
   );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
-      : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult : naiveBayesResult);
+      : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult
+        : algorithm === "decision-tree" ? treeResult : naiveBayesResult);
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -226,7 +238,7 @@ function App() {
         ? clusterExamples[0].id
         : next === "logistic"
           ? logisticExamples[0].id
-          : next === "knn-class" || next === "centroid" || next === "naive-bayes"
+          : next === "knn-class" || next === "centroid" || next === "naive-bayes" || next === "decision-tree"
             ? classificationExamples[0].id
             : examples[0].id,
     );
@@ -348,7 +360,8 @@ function App() {
           : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
             : algorithm === "knn-class" ? { query: classQuery, k: neighbors, ...classResult, crossValidation: classifierEval }
               : algorithm === "centroid" ? { query: classQuery, ...centroidResult, crossValidation: classifierEval }
-                : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence, crossValidation: classifierEval };
+                : algorithm === "decision-tree" ? { query: classQuery, maxDepth: treeDepth, ...treeResult, tree: decisionTree, crossValidation: classifierEval }
+                  : { query: classQuery, ...naiveBayesResult, evidence: bayesEvidence, crossValidation: classifierEval };
     const data = {
       format: "ml-lab-results", version: 1, algorithm,
       dataset: { name: dataset?.name ?? example.title, source: dataset ? "uploaded" : "example",
@@ -426,6 +439,7 @@ function App() {
                 <option value="knn-class">KNN classification</option>
                 <option value="centroid">Nearest centroid</option>
                 <option value="naive-bayes">Naive Bayes</option>
+                <option value="decision-tree">Decision tree</option>
               </select>
               <ChevronDown size={16} />
             </div>
@@ -759,6 +773,7 @@ function App() {
                   : algorithm === "knn-class" ? "See how nearby labeled examples vote for a class." :
                     algorithm === "centroid" ? "See how each class center guides a prediction." :
                     algorithm === "naive-bayes" ? "See how Gaussian distributions and Bayes' theorem determine class probabilities." :
+                    algorithm === "decision-tree" ? "See how axis-aligned Gini splits partition the feature space into rules." :
                     algorithm === "logistic" ? "Watch the 50% decision boundary rotate as binary cross-entropy loss drops." :
                     algorithm === "knn" ? "See which nearby examples shape a prediction." :
                     algorithm === "kmeans" ? "Watch the cluster centers move toward groups of points." :
@@ -785,6 +800,7 @@ function App() {
                 <option value="knn-class">KNN classification</option>
                 <option value="centroid">Nearest centroid</option>
                 <option value="naive-bayes">Naive Bayes</option>
+                <option value="decision-tree">Decision tree</option>
               </select>
               <ChevronDown size={16} />
             </div>
@@ -856,9 +872,10 @@ function App() {
                 regions={regions} query={logisticPrediction ? classQuery : null}
                 prediction={logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError && logisticSnapshot ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
-              <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult ? classQuery : null}
-                prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
+              <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
+                prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
+                splitTree={decisionTree}
                 regions={regions}
                 xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} />}
@@ -868,6 +885,7 @@ function App() {
               </span>)}
               {algorithm === "centroid" && <span>◆ Class center · ▲ Query</span>}
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
+              {algorithm === "decision-tree" && <span>┈ Split rule · ▲ Query</span>}
               {algorithm === "logistic" && <span>┈ 50% boundary · ▲ Query</span>}
             </div>}
             {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && !selectionError && <div className="region-controls">
@@ -920,6 +938,10 @@ function App() {
               <span>Predicted class</span>
               <strong>{naiveBayesResult ? `${naiveBayesResult.prediction} (${format(naiveBayesResult.posteriors[0].probability * 100, 1)}%)` : "Enter both features to classify"}</strong>
               <span className="epoch-chip">{classes.length} classes · Bayes' theorem</span>
+            </div> : algorithm === "decision-tree" ? <div className="equation-strip">
+              <span>Predicted class</span>
+              <strong>{treeResult ? `${treeResult.prediction} (${format(treeResult.confidence * 100, 0)}% leaf purity)` : "Enter both features to classify"}</strong>
+              <span className="epoch-chip">{treeSummary ? `Depth ${treeSummary.maxDepth} · ${treeSummary.leaves} leaves` : `Max depth ${treeDepth}`}</span>
             </div> : <div className="equation-strip">
               <span>Predicted class</span>
               <strong>{classResult?.prediction ?? centroidResult?.prediction ?? "Enter both features to classify"}</strong>
@@ -968,12 +990,20 @@ function App() {
           </section>}
 
           {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
+            <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "decision-tree" ? "Axis-aligned splits chosen by Gini impurity route each point to a leaf." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
             {algorithm === "knn-class" && <div className="prediction-settings">
               <label className="field-label" htmlFor="class-neighbor-count">Nearest neighbors (K)</label>
               <div className="select-wrap">
                 <select id="class-neighbor-count" value={neighbors} onChange={(event) => setNeighbors(Number(event.target.value))}>
                   {[1, 3, 5, 7, 9].map((value) => <option key={value} value={value}>{value} neighbors</option>)}
+                </select><ChevronDown size={16} />
+              </div>
+            </div>}
+            {algorithm === "decision-tree" && <div className="prediction-settings">
+              <label className="field-label" htmlFor="tree-max-depth">Max tree depth</label>
+              <div className="select-wrap">
+                <select id="tree-max-depth" value={treeDepth} onChange={(event) => setTreeDepth(Number(event.target.value))}>
+                  {[1, 2, 3, 4].map((value) => <option key={value} value={value}>{value} {value === 1 ? "level" : "levels"}</option>)}
                 </select><ChevronDown size={16} />
               </div>
             </div>}
@@ -985,18 +1015,20 @@ function App() {
                 <input id="class-query-y" type="number" inputMode="decimal" value={classInputY}
                   onChange={(event) => setClassInputY(event.target.value)} placeholder="Enter second feature" /></div>
               <div className="prediction-result" aria-live="polite"><span>Predicted class</span>
-                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? logisticPrediction?.prediction ?? "—"}</strong></div>
+                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? logisticPrediction?.prediction ?? "—"}</strong></div>
             </div>
             {((classInputX && classX === null) || (classInputY && classY === null)) &&
               <p className="field-error">Enter finite feature values within ±1e12.</p>}
             {selectionError && <p className="field-error" role="alert">{selectionError}</p>}
             {classResult && <p className="side-hint">Neighbor votes: {classResult.votes.map((vote) => `${vote.label} ${vote.count}`).join(" · ")}. Ties go to the class of the closest neighbor.</p>}
             {naiveBayesResult && <p className="side-hint">Posterior probabilities: {naiveBayesResult.posteriors.map((p) => `${p.label} ${format(p.probability * 100, 1)}%`).join(" · ")}.</p>}
+            {treeResult && <p className="side-hint">Decision path: {treeResult.path.map((step) => `${step.feature === "x" ? xLabel : yLabel} ${step.operator} ${format(step.threshold, 3)}`).join(" → ")} → {treeResult.prediction} ({treeResult.leafCounts.map((c) => `${c.label} ${c.count}`).join(", ")}).</p>}
             {logisticPrediction && displayClasses.length === 2 && <p className="side-hint">
               P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}.
             </p>}
             {algorithm === "centroid" && <p className="side-hint">The diamonds show class centers. The closest center determines the prediction; exact ties use the first class in the data. No training epochs are needed.</p>}
             {algorithm === "naive-bayes" && <p className="side-hint">Diamonds mark class feature means. The normal distribution evaluates likelihood for each class, multiplied by prior probability. No backend request is needed.</p>}
+            {algorithm === "decision-tree" && <p className="side-hint">Dashed lines show learned split thresholds inside their parent regions. Higher depth fits finer boxes but can overfit small samples.</p>}
             {algorithm === "logistic" && <p className="side-hint">The dashed line marks P = 0.50 (logit z = 0). Move the training timeline to see how probabilities evolve over epochs.</p>}
             {algorithm === "knn-class" && <p className="side-hint">Distance uses both features, scaled to their training ranges. No backend request is needed.</p>}
           </section>}
@@ -1055,6 +1087,13 @@ function App() {
               </div>
             </div>)}</div>
             <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
+          </section>}
+
+          {decisionTree && treeSummary && <section className="panel tree-details">
+            <div className="panel-title"><div><h3>Learned decision rules</h3>
+              <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max</span>
+            </div></div>
+            <TreeRules tree={decisionTree} classes={classes.slice(0, 8)} xLabel={xLabel} yLabel={yLabel} />
           </section>}
 
           {classifierEval && <section className="panel eval-panel">
@@ -1386,7 +1425,7 @@ function App() {
           </section>}
           <footer className="app-footer">
             <span>
-              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
+              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
             </span>
             <span>
               {token ? "Admin session" : "Public demo"}{" "}

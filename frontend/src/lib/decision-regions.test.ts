@@ -7,7 +7,7 @@ const points = [
 ];
 
 describe("decisionRegions", () => {
-  it.each<Classifier>(["knn-class", "centroid", "naive-bayes"])("uses %s predictions across the sampled plane", (algorithm) => {
+  it.each<Classifier>(["knn-class", "centroid", "naive-bayes", "decision-tree"])("uses %s predictions across the sampled plane", (algorithm) => {
     const result = decisionRegions(points, ["Left", "Right"], algorithm, 1);
     expect(result.cells).toHaveLength(result.columns * result.rows);
     expect(result.cells[0][2]).toBe(0);

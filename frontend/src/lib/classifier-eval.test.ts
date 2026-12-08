@@ -12,7 +12,7 @@ describe("evaluateClassifier", () => {
     { x: 8.4, y: 2.4, label: "B" },
   ];
 
-  it.each<Classifier>(["knn-class", "centroid", "naive-bayes"])(
+  it.each<Classifier>(["knn-class", "centroid", "naive-bayes", "decision-tree"])(
     "computes 100% leave-one-out accuracy and diagonal confusion matrix for %s on separated clusters",
     (algorithm) => {
       const result = evaluateClassifier(wellSeparated, ["A", "B"], algorithm, 3);

@@ -3,6 +3,7 @@ import type { Classifier } from "./decision-regions";
 import { classifyKnn } from "./knn-classification";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
 import { classifyCentroid } from "./nearest-centroid";
+import { fitDecisionTree, predictDecisionTree, type TreeNode } from "./decision-tree";
 
 export type PerClassEval = {
   label: string;
@@ -31,12 +32,16 @@ function predictWith(
   algorithm: Classifier,
   k: number,
   nbModel: ReturnType<typeof fitNaiveBayes> | null,
+  treeModel: TreeNode | null,
 ): string {
   if (algorithm === "knn-class") {
     return classifyKnn(train, query, k).prediction;
   }
   if (algorithm === "centroid") {
     return classifyCentroid(train, query).prediction;
+  }
+  if (algorithm === "decision-tree") {
+    return predictDecisionTree(treeModel!, query).prediction;
   }
   return nbModel
     ? predictNaiveBayes(nbModel, query).prediction
@@ -78,12 +83,18 @@ export function evaluateClassifier(
     const minTrain = algorithm === "knn-class" ? k : 2;
     const distinctTrainClasses = new Set(trainPoints.map((point) => point.label)).size;
 
-    if (trainPoints.length < minTrain || distinctTrainClasses < 2 || distinctTrainClasses > 8) {
+    if (
+      trainPoints.length < minTrain ||
+      distinctTrainClasses < 2 ||
+      distinctTrainClasses > 8 ||
+      (algorithm === "decision-tree" && new Set(trainPoints.map((point) => `${point.x},${point.y}`)).size < 2)
+    ) {
       skipped += testPoints.length;
       continue;
     }
 
     const nbModel = algorithm === "naive-bayes" ? fitNaiveBayes(trainPoints) : null;
+    const treeModel = algorithm === "decision-tree" ? fitDecisionTree(trainPoints, k) : null;
 
     for (const point of testPoints) {
       const actualIdx = classIndex.get(point.label);
@@ -91,7 +102,7 @@ export function evaluateClassifier(
         skipped += 1;
         continue;
       }
-      const predicted = predictWith(trainPoints, point, algorithm, k, nbModel);
+      const predicted = predictWith(trainPoints, point, algorithm, k, nbModel, treeModel);
       const predIdx = classIndex.get(predicted);
       if (predIdx === undefined) {
         skipped += 1;
