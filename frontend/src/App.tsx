@@ -910,6 +910,28 @@ function App() {
               `Votes: ${classResult?.votes.map(({ label, count }) => `${label} ${count}`).join(" · ")}`}</p>
           </section>}
 
+          {centroidResult && classQuery && <section className="panel centroid-details">
+            <div className="panel-title"><div><h3>Distances to class centers</h3>
+              <span>Scaled Euclidean distance from ({format(classQuery.x)}, {format(classQuery.y)}) to each class mean</span>
+            </div></div>
+            <div className="neighbor-head"><span>Class center</span><span>Mean (X, Y)</span><span>Scaled distance</span></div>
+            <ol className="neighbor-rows">{centroidResult.distances.map((row, rank) => <li key={row.label}>
+              <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
+                <div className="centroid-label-cell">
+                  <div className="centroid-identity">
+                    <i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
+                    <strong>{row.label}</strong>
+                    {rank === 0 && <span className="closest-badge">Closest</span>}
+                  </div>
+                  <small>{row.count} examples</small>
+                </div>
+              </div>
+              <div className="neighbor-value"><small>Mean (X, Y)</small><strong>({format(row.x)}, {format(row.y)})</strong></div>
+              <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
+            </li>)}</ol>
+            <p className="neighbor-foot">Predicted {centroidResult.prediction} ({format(centroidResult.distances[0].distance, 4)} scaled units away). Each axis is divided by its training range before computing Euclidean distance.</p>
+          </section>}
+
           {naiveBayesResult && <section className="panel bayes-details">
             <div className="panel-title"><div><h3>How Bayes weighs the classes</h3>
               <span>Prior × evidence from {xLabel} × evidence from {yLabel} → posterior</span>

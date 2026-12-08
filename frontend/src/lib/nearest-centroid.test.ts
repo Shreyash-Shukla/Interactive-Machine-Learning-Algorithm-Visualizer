@@ -12,7 +12,12 @@ describe("nearest centroid classification", () => {
       { label: "A", x: 1, y: 1, count: 2 },
       { label: "B", x: 9, y: 1, count: 2 },
     ]);
-    expect(classifyCentroid(points, { x: 8, y: 1 }).prediction).toBe("B");
+    const result = classifyCentroid(points, { x: 8, y: 1 });
+    expect(result.prediction).toBe("B");
+    expect(result.distances[0]).toMatchObject({ label: "B", x: 9, y: 1, count: 2 });
+    expect(result.distances[0].distance).toBeCloseTo(0.1, 6);
+    expect(result.distances[1].distance).toBeCloseTo(0.7, 6);
+    expect(result.distances[0].distance).toBeLessThan(result.distances[1].distance);
   });
 
   it("scales unequal feature ranges and handles a constant feature", () => {

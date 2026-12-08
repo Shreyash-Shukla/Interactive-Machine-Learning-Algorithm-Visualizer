@@ -24,10 +24,20 @@ export function fitCentroids(points: LabeledPoint[]): ClassCentroid[] {
   return [...centers.values()];
 }
 
+export type CentroidDistance = {
+  label: string;
+  x: number;
+  y: number;
+  count: number;
+  distance: number;
+  scaledDeltaX: number;
+  scaledDeltaY: number;
+};
+
 export function classifyCentroid(points: LabeledPoint[], query: Point): {
   prediction: string;
   centroids: ClassCentroid[];
-  distances: { label: string; distance: number }[];
+  distances: CentroidDistance[];
 } {
   if (![query.x, query.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e12))
     throw new Error("Enter finite feature values within ±1e12.");
@@ -35,10 +45,19 @@ export function classifyCentroid(points: LabeledPoint[], query: Point): {
   // Use training ranges so both feature axes have comparable influence.
   const scaleX = Math.max(...points.map((point) => point.x)) - Math.min(...points.map((point) => point.x)) || 1;
   const scaleY = Math.max(...points.map((point) => point.y)) - Math.min(...points.map((point) => point.y)) || 1;
-  const distances = centroids.map((center) => ({
-    label: center.label,
-    distance: Math.hypot((query.x - center.x) / scaleX, (query.y - center.y) / scaleY),
-  })).sort((a, b) => a.distance - b.distance);
+  const distances = centroids.map((center) => {
+    const scaledDeltaX = (query.x - center.x) / scaleX;
+    const scaledDeltaY = (query.y - center.y) / scaleY;
+    return {
+      label: center.label,
+      x: center.x,
+      y: center.y,
+      count: center.count,
+      scaledDeltaX,
+      scaledDeltaY,
+      distance: Math.hypot(scaledDeltaX, scaledDeltaY),
+    };
+  }).sort((a, b) => a.distance - b.distance);
   // Map insertion order resolves an exact tie by first class seen in the data.
   return { prediction: distances[0].label, centroids, distances };
 }

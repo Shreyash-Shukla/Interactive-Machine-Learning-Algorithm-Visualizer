@@ -257,7 +257,13 @@
 .password-toggle { position: absolute; right: 5px; top: 4px; width: 34px; height: 34px; display: grid; place-items: center; color: #d1d1d6; background: transparent; border: 0; border-radius: 4px; }
 .password-toggle:hover { color: #fff; background: #303034; }
 .prediction-panel { margin-top: 12px; padding: 17px 19px; }
-.neighbor-details { margin-top: 12px; padding: 17px 19px 13px; }
+.neighbor-details, .centroid-details { margin-top: 12px; padding: 17px 19px 13px; }
+.centroid-identity { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.centroid-identity i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.closest-badge {
+  padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600;
+  color: #111317; background: var(--accent);
+}
 .neighbor-head, .neighbor-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 115px minmax(150px, .6fr); gap: 14px; align-items: center; }
 .neighbor-head { margin-top: 15px; padding: 0 0 8px; color: var(--muted); font-size: 12px; }
 .neighbor-head span:not(:first-child) { text-align: right; }
