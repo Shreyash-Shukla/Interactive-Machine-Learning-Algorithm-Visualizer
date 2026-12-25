@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
-import { LineChart, ScatterChart } from "echarts/charts";
+import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import type { EChartsOption } from "echarts";
+import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import { polynomialCurvePoints, predictPolynomial, type PolynomialModel } from "../lib/polynomial";
 import { formatQueryCoordinate } from "../lib/chart-query";
 import { useChartPalette } from "./ThemeContext";
 
-echarts.use([LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -20,6 +20,7 @@ export function PolynomialChart({
   query,
   xLabel,
   yLabel,
+  showResiduals = false,
   onSelectX,
 }: {
   points: { x: number; y: number }[];
@@ -27,6 +28,7 @@ export function PolynomialChart({
   query: number | null;
   xLabel: string;
   yLabel: string;
+  showResiduals?: boolean;
   onSelectX?: (x: string) => void;
 }) {
   const palette = useChartPalette();
@@ -65,6 +67,24 @@ export function PolynomialChart({
   const maxY = Math.max(...allY);
   const yPad = (maxY - minY || 1) * 0.12;
 
+  const residualData = model && showResiduals
+    ? points.map((p) => [p.x, p.y, predictPolynomial(model, p.x)])
+    : [];
+  const renderResidual: CustomSeriesRenderItem = (_params, api) => {
+    const start = api.coord([Number(api.value(0)), Number(api.value(1))]);
+    const end = api.coord([Number(api.value(0)), Number(api.value(2))]);
+    return {
+      type: "line",
+      shape: { x1: start[0], y1: start[1], x2: end[0], y2: end[1] },
+      style: {
+        stroke: "#e58d82",
+        lineWidth: 1.5,
+        lineDash: [3, 3],
+        opacity: points.length > 250 ? 0.32 : 0.72,
+      },
+    };
+  };
+
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -72,7 +92,9 @@ export function PolynomialChart({
       top: 2,
       left: 8,
       textStyle: { color: palette.legendText, fontSize: 12 },
-      data: model ? ["Data points", `Degree ${model.degree} fit`] : ["Data points"],
+      data: model
+        ? ["Data points", `Degree ${model.degree} fit`, ...(showResiduals ? ["Residuals"] : [])]
+        : ["Data points"],
     },
     grid: { left: 65, right: 26, top: 40, bottom: 55 },
     tooltip: {
@@ -112,6 +134,21 @@ export function PolynomialChart({
       splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
+      ...(model && showResiduals
+        ? [
+            {
+              name: "Residuals",
+              type: "custom" as const,
+              silent: true,
+              clip: true,
+              animation: false,
+              itemStyle: { color: "#e58d82" },
+              data: residualData,
+              renderItem: renderResidual,
+              z: 1,
+            },
+          ]
+        : []),
       {
         name: "Data points",
         type: "scatter",

@@ -200,6 +200,15 @@ function App() {
     [algorithm, selectionError, points],
   );
   const polyPrediction = polyModel && linearX !== null ? predictPolynomial(polyModel, linearX) : null;
+  const polyResiduals = useMemo(
+    () => (polyModel
+      ? points.map((p) => {
+          const predicted = predictPolynomial(polyModel, p.x);
+          return { x: p.x, actual: p.y, predicted, error: p.y - predicted };
+        })
+      : []),
+    [polyModel, points],
+  );
   const knnEval = useMemo(
     () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors) : null),
     [algorithm, selectionError, points, neighbors],
@@ -1154,6 +1163,7 @@ function App() {
               query={linearX}
               xLabel={xLabel}
               yLabel={yLabel}
+              showResiduals={showResiduals}
               onSelectX={!selectionError ? (x) => setLinearInput(x) : undefined}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
@@ -1199,6 +1209,14 @@ function App() {
                 {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
                 <button type="button" onClick={() => setShowKnnCurve((shown) => !shown)}>
                   {showKnnCurve ? "Hide curve" : "Show curve"}
+                </button>
+              </div>
+            </div>}
+            {algorithm === "polynomial" && polyModel && <div className="region-controls">
+              <span>Vertical lines show prediction errors (RMSE {format(polyModel.rmse)}) for degree {polyModel.degree}.</span>
+              <div className="region-actions">
+                <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
+                  {showResiduals ? "Hide residuals" : "Show residuals"}
                 </button>
               </div>
             </div>}
@@ -1305,6 +1323,12 @@ function App() {
                 </tr>
               ))}</tbody>
             </table></div>}
+          </section>}
+          {algorithm === "polynomial" && polyModel && polyResiduals.length > 0 && <section className="panel residual-panel">
+            <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
+              <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
+            </div></div>
+            <ResidualChart points={points} snapshot={null} xLabel={xLabel} customResiduals={polyResiduals} />
           </section>}
 
           {algorithm === "linear" && training && <section className="panel prediction-panel">

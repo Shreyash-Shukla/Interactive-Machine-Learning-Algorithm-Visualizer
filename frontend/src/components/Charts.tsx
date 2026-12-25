@@ -238,14 +238,15 @@ export function RegressionChart({
   );
 }
 
-export function ResidualChart({ points, snapshot, xLabel }: {
+export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
   points: Point[];
-  snapshot: Snapshot;
+  snapshot: Snapshot | null;
   xLabel: string;
+  customResiduals?: { x: number; actual: number; predicted: number; error: number }[];
 }) {
   const palette = useChartPalette();
   const axis = axisStyle(palette);
-  const residuals = residualsFor(points, snapshot);
+  const residuals = customResiduals ?? (snapshot ? residualsFor(points, snapshot) : []);
   const minX = Math.min(...points.map(({ x }) => x));
   const maxX = Math.max(...points.map(({ x }) => x));
   const xPad = (maxX - minX || 1) * 0.1;
@@ -285,7 +286,7 @@ export function ResidualChart({ points, snapshot, xLabel }: {
         symbolSize: 8, itemStyle: { color: palette.primaryLine, opacity: 0.85 } },
     ],
   };
-  return <div role="img" aria-label={`Residual plot for ${points.length} points at epoch ${snapshot.epoch}. Positive values are above the model line; negative values are below.`}>
+  return <div role="img" aria-label={`Residual plot for ${points.length} points${snapshot ? ` at epoch ${snapshot.epoch}` : ""}. Positive values are above the model line; negative values are below.`}>
     <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />
   </div>;
 }
