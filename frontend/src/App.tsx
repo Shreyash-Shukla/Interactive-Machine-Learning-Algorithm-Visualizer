@@ -150,6 +150,7 @@ function App() {
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
+  const [lossLogScale, setLossLogScale] = useState(false);
   const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -2190,20 +2191,27 @@ function App() {
               </div>
             </section>
             <section className="panel loss-panel">
-              <div className="panel-title">
-                <div>
-                  <h3>
-                    Training loss{" "}
-                    <span title="Loss measures how far predictions are from actual values. Lower loss usually means a better fit.">
-                      <CircleHelp size={13} />
-                    </span>
-                  </h3>
-                  <span>Mean squared error over time</span>
+              <div className="panel-head-row">
+                <div className="panel-title">
+                  <div>
+                    <h3>
+                      Training loss{" "}
+                      <span title="Loss measures how far predictions are from actual values. Lower loss usually means a better fit.">
+                        <CircleHelp size={13} />
+                      </span>
+                    </h3>
+                    <span>Mean squared error over time ({lossLogScale ? "log₁₀" : "linear"} scale)</span>
+                  </div>
+                </div>
+                <div className="segmented-toggle" role="group" aria-label="Loss chart Y scale">
+                  <button type="button" aria-pressed={!lossLogScale} className={!lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(false)}>Linear</button>
+                  <button type="button" aria-pressed={lossLogScale} className={lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(true)}>Log</button>
                 </div>
               </div>
               {training ? (
                 <LossChart snapshots={training.snapshots} current={snapshot}
                   comparisonSnapshots={comparisonTraining?.training.snapshots}
+                  logScale={lossLogScale}
                   onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
               ) : (
                 <div className="empty-loss">

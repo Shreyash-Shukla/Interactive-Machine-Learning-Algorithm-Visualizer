@@ -338,6 +338,7 @@ export function LossChart({
   comparisonSnapshots,
   stepLabel = "Epoch",
   valueLabel = "MSE",
+  logScale = false,
   onSelectIndex,
 }: {
   snapshots: { epoch: number; loss: number }[];
@@ -345,6 +346,7 @@ export function LossChart({
   comparisonSnapshots?: { epoch: number; loss: number }[];
   stepLabel?: string;
   valueLabel?: string;
+  logScale?: boolean;
   onSelectIndex?: (index: number) => void;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
@@ -392,24 +394,33 @@ export function LossChart({
       max: Math.max(snapshots.at(-1)?.epoch ?? 1, comparisonSnapshots?.at(-1)?.epoch ?? 1),
       ...axis,
     },
-    yAxis: { type: "value", scale: true, ...axis },
+    yAxis: {
+      type: logScale ? "log" : "value",
+      scale: true,
+      logBase: 10,
+      ...axis,
+    },
     series: [
       ...(comparisonSnapshots ? [{
         type: "line" as const,
         name: `Previous ${valueLabel}`,
-        data: comparisonSnapshots.map((s) => [s.epoch, s.loss]),
+        data: comparisonSnapshots
+          .filter((s) => !logScale || s.loss > 0)
+          .map((s) => [s.epoch, s.loss]),
         showSymbol: false, smooth: false,
         lineStyle: { color: "#85858b", width: 1.5, type: "dashed" as const },
       }] : []),
       {
         type: "line",
         name: valueLabel,
-        data: snapshots.map((s) => [s.epoch, s.loss]),
+        data: snapshots
+          .filter((s) => !logScale || s.loss > 0)
+          .map((s) => [s.epoch, s.loss]),
         showSymbol: false,
         smooth: false,
         lineStyle: { color: palette.primaryLine, width: 2 },
       },
-      ...(current
+      ...(current && (!logScale || current.loss > 0)
         ? [
             {
               type: "scatter" as const,
