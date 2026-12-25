@@ -309,6 +309,7 @@
 .optimizer-steps span, .optimizer-steps small { display: block; color: var(--muted); font-size: 12px; }
 .optimizer-steps strong { display: block; margin: 7px 0 5px; font-size: 15px; font-weight: 580; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .optimizer-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.convergence-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .residual-panel { margin-top: 12px; padding: 17px 19px 14px; min-width: 0; }
 .top-residuals { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .top-residuals-title { color: #d4d4d8; font-size: 12px; font-weight: 550; }

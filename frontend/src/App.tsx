@@ -53,6 +53,7 @@ import { runDbscan } from "./lib/dbscan";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
+import { summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
@@ -289,6 +290,10 @@ function App() {
   const olsReference = useMemo(
     () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
     [algorithm, selectionError, points],
+  );
+  const convergence = useMemo(
+    () => (algorithm === "linear" && training ? summarizeConvergence(training.snapshots) : null),
+    [algorithm, training],
   );
   const largestResiduals = useMemo(
     () => (algorithm === "linear" && snapshot ? topResiduals(points, snapshot, 5) : []),
@@ -1840,6 +1845,11 @@ function App() {
               </> : <><strong>Training complete</strong><small>No further parameter update</small></>}</li>
             </ol>
             <p className="optimizer-note">Each update subtracts learning rate × gradient. Replay frames may skip epochs; this shows the immediate next update from the selected state.</p>
+            {convergence && <div className="convergence-strip" aria-label="Convergence summary">
+              <span className="class-balance-chip"><strong>Status</strong><span>{convergence.status === "converged" ? "Converged" : convergence.status === "flat" ? "Flat loss" : "Still descending"}</span></span>
+              <span className="class-balance-chip"><strong>MSE drop</strong><span>{format(convergence.reductionPct, 1)}% ({format(convergence.initialLoss)} → {format(convergence.finalLoss)})</span></span>
+              {convergence.epoch95 !== null && <span className="class-balance-chip"><strong>95% gain by</strong><span>Epoch {convergence.epoch95}</span></span>}
+            </div>}
           </section>}
           {algorithm === "linear" && <div className="bottom-grid">
             <section className="panel metrics-panel">
