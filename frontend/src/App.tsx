@@ -160,6 +160,7 @@ function App() {
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
+  const [copiedEquation, setCopiedEquation] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -1648,6 +1649,22 @@ function App() {
             <div className="panel-head-row">
               <div className="panel-title"><div><h3>Polynomial degree &amp; prediction</h3><span>{polyModel ? `${formatPolynomialEquation(polyModel, 2)} · where z = (x − ${format(polyModel.meanX)}) / ${format(polyModel.scaleX)}` : "Fits centered normal equations in the browser · click the chart or enter X to predict Y."}</span></div></div>
               <div className="quick-presets">
+                {polyModel && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = `${formatPolynomialEquation(polyModel, 4)} where z = (x - ${format(polyModel.meanX, 4)}) / ${format(polyModel.scaleX, 4)}`;
+                      void navigator.clipboard.writeText(text)
+                        .then(() => {
+                          setCopiedEquation(true);
+                          window.setTimeout(() => setCopiedEquation(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy equation in this browser."));
+                    }}
+                  >
+                    {copiedEquation ? "Copied!" : "Copy equation"}
+                  </button>
+                )}
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
               </div>
