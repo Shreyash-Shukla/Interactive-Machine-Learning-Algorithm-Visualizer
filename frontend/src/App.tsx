@@ -10,6 +10,7 @@ import {
   CircleHelp,
   Clock3,
   CloudUpload,
+  Copy,
   Download,
   LockKeyhole,
   LogOut,
@@ -44,6 +45,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
+import { formatExperimentSummary } from "./lib/export-utils";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -111,6 +113,7 @@ function App() {
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -427,6 +430,57 @@ function App() {
     setIndex(0);
     setPlaying(false);
     setError("");
+  }
+
+  async function copySummary() {
+    if (!exportReady) return;
+    let headline = "";
+    const metrics: { label: string; value: string }[] = [];
+    if (algorithm === "linear" && snapshot && training) {
+      headline = `Epoch ${snapshot.epoch}/${training.total_epochs}: ${equation(snapshot.slope, snapshot.intercept)}`;
+      metrics.push(
+        { label: "MSE", value: format(snapshot.mse) },
+        { label: "RMSE", value: format(Math.sqrt(snapshot.mse)) },
+        { label: "MAE", value: format(snapshot.mae) },
+        { label: "R²", value: format(snapshot.r2, 3) },
+      );
+    } else if (algorithm === "logistic" && logisticSnapshot && logisticTraining) {
+      headline = `Epoch ${logisticSnapshot.epoch}/${logisticTraining.total_epochs}: ${format(logisticSnapshot.w1, 3)}x + ${format(logisticSnapshot.w2, 3)}y + ${format(logisticSnapshot.bias, 3)} = 0`;
+      metrics.push(
+        { label: "Log loss", value: format(logisticSnapshot.loss, 4) },
+        { label: "Accuracy", value: `${format(logisticSnapshot.accuracy * 100, 1)}%` },
+      );
+      if (logisticEval?.f1 !== null && logisticEval?.f1 !== undefined) {
+        metrics.push({ label: "F1", value: `${format(logisticEval.f1 * 100, 1)}%` });
+      }
+    } else if (algorithm === "kmeans" && clusterSnapshot && clusterTraining) {
+      headline = `Iteration ${clusterSnapshot.iteration}/${clusterTraining.total_iterations} (${clusterTraining.settings.clusters} clusters)`;
+      metrics.push({ label: "Inertia", value: format(clusterSnapshot.inertia) });
+      if (silhouette) metrics.push({ label: "Silhouette", value: format(silhouette.mean, 3) });
+    } else if (algorithm === "knn" && knnResult) {
+      headline = `Query X=${knnX} (K=${neighbors}) → ${yLabel} ≈ ${format(knnResult.prediction)}`;
+      if (knnEval) metrics.push({ label: "CV RMSE", value: format(knnEval.rmse) });
+    } else if (classQuery) {
+      const pred = classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? "";
+      headline = `Query (${classQuery.x}, ${classQuery.y}) → ${pred}`;
+      if (classifierEval) metrics.push({ label: "CV accuracy", value: `${format(classifierEval.accuracy * 100, 1)}%` });
+    }
+    const text = formatExperimentSummary({
+      algorithmName: algorithmNames[algorithm],
+      datasetName: dataset?.name ?? example.title,
+      pointCount: points.length,
+      xLabel,
+      yLabel,
+      headline,
+      metrics,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 1800);
+    } catch {
+      setError("Could not copy summary to clipboard in this browser.");
+    }
   }
 
   function downloadResults() {
@@ -859,6 +913,10 @@ function App() {
             </div>
             <div className="heading-actions">
               <span className="mode-badge"><span /> {dataset ? "Custom data" : "Example data"}</span>
+              <button className="ghost export-button" type="button" disabled={!exportReady}
+                onClick={() => void copySummary()} aria-label="Copy experiment summary">
+                {copiedSummary ? <Check size={15} /> : <Copy size={15} />} {copiedSummary ? "Copied" : "Copy summary"}
+              </button>
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={downloadResults} aria-label="Download results as JSON">
                 <Download size={15} /> Download results
