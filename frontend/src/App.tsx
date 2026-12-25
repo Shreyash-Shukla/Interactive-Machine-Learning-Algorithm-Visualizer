@@ -37,6 +37,7 @@ import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
+import { BayesContributionChart } from "./components/BayesContributionChart";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { RocChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
@@ -1482,6 +1483,7 @@ function App() {
                 <div><span>{yLabel} log density</span><strong>{format(row.logDensityY, 3)}</strong></div>
               </div>
             </div>)}</div>
+            <BayesContributionChart evidence={bayesEvidence} xLabel={xLabel} yLabel={yLabel} />
             <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
           </section>}
 
