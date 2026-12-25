@@ -1642,12 +1642,14 @@ function App() {
               <div className="summary-stat">
                 <span>{xLabel}</span>
                 <strong>Mean {format(datasetSummary.x.mean)}</strong>
-                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · SD {format(datasetSummary.x.std)}</small>
+                <small>Median {format(datasetSummary.x.median)} · IQR {format(datasetSummary.x.iqr)} · SD {format(datasetSummary.x.std)}</small>
+                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>{yLabel}</span>
                 <strong>Mean {format(datasetSummary.y.mean)}</strong>
-                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · SD {format(datasetSummary.y.std)}</small>
+                <small>Median {format(datasetSummary.y.median)} · IQR {format(datasetSummary.y.iqr)} · SD {format(datasetSummary.y.std)}</small>
+                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>Linear correlation (r)</span>

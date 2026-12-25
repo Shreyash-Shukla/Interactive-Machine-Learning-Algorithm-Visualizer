@@ -1,6 +1,16 @@
 import type { LabeledPoint, Point } from "../types";
 
-export type AxisStats = { min: number; max: number; mean: number; std: number };
+export type AxisStats = {
+  min: number;
+  max: number;
+  mean: number;
+  std: number;
+  median: number;
+  q1: number;
+  q3: number;
+  iqr: number;
+  outlierCount: number;
+};
 export type ClassBalance = { label: string; count: number; share: number };
 export type DatasetSummary = {
   count: number;
@@ -10,13 +20,32 @@ export type DatasetSummary = {
   classCounts: ClassBalance[] | null;
 };
 
+function quantile(sorted: readonly number[], p: number): number {
+  if (sorted.length === 1) return sorted[0];
+  const pos = (sorted.length - 1) * p;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
 function computeAxisStats(values: number[]): AxisStats {
   const count = values.length;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const sorted = [...values].sort((a, b) => a - b);
+  const min = sorted[0];
+  const max = sorted[count - 1];
   const mean = values.reduce((sum, value) => sum + value, 0) / count;
   const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / count;
-  return { min, max, mean, std: Math.sqrt(variance) };
+  const q1 = quantile(sorted, 0.25);
+  const median = quantile(sorted, 0.5);
+  const q3 = quantile(sorted, 0.75);
+  const iqr = q3 - q1;
+  const loFence = q1 - 1.5 * iqr;
+  const hiFence = q3 + 1.5 * iqr;
+  const outlierCount = iqr > 0
+    ? sorted.filter((value) => value < loFence || value > hiFence).length
+    : 0;
+  return { min, max, mean, std: Math.sqrt(variance), median, q1, q3, iqr, outlierCount };
 }
 
 /** Summarize feature ranges, dispersion, Pearson correlation, and optional class balance. */
