@@ -168,6 +168,17 @@
 .mode-badge { color: #d2d2d6; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12px; padding-bottom: 2px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
 .graph-panel { overflow: hidden; }
+.example-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.example-pills button {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+}
+.example-pills button:hover { color: var(--text); border-color: #6b6b73; }
+.example-pills button.is-active {
+  border-color: var(--accent); color: var(--text); background: rgba(124, 181, 239, 0.14); font-weight: 580;
+}
+.app-shell[data-theme="light"] .example-pills button.is-active { background: rgba(45, 108, 181, 0.12); }
 .panel-top { display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 17px 19px 0; }
 .panel-title h3 { margin: 0 0 3px; font-size: 15px; font-weight: 610; }
 .panel-title h3 span { color: var(--muted); cursor: help; display: inline-flex; vertical-align: middle; }

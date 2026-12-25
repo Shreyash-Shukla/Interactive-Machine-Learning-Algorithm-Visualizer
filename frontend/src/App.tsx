@@ -1277,6 +1277,22 @@ function App() {
             </div>
           )}
 
+          {activeExamples.length > 1 && (
+            <div className="example-pills" role="group" aria-label="Quick switch example dataset">
+              {activeExamples.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={!dataset && item.id === exampleId}
+                  className={!dataset && item.id === exampleId ? "is-active" : ""}
+                  onClick={() => selectExample(item.id)}
+                >
+                  {item.short}
+                </button>
+              ))}
+            </div>
+          )}
+
           <section className="panel graph-panel">
             <div className="panel-top">
               <div className="panel-title">
