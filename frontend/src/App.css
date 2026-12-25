@@ -217,6 +217,23 @@
 .class-balance-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .class-balance-chip strong { font-weight: 550; }
 .class-balance-chip span { color: var(--muted); }
+.guide-panel { margin-top: 12px; padding: 0; overflow: hidden; }
+.guide-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 19px; font-size: 14px; font-weight: 580; cursor: pointer; list-style: none;
+}
+.guide-summary::-webkit-details-marker { display: none; }
+.guide-panel[open] .guide-summary svg { transform: rotate(180deg); }
+.guide-body { padding: 0 19px 17px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.55; }
+.guide-body p { margin: 12px 0 0; color: var(--muted); }
+.guide-formula {
+  display: block; margin-top: 11px; padding: 9px 12px; border-radius: 5px;
+  background: var(--raised); border: 1px solid var(--line);
+  color: var(--text); font-size: 12px; overflow-x: auto; white-space: nowrap;
+}
+.guide-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 13px; }
+.guide-columns strong { display: block; font-size: 12px; margin-bottom: 5px; }
+.guide-columns ul { margin: 0; padding-left: 17px; color: var(--muted); font-size: 12px; display: grid; gap: 3px; }
 .cluster-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cluster-identity i { width: 9px; height: 9px; flex: none; border-radius: 50%; }
 .cluster-identity strong, .cluster-identity small { display: block; }

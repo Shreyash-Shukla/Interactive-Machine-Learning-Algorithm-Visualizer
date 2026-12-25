@@ -43,6 +43,7 @@ import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { ThemeContext } from "./components/ThemeContext";
 import { nextTheme, type Theme } from "./lib/theme";
+import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
@@ -1816,6 +1817,27 @@ function App() {
               })}
             </div>}
           </section>}
+          {algorithmGuides[algorithm] && <details className="panel guide-panel">
+            <summary className="guide-summary">
+              <span>How {algorithmNames[algorithm].toLowerCase()} works</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className="guide-body">
+              <p>{algorithmGuides[algorithm].summary}</p>
+              <code className="guide-formula">{algorithmGuides[algorithm].formula}</code>
+              <p className="guide-intuition">{algorithmGuides[algorithm].intuition}</p>
+              <div className="guide-columns">
+                <div>
+                  <strong>Strengths</strong>
+                  <ul>{algorithmGuides[algorithm].strengths.map((item) => <li key={item}>{item}</li>)}</ul>
+                </div>
+                <div>
+                  <strong>Limitations</strong>
+                  <ul>{algorithmGuides[algorithm].limitations.map((item) => <li key={item}>{item}</li>)}</ul>
+                </div>
+              </div>
+            </div>
+          </details>}
           <footer className="app-footer">
             <span>
               <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
