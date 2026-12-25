@@ -14,6 +14,7 @@ export default defineConfig({
           groups: [
             { name: 'echarts-vendor', test: /node_modules[\\/](echarts|zrender)/ },
             { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)/ },
+            { name: 'examples-data', test: /src[\\/]data[\\/].*\.json$/ },
           ],
         },
       },
