@@ -161,6 +161,7 @@ function App() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
+  const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2565,7 +2566,28 @@ function App() {
           </div>}
           {algorithm === "logistic" && <div className="bottom-grid">
             <section className="panel metrics-panel">
-              <div className="panel-title"><div><h3>Model metrics</h3><span>On the selected labeled data</span></div></div>
+              <div className="panel-head-row">
+                <div className="panel-title"><div><h3>Model metrics</h3><span>On the selected labeled data</span></div></div>
+                {logisticSnapshot && (
+                  <button
+                    type="button"
+                    className="ghost export-button"
+                    onClick={() => {
+                      const thresholdLogit = Math.log(logisticThreshold / (1 - logisticThreshold));
+                      const rhs = thresholdLogit - logisticSnapshot.bias;
+                      const eq = `${format(logisticSnapshot.w1, 4)} * ${xLabel} + ${format(logisticSnapshot.w2, 4)} * ${yLabel} = ${format(rhs, 4)} (epoch ${logisticSnapshot.epoch}, P = ${logisticThreshold.toFixed(2)})`;
+                      void navigator.clipboard.writeText(eq)
+                        .then(() => {
+                          setCopiedBoundary(true);
+                          window.setTimeout(() => setCopiedBoundary(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy boundary equation in this browser."));
+                    }}
+                  >
+                    {copiedBoundary ? <Check size={14} /> : <Copy size={14} />} {copiedBoundary ? "Copied" : "Copy boundary"}
+                  </button>
+                )}
+              </div>
               <div className="metrics-grid">
                 <div className="metric"><span>Log loss (BCE)</span><strong>{logisticSnapshot ? format(logisticSnapshot.loss, 4) : "—"}</strong><small>Binary cross-entropy</small></div>
                 <div className="metric"><span>Training accuracy</span><strong>{logisticSnapshot ? `${format(logisticSnapshot.accuracy * 100, 1)}%` : "—"}</strong><small>Classified at P ≥ 0.50</small></div>
