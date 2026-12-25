@@ -312,6 +312,18 @@ function App() {
       : null),
     [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
   );
+  const logisticMilestones = useMemo(() => {
+    if (algorithm !== "logistic" || !logisticTraining || displayClasses.length !== 2) return [];
+    const snaps = logisticTraining.snapshots;
+    if (snaps.length < 2) return [];
+    const idxs = [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (snaps.length - 1))))];
+    return idxs.map((snapIdx) => {
+      const snap = snaps[snapIdx];
+      const conf = logisticConfusionMetrics(snap, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold);
+      const roc = computeRocCurve(snap, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold);
+      return { snapIdx, epoch: snap.epoch, loss: snap.loss, accuracy: snap.accuracy, f1: conf.f1, auc: roc?.auc ?? null };
+    });
+  }, [algorithm, logisticTraining, displayClasses, classPoints, logisticThreshold]);
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
   const datasetSummary = useMemo(
     () => (selectionError ? null : summarizeDataset(usesLabeledData ? classPoints : points)),
@@ -2132,6 +2144,28 @@ function App() {
               </div>
             </div>
             <RocChart roc={logisticRoc} threshold={logisticThreshold} />
+            {logisticMilestones.length > 0 && <div className="top-residuals">
+              <div className="top-residuals-title">Epoch milestones (click to jump)</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Logistic regression epoch milestones">
+                  <thead><tr><th scope="col">Epoch</th><th scope="col">Log loss</th><th scope="col">Accuracy</th><th scope="col">F1</th><th scope="col">AUC</th></tr></thead>
+                  <tbody>{logisticMilestones.map((row) => (
+                    <tr key={row.snapIdx}>
+                      <th scope="row">
+                        <button type="button" className={`inline-degree-btn${row.snapIdx === index ? " is-active" : ""}`}
+                          onClick={() => { setPlaying(false); setIndex(row.snapIdx); }}>
+                          Epoch {row.epoch}
+                        </button>
+                      </th>
+                      <td>{format(row.loss, 4)}</td>
+                      <td>{format(row.accuracy * 100, 1)}%</td>
+                      <td>{row.f1 === null ? "—" : `${format(row.f1 * 100, 1)}%`}</td>
+                      <td>{row.auc === null ? "—" : format(row.auc, 3)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>}
           </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">
