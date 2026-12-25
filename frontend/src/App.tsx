@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
 import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateClassificationSelection, validateSelection } from "./lib/dataset";
-import { predictKnn } from "./lib/knn";
+import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn";
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
@@ -34,7 +34,7 @@ import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./co
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
-import { HyperparameterChart } from "./components/HyperparameterChart";
+import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -163,6 +163,14 @@ function App() {
   const knnX = numeric(knnInput);
   const knnResult = algorithm === "knn" && !selectionError && knnX !== null && points.length >= neighbors
     ? predictKnn(points, knnX, neighbors) : null;
+  const knnEval = useMemo(
+    () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors) : null),
+    [algorithm, selectionError, points, neighbors],
+  );
+  const knnSweep = useMemo(
+    () => (algorithm === "knn" && !selectionError ? sweepKnnRegression(points, [1, 3, 5, 7, 9]) : null),
+    [algorithm, selectionError, points],
+  );
   const classX = numeric(classInputX);
   const classY = numeric(classInputY);
   const classQuery = classX !== null && classY !== null ? { x: classX, y: classY } : null;
@@ -1109,6 +1117,25 @@ function App() {
             {algorithm === "decision-tree" && <p className="side-hint">Dashed lines show learned split thresholds inside their parent regions. Higher depth fits finer boxes but can overfit small samples.</p>}
             {algorithm === "logistic" && <p className="side-hint">The dashed line marks P = 0.50 (logit z = 0). Move the training timeline to see how probabilities evolve over epochs.</p>}
             {algorithm === "knn-class" && <p className="side-hint">Distance uses both features, scaled to their training ranges. No backend request is needed.</p>}
+          </section>}
+
+          {algorithm === "knn" && knnEval && knnSweep && <section className="panel eval-panel">
+            <div className="eval-head">
+              <div className="panel-title"><div>
+                <h3>Held-out cross-validation (K = {neighbors})</h3>
+                <span>{knnEval.method === "leave-one-out" ? "Leave-one-out" : "10-fold"} error across {knnEval.evaluated} points · lower RMSE is better</span>
+              </div></div>
+              <div className="eval-score" aria-live="polite">
+                <span>RMSE</span>
+                <strong>{format(knnEval.rmse)}</strong>
+              </div>
+            </div>
+            <div className="dataset-summary-grid">
+              <div className="summary-stat"><span>RMSE</span><strong>{format(knnEval.rmse)}</strong><small>Root mean squared error</small></div>
+              <div className="summary-stat"><span>MAE</span><strong>{format(knnEval.mae)}</strong><small>Mean absolute error</small></div>
+              <div className="summary-stat"><span>R² score</span><strong>{format(knnEval.r2, 3)}</strong><small>Held-out explained variation</small></div>
+            </div>
+            {knnSweep.length > 1 && <KnnSweepChart rows={knnSweep} activeK={neighbors} onSelect={setNeighbors} />}
           </section>}
 
           {(knnResult || classResult) && <section className="panel neighbor-details">

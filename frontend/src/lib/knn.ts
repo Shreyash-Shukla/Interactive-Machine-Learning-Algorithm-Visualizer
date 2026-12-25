@@ -40,3 +40,63 @@ export function knnCurvePoints(
   }
   return result;
 }
+
+export type KnnRegressionEval = {
+  method: "leave-one-out" | "10-fold";
+  evaluated: number;
+  rmse: number;
+  mae: number;
+  r2: number | null;
+};
+
+export type KnnSweepRow = {
+  k: number;
+  rmse: number;
+  mae: number;
+  r2: number | null;
+};
+
+/** Evaluate KNN regression using leave-one-out (N <= 250) or 10-fold CV. */
+export function evaluateKnnRegression(points: Point[], k: number): KnnRegressionEval | null {
+  if (!Number.isInteger(k) || k < 1 || k > 9 || points.length <= k || points.length < 3) return null;
+  const method: KnnRegressionEval["method"] = points.length <= 250 ? "leave-one-out" : "10-fold";
+  const foldCount = method === "leave-one-out" ? points.length : 10;
+  const folds: Point[][] = Array.from({ length: foldCount }, () => []);
+  points.forEach((point, idx) => {
+    folds[idx % foldCount].push(point);
+  });
+
+  const actuals: number[] = [];
+  const errors: number[] = [];
+  for (let fold = 0; fold < foldCount; fold += 1) {
+    const test = folds[fold];
+    if (!test.length) continue;
+    const train = folds.flatMap((group, idx) => (idx === fold ? [] : group));
+    if (train.length < k) continue;
+    for (const point of test) {
+      const predicted = predictKnn(train, point.x, k).prediction;
+      actuals.push(point.y);
+      errors.push(predicted - point.y);
+    }
+  }
+  if (!errors.length) return null;
+  const mse = errors.reduce((sum, e) => sum + e * e, 0) / errors.length;
+  const mae = errors.reduce((sum, e) => sum + Math.abs(e), 0) / errors.length;
+  const meanY = actuals.reduce((sum, y) => sum + y, 0) / actuals.length;
+  const ssTot = actuals.reduce((sum, y) => sum + (y - meanY) ** 2, 0);
+  const ssRes = errors.reduce((sum, e) => sum + e * e, 0);
+  const r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
+  return { method, evaluated: errors.length, rmse: Math.sqrt(mse), mae, r2 };
+}
+
+/** Sweep held-out KNN regression RMSE/MAE/R2 across candidate K values. */
+export function sweepKnnRegression(points: Point[], ks: readonly number[]): KnnSweepRow[] {
+  const rows: KnnSweepRow[] = [];
+  for (const k of ks) {
+    const evalResult = evaluateKnnRegression(points, k);
+    if (evalResult) {
+      rows.push({ k, rmse: evalResult.rmse, mae: evalResult.mae, r2: evalResult.r2 });
+    }
+  }
+  return rows;
+}

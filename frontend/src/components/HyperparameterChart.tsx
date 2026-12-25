@@ -5,10 +5,12 @@ import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { HyperparameterScore } from "../lib/classifier-eval";
+import type { KnnSweepRow } from "../lib/knn";
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const fmtPct = (value: number) => `${Math.round(value * 1000) / 10}%`;
+const fmtNum = (value: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
 
 export function HyperparameterChart({
   scores,
@@ -101,6 +103,98 @@ export function HyperparameterChart({
             onClick={() => onSelect(item.value)}
           >
             {paramLabel}={item.value} · {fmtPct(item.accuracy)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function KnnSweepChart({
+  rows,
+  activeK,
+  onSelect,
+}: {
+  rows: readonly KnnSweepRow[];
+  activeK: number;
+  onSelect: (k: number) => void;
+}) {
+  const option: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    grid: { left: 56, right: 16, top: 20, bottom: 38 },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      backgroundColor: "#27272b",
+      borderColor: "#55555a",
+      textStyle: { color: "#f5f5f3" },
+      formatter: (params: unknown) => {
+        const items = params as { dataIndex: number }[];
+        if (!items.length) return "";
+        const row = rows[items[0].dataIndex];
+        return `K = <b>${row.k}</b><br/>CV RMSE: <b>${fmtNum(row.rmse)}</b><br/>CV MAE: <b>${fmtNum(row.mae)}</b><br/>CV R²: <b>${row.r2 === null ? "Not defined" : fmtNum(row.r2)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "category",
+      data: rows.map((row) => `K=${row.k}`),
+      axisLine: { lineStyle: { color: "#444449" } },
+      axisTick: { show: false },
+      axisLabel: { color: "#c3c3c8", fontSize: 11 },
+    },
+    yAxis: {
+      type: "value",
+      name: "RMSE",
+      nameTextStyle: { color: "#a7a7ad", fontSize: 10 },
+      axisLine: { lineStyle: { color: "#444449" } },
+      axisTick: { show: false },
+      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmtNum(v) },
+      splitLine: { lineStyle: { color: "#303034" } },
+    },
+    series: [
+      {
+        name: "CV RMSE",
+        type: "bar",
+        barMaxWidth: 46,
+        cursor: "pointer",
+        data: rows.map((row) => ({
+          value: row.rmse,
+          itemStyle: {
+            color: row.k === activeK ? "#7cb5ef" : "#424249",
+            borderRadius: [3, 3, 0, 0],
+          },
+        })),
+      },
+    ],
+  };
+
+  const onEvents = {
+    click: (params: { dataIndex?: number }) => {
+      if (typeof params.dataIndex === "number" && rows[params.dataIndex]) {
+        onSelect(rows[params.dataIndex].k);
+      }
+    },
+  };
+
+  return (
+    <div className="sweep-wrap" role="group" aria-label="KNN regression cross-validation RMSE across K values.">
+      <ReactEChartsCore
+        echarts={echarts}
+        option={option}
+        onEvents={onEvents}
+        notMerge
+        style={{ height: 185, width: "100%" }}
+      />
+      <div className="sweep-pills" aria-label="Select K neighbors">
+        {rows.map((row) => (
+          <button
+            key={row.k}
+            type="button"
+            className={row.k === activeK ? "is-active" : ""}
+            onClick={() => onSelect(row.k)}
+          >
+            K={row.k} · RMSE {fmtNum(row.rmse)}
           </button>
         ))}
       </div>

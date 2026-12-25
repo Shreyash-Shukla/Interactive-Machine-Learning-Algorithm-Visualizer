@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { knnCurvePoints, predictKnn } from "./knn";
+import { evaluateKnnRegression, knnCurvePoints, predictKnn, sweepKnnRegression } from "./knn";
 
 describe("KNN regression", () => {
   const points = [{ x: 1, y: 10 }, { x: 3, y: 30 }, { x: 5, y: 50 }];
@@ -23,5 +23,25 @@ describe("KNN regression", () => {
     expect(curve[8]).toEqual([3, 30]);
     expect(curve[16]).toEqual([5, 50]);
     expect(knnCurvePoints(points, 5, 1, 5)).toEqual([]);
+  });
+
+  it("evaluates leave-one-out metrics and sweeps valid K values", () => {
+    const line = [
+      { x: 1, y: 2 },
+      { x: 2, y: 4 },
+      { x: 3, y: 6 },
+      { x: 4, y: 8 },
+      { x: 5, y: 10 },
+    ];
+    const evalResult = evaluateKnnRegression(line, 2);
+    expect(evalResult).not.toBeNull();
+    expect(evalResult!.method).toBe("leave-one-out");
+    expect(evalResult!.evaluated).toBe(5);
+    expect(evalResult!.rmse).toBeGreaterThan(0);
+    expect(evalResult!.r2).toBeLessThan(1);
+
+    const sweep = sweepKnnRegression(line, [1, 3, 5, 7]);
+    expect(sweep.map((row) => row.k)).toEqual([1, 3]);
+    expect(evaluateKnnRegression(points, 3)).toBeNull();
   });
 });
