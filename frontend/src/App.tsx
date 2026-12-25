@@ -47,7 +47,7 @@ import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
-import { fitPolynomial, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
+import { fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan } from "./lib/dbscan";
 import { ThemeContext } from "./components/ThemeContext";
@@ -233,6 +233,14 @@ function App() {
       : []),
     [polyModel, points],
   );
+  const polyTopErrors = useMemo(() => {
+    if (!polyResiduals.length) return [];
+    const totalSq = polyResiduals.reduce((acc, r) => acc + r.error * r.error, 0);
+    return polyResiduals
+      .map((r, idx) => ({ ...r, idx, share: totalSq > 0 ? (r.error * r.error) / totalSq : 0 }))
+      .sort((a, b) => Math.abs(b.error) - Math.abs(a.error))
+      .slice(0, 5);
+  }, [polyResiduals]);
   const knnEval = useMemo(
     () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors) : null),
     [algorithm, selectionError, points, neighbors],
@@ -1430,7 +1438,7 @@ function App() {
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">
             <div className="panel-head-row">
-              <div className="panel-title"><div><h3>Polynomial degree &amp; prediction</h3><span>Fits centered normal equations in the browser · click the chart or enter X to predict Y.</span></div></div>
+              <div className="panel-title"><div><h3>Polynomial degree &amp; prediction</h3><span>{polyModel ? `${formatPolynomialEquation(polyModel, 2)} · where z = (x − ${format(polyModel.meanX)}) / ${format(polyModel.scaleX)}` : "Fits centered normal equations in the browser · click the chart or enter X to predict Y."}</span></div></div>
               <div className="quick-presets">
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
@@ -1483,6 +1491,23 @@ function App() {
               <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
             </div></div>
             <ResidualChart points={points} snapshot={null} xLabel={xLabel} customResiduals={polyResiduals} />
+            {polyTopErrors.length > 0 && <div className="top-residuals">
+              <div className="top-residuals-title">Largest errors (degree {polyModel.degree})</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Largest polynomial residuals">
+                  <thead><tr><th scope="col">{xLabel}</th><th scope="col">Actual</th><th scope="col">Predicted</th><th scope="col">Residual</th><th scope="col">Share of MSE</th></tr></thead>
+                  <tbody>{polyTopErrors.map((item) => (
+                    <tr key={item.idx}>
+                      <th scope="row">{format(item.x)}</th>
+                      <td>{format(item.actual)}</td>
+                      <td>{format(item.predicted)}</td>
+                      <td>{item.error > 0 ? "+" : ""}{format(item.error)}</td>
+                      <td>{format(item.share * 100, 1)}%</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>}
           </section>}
 
           {algorithm === "linear" && training && <section className="panel prediction-panel">

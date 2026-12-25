@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fitPolynomial,
+  formatPolynomialEquation,
   polynomialCurvePoints,
   predictPolynomial,
   sweepPolynomialDegrees,
@@ -48,5 +49,15 @@ describe("polynomial regression", () => {
       Math.hypot(...coeffs.slice(1));
     expect(norm(ridge.scaledCoeffs)).toBeLessThan(norm(unreg.scaledCoeffs));
     expect(ridge.rmse).toBeGreaterThanOrEqual(unreg.rmse);
+  });
+
+  it("formats centered polynomial equations with Unicode superscripts", () => {
+    const model = fitPolynomial(
+      [-2, -1, 0, 1, 2, 3].map((x) => ({ x, y: x * x + 2 })),
+      2,
+    )!;
+    const eq = formatPolynomialEquation(model, 2);
+    expect(eq).toMatch(/^ŷ\(z\) = /);
+    expect(eq).toContain("z²");
   });
 });

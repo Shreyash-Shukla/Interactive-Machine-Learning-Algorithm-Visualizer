@@ -186,3 +186,21 @@ export function sweepPolynomialDegrees(
   }
   return scores;
 }
+
+const SUPERSCRIPTS = ["", "", "²", "³", "⁴"];
+
+/** Format a polynomial model as a readable centered equation string. */
+export function formatPolynomialEquation(model: PolynomialModel, digits = 3): string {
+  const fmt = (v: number) =>
+    new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(Math.abs(v));
+  const terms: string[] = [];
+  model.scaledCoeffs.forEach((coef, power) => {
+    if (Math.abs(coef) < 1e-9 && power > 0) return;
+    const sign = coef < 0 ? "−" : "+";
+    const varPart = power === 0 ? "" : power === 1 ? "z" : `z${SUPERSCRIPTS[power] ?? `^${power}`}`;
+    const body = `${fmt(coef)}${varPart}`;
+    if (terms.length === 0) terms.push(coef < 0 ? `−${body}` : body);
+    else terms.push(`${sign} ${body}`);
+  });
+  return `ŷ(z) = ${terms.join(" ") || "0"}`;
+}
