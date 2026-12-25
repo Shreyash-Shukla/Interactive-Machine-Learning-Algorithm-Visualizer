@@ -163,6 +163,7 @@ function App() {
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
+  const [copiedFormula, setCopiedFormula] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2997,7 +2998,24 @@ function App() {
             </summary>
             <div className="guide-body">
               <p>{algorithmGuides[algorithm].summary}</p>
-              <code className="guide-formula">{algorithmGuides[algorithm].formula}</code>
+              <div className="panel-head-row" style={{ alignItems: "center" }}>
+                <code className="guide-formula">{algorithmGuides[algorithm].formula}</code>
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const guide = algorithmGuides[algorithm];
+                    void navigator.clipboard.writeText(`${algorithmNames[algorithm]}\n${guide.formula}\n${guide.summary}`)
+                      .then(() => {
+                        setCopiedFormula(true);
+                        window.setTimeout(() => setCopiedFormula(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy formula in this browser."));
+                  }}
+                >
+                  {copiedFormula ? "Copied!" : "Copy formula"}
+                </button>
+              </div>
               <p className="guide-intuition">{algorithmGuides[algorithm].intuition}</p>
               <div className="guide-columns">
                 <div>
