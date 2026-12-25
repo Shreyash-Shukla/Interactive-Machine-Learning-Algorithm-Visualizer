@@ -2888,12 +2888,34 @@ function App() {
             </div>)}</div>
             {silhouette && <SilhouettePlot silhouette={silhouette} />}
           </section>}
-          {algorithm === "kmeans" && kmeansElbow.length > 1 && <section className="panel residual-panel">
-            <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>
-              <span>Final inertia across candidate cluster counts using scaled Euclidean distance · look for the bend where extra clusters add less gain.</span>
-            </div></div>
+          {algorithm === "kmeans" && kmeansElbow.length > 1 && (() => {
+            const withSil = kmeansElbow.filter((row): row is typeof row & { silhouette: number } => row.silhouette !== null);
+            const bestSil = withSil.length ? withSil.reduce((best, r) => (r.silhouette > best.silhouette ? r : best)) : null;
+            return (
+          <section className="panel residual-panel">
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>
+                <span>Final inertia across candidate cluster counts using scaled Euclidean distance · look for the bend where extra clusters add less gain.</span>
+              </div></div>
+              {bestSil && (
+                <span className="class-balance-chip" aria-live="polite">
+                  <strong>Best silhouette</strong>
+                  <span>K = {bestSil.k} ({format(bestSil.silhouette, 3)})</span>
+                </span>
+              )}
+            </div>
             <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} />
-          </section>}
+            <div className="convergence-strip" aria-label="Elbow candidate scores">
+              {kmeansElbow.map((row) => (
+                <span className="class-balance-chip" key={row.k}>
+                  <strong>K = {row.k}</strong>
+                  <span>inertia {format(row.inertia, 2)}{row.silhouette !== null ? ` · sil ${format(row.silhouette, 3)}` : ""}</span>
+                </span>
+              ))}
+            </div>
+          </section>
+            );
+          })()}
           {regressorBenchmarks.length > 0 && <section className="panel comparison-panel">
             <div className="panel-title"><div>
               <h3>Compare regressors</h3>
