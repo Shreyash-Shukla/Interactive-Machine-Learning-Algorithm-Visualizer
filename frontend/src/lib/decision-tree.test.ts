@@ -5,6 +5,7 @@ import {
   formatTreeRules,
   giniImpurity,
   predictDecisionTree,
+  summarizeLeafPurity,
   summarizeTree,
   traceTreePath,
   treeSplitSegments,
@@ -104,5 +105,11 @@ describe("Decision Tree classifier", () => {
     const text = formatTreeRules(tree, "Petal L", "Petal W");
     expect(text).toContain("IF Petal L ≤ 3.25 THEN A");
     expect(text).toContain("IF Petal L > 3.25 AND Petal W > 5 THEN C");
+
+    expect(summarizeLeafPurity(tree)).toEqual({
+      pureLeaves: 3,
+      mixedLeaves: 0,
+      weightedGini: 0,
+    });
   });
 });

@@ -315,3 +315,36 @@ export function formatTreeRules(tree: TreeNode, xLabel: string, yLabel: string):
   walk(tree, []);
   return rules.join("\n");
 }
+
+export type LeafPuritySummary = {
+  pureLeaves: number;
+  mixedLeaves: number;
+  weightedGini: number;
+};
+
+/** Summarize how many leaves are pure vs mixed and compute sample-weighted leaf Gini. */
+export function summarizeLeafPurity(tree: TreeNode): LeafPuritySummary {
+  let pureLeaves = 0;
+  let mixedLeaves = 0;
+  let giniWeightedSum = 0;
+  let totalPoints = 0;
+
+  function walk(node: TreeNode) {
+    if (node.kind === "leaf") {
+      if (node.impurity <= 1e-12) pureLeaves += 1;
+      else mixedLeaves += 1;
+      giniWeightedSum += node.impurity * node.total;
+      totalPoints += node.total;
+      return;
+    }
+    walk(node.left);
+    walk(node.right);
+  }
+
+  walk(tree);
+  return {
+    pureLeaves,
+    mixedLeaves,
+    weightedGini: totalPoints > 0 ? giniWeightedSum / totalPoints : 0,
+  };
+}

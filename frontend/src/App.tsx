@@ -34,7 +34,7 @@ import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
-import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
+import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
@@ -1952,6 +1952,16 @@ function App() {
                 {copiedRules ? <Check size={14} /> : <Copy size={14} />} {copiedRules ? "Copied" : "Copy rules"}
               </button>
             </div>
+            {(() => {
+              const purity = summarizeLeafPurity(decisionTree);
+              return (
+                <div className="convergence-strip" aria-label="Leaf purity summary">
+                  <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
+                  <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
+                  <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
+                </div>
+              );
+            })()}
             {treeImportance && (treeImportance.xSplits + treeImportance.ySplits > 0) && <div className="importance-bars" aria-label="Gini feature importance">
               <div className="importance-row">
                 <span className="importance-label">{xLabel}</span>
