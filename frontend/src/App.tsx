@@ -53,6 +53,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
+import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
@@ -454,6 +455,36 @@ function App() {
     setIndex(0);
     setPlaying(false);
     setError("");
+  }
+
+  function fillQueryMean() {
+    if (!points.length) return;
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const meanX = xs.reduce((s, v) => s + v, 0) / xs.length;
+    const meanY = ys.reduce((s, v) => s + v, 0) / ys.length;
+    const fx = formatQueryCoordinate(meanX, xs);
+    const fy = formatQueryCoordinate(meanY, ys);
+    if (algorithm === "linear") setLinearInput(fx);
+    else if (algorithm === "knn") setKnnInput(fx);
+    else { setClassInputX(fx); setClassInputY(fy); }
+  }
+
+  function fillQueryRandom() {
+    if (!points.length) return;
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const rx = minX + Math.random() * (maxX - minX);
+    const ry = minY + Math.random() * (maxY - minY);
+    const fx = formatQueryCoordinate(rx, xs);
+    const fy = formatQueryCoordinate(ry, ys);
+    if (algorithm === "linear") setLinearInput(fx);
+    else if (algorithm === "knn") setKnnInput(fx);
+    else { setClassInputX(fx); setClassInputY(fy); }
   }
 
   async function copySummary() {
@@ -1183,7 +1214,13 @@ function App() {
           </section>
 
           {algorithm === "linear" && training && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Predict with the final model</h3><span>Final equation: {equation(training.final_slope, training.final_intercept)} · after {training.total_epochs} epochs</span></div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Predict with the final model</h3><span>Final equation: {equation(training.final_slope, training.final_intercept)} · after {training.total_epochs} epochs</span></div></div>
+              <div className="quick-presets">
+                <button type="button" onClick={fillQueryMean}>Try mean</button>
+                <button type="button" onClick={fillQueryRandom}>Try random</button>
+              </div>
+            </div>
             <div className="prediction-row">
               <label htmlFor="linear-predict-x">{xLabel} (X)</label>
               <input id="linear-predict-x" type="number" inputMode="decimal" value={linearInput}
@@ -1200,7 +1237,13 @@ function App() {
           </section>}
 
           {algorithm === "knn" && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Find a prediction</h3><span>The closest {neighbors} X values determine the average Y.</span></div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Find a prediction</h3><span>The closest {neighbors} X values determine the average Y.</span></div></div>
+              <div className="quick-presets">
+                <button type="button" onClick={fillQueryMean}>Try mean</button>
+                <button type="button" onClick={fillQueryRandom}>Try random</button>
+              </div>
+            </div>
             <div className="prediction-settings">
               <label className="field-label" htmlFor="neighbor-count">Nearest neighbors (K)</label>
               <div className="select-wrap">
@@ -1223,7 +1266,13 @@ function App() {
           </section>}
 
           {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "decision-tree" ? "Axis-aligned splits chosen by Gini impurity route each point to a leaf." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "decision-tree" ? "Axis-aligned splits chosen by Gini impurity route each point to a leaf." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
+              <div className="quick-presets">
+                <button type="button" onClick={fillQueryMean}>Try mean</button>
+                <button type="button" onClick={fillQueryRandom}>Try random</button>
+              </div>
+            </div>
             {algorithm === "knn-class" && <div className="prediction-settings">
               <label className="field-label" htmlFor="class-neighbor-count">Nearest neighbors (K)</label>
               <div className="select-wrap">
