@@ -474,6 +474,26 @@
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0;
 }
 .sort-btn:hover { color: var(--text); }
+.table-filter-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
+}
+.table-filter-wrap {
+  position: relative; display: flex; align-items: center; gap: 7px;
+  flex: 1 1 220px; max-width: 320px; padding: 5px 9px;
+  border: 1px solid var(--line); border-radius: 5px; background: var(--ground); color: var(--muted);
+}
+.table-filter-wrap:focus-within { border-color: var(--accent); color: var(--text); }
+.table-filter-wrap input {
+  border: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px;
+  width: 100%; min-width: 0; outline: none; padding: 0;
+}
+.table-filter-clear {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0;
+}
+.table-filter-clear:hover { color: var(--text); }
+.table-filter-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.table-empty-cell { color: var(--muted); text-align: center !important; padding: 14px 9px !important; }
 .tree-details { margin-top: 12px; padding: 17px 19px 15px; }
 .tree-rules-wrap { margin-top: 14px; overflow-x: auto; }
 .tree-node { font-size: 13px; }
