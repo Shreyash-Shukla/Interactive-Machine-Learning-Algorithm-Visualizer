@@ -31,7 +31,7 @@ import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateC
 import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn";
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
-import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
+import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
@@ -61,7 +61,7 @@ import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
-import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
+import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
@@ -141,6 +141,7 @@ function App() {
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const [showResiduals, setShowResiduals] = useState(true);
   const [showErrorBand, setShowErrorBand] = useState(false);
+  const [showMisclassified, setShowMisclassified] = useState(false);
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
@@ -272,6 +273,29 @@ function App() {
     ? predictDecisionTree(decisionTree, classQuery) : null;
   const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
+  const misclassifiedPoints = useMemo(() => {
+    if (selectionError || !usesLabeledData || classPoints.length === 0) return [];
+    if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
+      return findMisclassifiedPoints(classPoints, (pt) =>
+        sigmoid(logisticSnapshot.w1 * pt.x + logisticSnapshot.w2 * pt.y + logisticSnapshot.bias) >= logisticThreshold
+          ? displayClasses[1]
+          : displayClasses[0],
+      );
+    }
+    if (algorithm === "decision-tree" && decisionTree) {
+      return findMisclassifiedPoints(classPoints, (pt) => predictDecisionTree(decisionTree, pt).prediction);
+    }
+    if (algorithm === "naive-bayes" && naiveBayesModel) {
+      return findMisclassifiedPoints(classPoints, (pt) => predictNaiveBayes(naiveBayesModel, pt).prediction);
+    }
+    if (algorithm === "centroid" && classPoints.length >= 2) {
+      return findMisclassifiedPoints(classPoints, (pt) => classifyCentroid(classPoints, pt).prediction);
+    }
+    if (algorithm === "knn-class" && classPoints.length >= neighbors) {
+      return findMisclassifiedPoints(classPoints, (pt) => classifyKnn(classPoints, pt, neighbors).prediction);
+    }
+    return [];
+  }, [selectionError, usesLabeledData, classPoints, algorithm, logisticSnapshot, displayClasses, logisticThreshold, decisionTree, naiveBayesModel, neighbors]);
   const logisticEval = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
       ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
@@ -1243,7 +1267,7 @@ function App() {
               neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={logisticSnapshot}
-                regions={regions} query={logisticPrediction ? classQuery : null}
+                regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []} query={logisticPrediction ? classQuery : null}
                 prediction={logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError && logisticSnapshot ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
@@ -1251,6 +1275,7 @@ function App() {
                 centroids={centroids}
                 showCentroidLinks={algorithm === "centroid"}
                 splitTree={decisionTree}
+                misclassified={showMisclassified ? misclassifiedPoints : []}
                 regions={regions}
                 xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} />}
@@ -1269,6 +1294,9 @@ function App() {
                 {(classInputX || classInputY) && <button type="button" onClick={() => { setClassInputX(""); setClassInputY(""); }}>
                   Clear query
                 </button>}
+                <button type="button" onClick={() => setShowMisclassified((shown) => !shown)}>
+                  {showMisclassified ? "Hide errors" : `Highlight errors (${misclassifiedPoints.length})`}
+                </button>
                 <button type="button" onClick={() => setShowDecisionRegions((shown) => !shown)}>
                   {showDecisionRegions ? "Hide regions" : "Show regions"}
                 </button>

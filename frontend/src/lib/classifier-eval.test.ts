@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateClassifier, sweepHyperparameter } from "./classifier-eval";
+import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./classifier-eval";
 import type { Classifier } from "./decision-regions";
 
 describe("evaluateClassifier", () => {
@@ -76,5 +76,14 @@ describe("evaluateClassifier", () => {
     const treeSweep = sweepHyperparameter(wellSeparated, ["A", "B"], "decision-tree", [1, 2, 3]);
     expect(treeSweep.map((item) => item.value)).toEqual([1, 2, 3]);
     expect(treeSweep.every((item) => item.accuracy === 1)).toBe(true);
+  });
+
+  it("collects misclassified labeled points for error highlighting", () => {
+    const errors = findMisclassifiedPoints(
+      wellSeparated,
+      (point) => (point.x > 8.1 ? "A" : point.label),
+    );
+    expect(errors).toHaveLength(2);
+    expect(errors.every((p) => p.label === "B")).toBe(true);
   });
 });

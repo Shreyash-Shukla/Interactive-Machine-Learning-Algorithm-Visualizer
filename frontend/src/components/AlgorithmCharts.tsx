@@ -267,9 +267,9 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurv
   </div>;
 }
 
-export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], showCentroidLinks = false, splitTree = null, regions, xLabel, yLabel, onSelectPoint }: {
+export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], showCentroidLinks = false, splitTree = null, misclassified = [], regions, xLabel, yLabel, onSelectPoint }: {
   points: LabeledPoint[]; classes: string[]; query: Point | null; prediction: string | null;
-  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; showCentroidLinks?: boolean; splitTree?: TreeNode | null; regions: DecisionRegions | null; xLabel: string; yLabel: string;
+  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; showCentroidLinks?: boolean; splitTree?: TreeNode | null; misclassified?: LabeledPoint[]; regions: DecisionRegions | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
   const palette = useChartPalette();
@@ -312,10 +312,20 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
         data: [[center.x, center.y]], symbol: "diamond", symbolSize: 20,
         itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: palette.borderContrast, borderWidth: 2 }, z: 5,
       })),
+      ...(misclassified.length ? [{
+        name: "Misclassified", type: "scatter" as const,
+        data: misclassified.map((point) => [point.x, point.y]), symbolSize: 20,
+        itemStyle: { color: "transparent", borderColor: "#e56b6f", borderWidth: 2.2 }, zlevel: 1, z: 5,
+      }] : []),
       ...(neighbors.length ? [{
         name: "Selected neighbors", type: "scatter" as const,
         data: neighbors.map(({ point }) => [point.x, point.y]), symbolSize: 18,
         itemStyle: { color: "transparent", borderColor: palette.dataPoint, borderWidth: 2 }, z: 6,
+      }] : []),
+      ...(misclassified.length ? [{
+        name: "Misclassified", type: "scatter" as const,
+        data: misclassified.map((point) => [point.x, point.y]), symbolSize: 20,
+        itemStyle: { color: "transparent", borderColor: "#e56b6f", borderWidth: 2.2 }, zlevel: 1, z: 6,
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
@@ -329,8 +339,8 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
   </div>;
 }
 
-export function LogisticChart({ points, classes, snapshot, regions, query, prediction, xLabel, yLabel, onSelectPoint }: {
-  points: LabeledPoint[]; classes: string[]; snapshot: LogisticSnapshot | null; regions: DecisionRegions | null;
+export function LogisticChart({ points, classes, snapshot, regions, misclassified = [], query, prediction, xLabel, yLabel, onSelectPoint }: {
+  points: LabeledPoint[]; classes: string[]; snapshot: LogisticSnapshot | null; regions: DecisionRegions | null; misclassified?: LabeledPoint[];
   query: Point | null; prediction: string | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
@@ -348,6 +358,11 @@ export function LogisticChart({ points, classes, snapshot, regions, query, predi
         name: "50% boundary", type: "line" as const, data: boundary,
         showSymbol: false, smooth: false,
         lineStyle: { color: palette.dataPoint, width: 2.2, type: "dashed" as const }, zlevel: 1, z: 5,
+      }] : []),
+      ...(misclassified.length ? [{
+        name: "Misclassified", type: "scatter" as const,
+        data: misclassified.map((point) => [point.x, point.y]), symbolSize: 20,
+        itemStyle: { color: "transparent", borderColor: "#e56b6f", borderWidth: 2.2 }, zlevel: 1, z: 6,
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],

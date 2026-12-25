@@ -87,6 +87,14 @@ export function sweepHyperparameter(
   return results;
 }
 
+/** Return the subset of labeled points misclassified by the given predictor. */
+export function findMisclassifiedPoints(
+  points: readonly LabeledPoint[],
+  predict: (point: LabeledPoint) => string,
+): LabeledPoint[] {
+  return points.filter((point) => predict(point) !== point.label);
+}
+
 /** Evaluate a classifier using held-out leave-one-out (N <= 200) or 10-fold CV. */
 export function evaluateClassifier(
   points: LabeledPoint[],
