@@ -99,6 +99,7 @@ function App() {
   const [speed, setSpeed] = useState(1);
   const [dragging, setDragging] = useState(false);
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
+  const [showResiduals, setShowResiduals] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -862,6 +863,7 @@ function App() {
               snapshot={snapshot}
               xLabel={xLabel}
               yLabel={yLabel}
+              showResiduals={showResiduals}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
@@ -902,6 +904,14 @@ function App() {
             {algorithm === "knn" && !selectionError && <div className="region-controls">
               <span>Click anywhere on the chart to query an X coordinate.</span>
               {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
+            </div>}
+            {algorithm === "linear" && snapshot && <div className="region-controls">
+              <span>Vertical lines show prediction errors (RMSE {format(Math.sqrt(snapshot.mse))}) at epoch {snapshot.epoch}.</span>
+              <div className="region-actions">
+                <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
+                  {showResiduals ? "Hide residuals" : "Show residuals"}
+                </button>
+              </div>
             </div>}
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
             {algorithm === "linear" ? <div className="equation-strip">
@@ -1336,7 +1346,7 @@ function App() {
           </section>}
           {algorithm === "linear" && snapshot && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals</h3>
-              <span>Actual minus predicted at epoch {snapshot.epoch}. Points near zero have smaller errors.</span>
+              <span>Actual minus predicted at epoch {snapshot.epoch} · RMSE {format(Math.sqrt(snapshot.mse))}. Points near zero have smaller errors.</span>
             </div></div>
             <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
           </section>}

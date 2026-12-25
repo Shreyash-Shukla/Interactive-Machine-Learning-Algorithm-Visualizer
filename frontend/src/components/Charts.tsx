@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
-import { ScatterChart, LineChart } from "echarts/charts";
+import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
@@ -9,10 +9,10 @@ import {
   DataZoomComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
-import type { EChartsOption } from "echarts";
+import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
-import { residualsFor } from "../lib/residuals";
+import { residualSegments, residualsFor } from "../lib/residuals";
 
 const axis = {
   axisLine: { lineStyle: { color: "#444449" } },
@@ -28,6 +28,7 @@ const fmt = (value: number) =>
 echarts.use([
   ScatterChart,
   LineChart,
+  CustomChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -40,11 +41,13 @@ export function RegressionChart({
   snapshot,
   xLabel,
   yLabel,
+  showResiduals = false,
 }: {
   points: Point[];
   snapshot: Snapshot | null;
   xLabel: string;
   yLabel: string;
+  showResiduals?: boolean;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,6 +66,24 @@ export function RegressionChart({
   const minY = Math.min(...visibleY);
   const maxY = Math.max(...visibleY);
   const yPad = (maxY - minY || 1) * 0.12;
+  const residualData = snapshot && showResiduals ? residualSegments(points, snapshot) : [];
+  const renderResidual: CustomSeriesRenderItem = (_params, api) => {
+    const x = Number(api.value(0));
+    const yActual = Number(api.value(1));
+    const yPredicted = Number(api.value(2));
+    const start = api.coord([x, yActual]);
+    const end = api.coord([x, yPredicted]);
+    return {
+      type: "line",
+      shape: { x1: start[0], y1: start[1], x2: end[0], y2: end[1] },
+      style: {
+        stroke: "#e58d82",
+        lineWidth: 1.5,
+        lineDash: [3, 3],
+        opacity: points.length > 250 ? 0.32 : 0.72,
+      },
+    };
+  };
   const option: EChartsOption = {
     animationDuration: reduceMotion ? 0 : 250,
     animationDurationUpdate: reduceMotion ? 0 : 150,
@@ -73,7 +94,11 @@ export function RegressionChart({
       textStyle: { color: "#c3c3c8", fontSize: 12 },
       itemWidth: 13,
       itemHeight: 8,
-      data: snapshot ? ["Data points", "Regression line"] : ["Data points"],
+      data: snapshot
+        ? showResiduals
+          ? ["Data points", "Regression line", "Residuals"]
+          : ["Data points", "Regression line"]
+        : ["Data points"],
     },
     grid: { left: 65, right: 26, top: 43, bottom: 55, containLabel: false },
     tooltip: {
@@ -109,6 +134,21 @@ export function RegressionChart({
     },
     dataZoom: [{ type: "inside", xAxisIndex: 0, filterMode: "none" }],
     series: [
+      ...(snapshot && showResiduals
+        ? [
+            {
+              name: "Residuals",
+              type: "custom" as const,
+              silent: true,
+              clip: true,
+              animation: false,
+              itemStyle: { color: "#e58d82" },
+              data: residualData,
+              renderItem: renderResidual,
+              z: 1,
+            },
+          ]
+        : []),
       {
         name: "Data points",
         type: "scatter",
@@ -119,6 +159,7 @@ export function RegressionChart({
           opacity: 0.86,
         },
         emphasis: { scale: 1.5 },
+        z: 2,
       },
       ...(snapshot
         ? [
