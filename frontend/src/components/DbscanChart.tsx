@@ -137,10 +137,12 @@ export function KDistanceChart({
   distances,
   eps,
   minPts,
+  onSelectEps,
 }: {
   distances: readonly number[];
   eps: number;
   minPts: number;
+  onSelectEps?: (nextEps: number) => void;
 }) {
   const palette = useChartPalette();
   const maxY = Math.max(eps * 1.15, ...(distances.length ? [distances[distances.length - 1] * 1.08] : [1]));
@@ -157,7 +159,7 @@ export function KDistanceChart({
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
         const val = distances[items[0].dataIndex];
-        return `Rank ${items[0].dataIndex + 1} / ${distances.length}<br/>${minPts - 1}-NN dist: <b>${fmt(val)}</b>`;
+        return `Rank ${items[0].dataIndex + 1} / ${distances.length}<br/>${minPts - 1}-NN dist: <b>${fmt(val)}</b>${onSelectEps ? "<br/><i>Click to set ε</i>" : ""}`;
       },
     },
     xAxis: {
@@ -189,6 +191,7 @@ export function KDistanceChart({
         data: [...distances],
         showSymbol: false,
         smooth: false,
+        cursor: onSelectEps ? "pointer" : "default",
         lineStyle: { color: palette.primaryLine, width: 2 },
       },
       {
@@ -202,14 +205,26 @@ export function KDistanceChart({
     ],
   };
 
+  const onEvents = onSelectEps
+    ? {
+        click: (params: { dataIndex?: number }) => {
+          if (typeof params.dataIndex === "number" && distances[params.dataIndex] !== undefined) {
+            const raw = distances[params.dataIndex];
+            const snapped = Math.round(Math.min(1, Math.max(0.1, raw)) * 20) / 20;
+            onSelectEps(snapped);
+          }
+        },
+      }
+    : undefined;
+
   return (
     <div
       className="top-residuals"
-      role="img"
-      aria-label={`Sorted ${minPts - 1}-nearest-neighbor distance curve with horizontal reference line at epsilon ${eps.toFixed(2)}.`}
+      role={onSelectEps ? "group" : "img"}
+      aria-label={`Sorted ${minPts - 1}-nearest-neighbor distance curve with horizontal reference line at epsilon ${eps.toFixed(2)}.${onSelectEps ? " Click a point to update epsilon." : ""}`}
     >
-      <div className="top-residuals-title">k-distance graph (look for the bend to choose ε · dashed line = {eps.toFixed(2)})</div>
-      <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 175, width: "100%" }} />
+      <div className="top-residuals-title">k-distance graph (look for the bend{onSelectEps ? ", click curve" : ""} to choose ε · dashed line = {eps.toFixed(2)})</div>
+      <ReactEChartsCore echarts={echarts} option={option} onEvents={onEvents} notMerge style={{ height: 175, width: "100%" }} />
     </div>
   );
 }

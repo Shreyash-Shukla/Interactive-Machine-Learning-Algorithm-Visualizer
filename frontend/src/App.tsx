@@ -1603,7 +1603,7 @@ function App() {
               <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
               <div className="summary-stat"><span>Noise / outliers</span><strong>{dbscanResult.noiseCount}</strong><small>Marked with × on the map</small></div>
             </div>
-            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} />}
+            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} onSelectEps={setDbscanEps} />}
           </section>}
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">
