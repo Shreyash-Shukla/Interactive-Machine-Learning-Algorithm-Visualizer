@@ -519,6 +519,10 @@ function App() {
     setPolyAlpha(0);
     setDbscanEps(0.35);
     setDbscanMinPts(3);
+    setPerceptronLr(0.2);
+    setPerceptronMaxEpochs(40);
+    setKnnWeighting("uniform");
+    setLossLogScale(false);
     setShowDecisionRegions(true);
     setShowResiduals(true);
     setShowErrorBand(false);
