@@ -41,6 +41,7 @@ import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { BayesContributionChart } from "./components/BayesContributionChart";
 import { HistogramCharts } from "./components/HistogramCharts";
+import { DataTablePanel } from "./components/DataTablePanel";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { RocChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
@@ -2481,6 +2482,12 @@ function App() {
                 yLabel={yLabel}
               />
             </details>
+            <DataTablePanel
+              points={usesLabeledData ? classPoints : points}
+              xLabel={xLabel}
+              yLabel={yLabel}
+              hasLabels={usesLabeledData}
+            />
           </section>}
           {algorithmGuides[algorithm] && <details className="panel guide-panel">
             <summary className="guide-summary">
