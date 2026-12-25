@@ -62,7 +62,7 @@ import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
-import { bayesBreakdown } from "./lib/bayes-breakdown";
+import { bayesBreakdown, fisherSeparation } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
@@ -1892,6 +1892,18 @@ function App() {
             <div className="panel-title"><div><h3>Learned Gaussian distributions</h3>
               <span>Each bell curve shows how likely {xLabel} and {yLabel} values are within each class{classQuery ? " · dashed line marks your query" : ""}.</span>
             </div></div>
+            {(() => {
+              const fisher = fisherSeparation(naiveBayesModel.classes);
+              if (!fisher) return null;
+              const stronger = fisher.x >= fisher.y ? xLabel : yLabel;
+              return (
+                <div className="convergence-strip" aria-label="Fisher feature separation">
+                  <span className="class-balance-chip"><strong>{xLabel} Fisher ratio</strong><span>{format(fisher.x, 2)}</span></span>
+                  <span className="class-balance-chip"><strong>{yLabel} Fisher ratio</strong><span>{format(fisher.y, 2)}</span></span>
+                  <span className="class-balance-chip"><strong>Stronger separator</strong><span>{stronger}</span></span>
+                </div>
+              );
+            })()}
             <BayesDensityCharts
               classes={naiveBayesModel.classes}
               classOrder={classes.slice(0, 8)}

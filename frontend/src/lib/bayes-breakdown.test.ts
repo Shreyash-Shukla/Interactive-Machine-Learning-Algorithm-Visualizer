@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown, gaussianCurveSamples } from "./bayes-breakdown";
+import { bayesBreakdown, fisherSeparation, gaussianCurveSamples } from "./bayes-breakdown";
 import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
@@ -47,5 +47,9 @@ describe("bayesBreakdown", () => {
     expect(peakA[0]).toBeCloseTo(1, 0);
     expect(peakB[0]).toBeCloseTo(9, 0);
     expect(set.maxDensity).toBeGreaterThan(0);
+
+    const ratio = fisherSeparation(model.classes);
+    expect(ratio).not.toBeNull();
+    expect(ratio!.x).toBeGreaterThan(ratio!.y);
   });
 });

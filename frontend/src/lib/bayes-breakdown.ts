@@ -77,3 +77,23 @@ export function gaussianCurveSamples(
 
   return { min, max, maxDensity: maxDensity || 1, curves };
 }
+
+export type FisherRatio = { x: number; y: number };
+
+/**
+ * Compute 1D Fisher discriminant ratio (between-class variance / within-class variance)
+ * for each feature from a fitted Gaussian Naive Bayes model.
+ */
+export function fisherSeparation(classes: readonly NaiveBayesClassStats[]): FisherRatio | null {
+  if (classes.length < 2) return null;
+  const computeAxis = (meanOf: (c: NaiveBayesClassStats) => number, varOf: (c: NaiveBayesClassStats) => number) => {
+    const overallMean = classes.reduce((s, c) => s + c.prior * meanOf(c), 0);
+    const between = classes.reduce((s, c) => s + c.prior * (meanOf(c) - overallMean) ** 2, 0);
+    const within = classes.reduce((s, c) => s + c.prior * varOf(c), 0);
+    return within > 0 ? between / within : 0;
+  };
+  return {
+    x: computeAxis((c) => c.meanX, (c) => c.varianceX),
+    y: computeAxis((c) => c.meanY, (c) => c.varianceY),
+  };
+}
