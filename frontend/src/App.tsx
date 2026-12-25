@@ -2108,6 +2108,12 @@ function App() {
                   <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
                   <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
                   <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
+                  {treeResult && (
+                    <>
+                      <span className="class-balance-chip"><strong>Active path</strong><span>{treeResult.path.length} {treeResult.path.length === 1 ? "split" : "splits"}</span></span>
+                      <span className="class-balance-chip"><strong>Active leaf</strong><span>{treeResult.prediction} ({format(treeResult.confidence * 100, 1)}% · n={treeResult.total})</span></span>
+                    </>
+                  )}
                 </div>
               );
             })()}
