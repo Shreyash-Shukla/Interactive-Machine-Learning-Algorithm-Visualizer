@@ -196,6 +196,18 @@
 .region-controls button:hover { color: var(--accent); }
 .cluster-path-note { padding: 0 19px 12px; color: var(--muted); font-size: 12px; }
 .cluster-details { margin-top: 12px; padding: 17px 19px 9px; }
+.cluster-share-wrap { margin-top: 13px; }
+.cluster-share-bar {
+  display: flex; width: 100%; height: 9px; border-radius: 999px;
+  overflow: hidden; background: var(--raised); gap: 1px;
+}
+.cluster-share-bar span { height: 100%; transition: width .18s ease; }
+.cluster-share-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 7px;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.cluster-share-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cluster-share-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .cluster-stat-head, .cluster-stat-row { display: grid; grid-template-columns: minmax(0, 1fr) 65px 100px; align-items: center; gap: 12px; }
 .cluster-stat-head.with-silhouette, .cluster-stat-row.with-silhouette { grid-template-columns: minmax(0, 1fr) 60px 92px 86px; }
 .cluster-stat-head { margin-top: 17px; padding-bottom: 8px; color: var(--muted); font-size: 12px; }

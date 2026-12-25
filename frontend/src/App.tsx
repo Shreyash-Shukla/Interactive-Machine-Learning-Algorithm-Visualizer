@@ -2072,6 +2072,29 @@ function App() {
                 <strong>{format(silhouette.mean, 3)}</strong>
               </div>}
             </div>
+            {clusterSnapshot.assignments.length > 0 && <div className="cluster-share-wrap" aria-label="Cluster membership balance">
+              <div className="cluster-share-bar">
+                {clusterStats.map(({ group, count }) => {
+                  const pct = (count / clusterSnapshot.assignments.length) * 100;
+                  if (count === 0) return null;
+                  return (
+                    <span
+                      key={group}
+                      title={`Cluster ${group + 1}: ${count} points (${format(pct, 1)}%)`}
+                      style={{ width: `${pct}%`, backgroundColor: clusterColors[group % clusterColors.length] }}
+                    />
+                  );
+                })}
+              </div>
+              <div className="cluster-share-legend">
+                {clusterStats.map(({ group, count }) => (
+                  <span key={group}>
+                    <i style={{ backgroundColor: clusterColors[group % clusterColors.length] }} />
+                    C{group + 1}: {format((count / clusterSnapshot.assignments.length) * 100, 0)}%
+                  </span>
+                ))}
+              </div>
+            </div>}
             <div className="cluster-stat-head with-silhouette"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Silhouette</span></div>
             <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row with-silhouette" key={group}>
               <div className="cluster-identity"><i style={{ backgroundColor: clusterColors[group] }} />
