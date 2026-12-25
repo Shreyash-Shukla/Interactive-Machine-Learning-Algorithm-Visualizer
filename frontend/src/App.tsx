@@ -63,7 +63,7 @@ import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, fisherSeparation } from "./lib/bayes-breakdown";
-import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
+import { describeCorrelation, describeSkewness, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
@@ -2601,18 +2601,18 @@ function App() {
                 <span>{xLabel}</span>
                 <strong>Mean {format(datasetSummary.x.mean)}</strong>
                 <small>Median {format(datasetSummary.x.median)} · IQR {format(datasetSummary.x.iqr)} · SD {format(datasetSummary.x.std)}</small>
-                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · {describeSkewness(datasetSummary.x.skewness)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>{yLabel}</span>
                 <strong>Mean {format(datasetSummary.y.mean)}</strong>
                 <small>Median {format(datasetSummary.y.median)} · IQR {format(datasetSummary.y.iqr)} · SD {format(datasetSummary.y.std)}</small>
-                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · {describeSkewness(datasetSummary.y.skewness)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>Linear correlation (r)</span>
                 <strong>{format(datasetSummary.correlation, 3)}</strong>
-                <small>{describeCorrelation(datasetSummary.correlation)}</small>
+                <small>{describeCorrelation(datasetSummary.correlation)}{datasetSummary.correlation !== null ? ` · r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}</small>
               </div>
             </div>
             {datasetSummary.classCounts && <div className="class-balance" aria-label="Class distribution">

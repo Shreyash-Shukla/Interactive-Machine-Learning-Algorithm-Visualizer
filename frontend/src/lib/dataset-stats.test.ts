@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeHistogram, describeCorrelation, summarizeDataset } from "./dataset-stats";
+import { computeHistogram, describeCorrelation, describeSkewness, summarizeDataset } from "./dataset-stats";
 
 describe("summarizeDataset", () => {
   it("returns null for an empty dataset", () => {
@@ -24,6 +24,7 @@ describe("summarizeDataset", () => {
       q3: 2.5,
       iqr: 1,
       outlierCount: 0,
+      skewness: 0,
     });
     expect(positive?.y).toEqual({
       min: 3,
@@ -35,6 +36,7 @@ describe("summarizeDataset", () => {
       q3: 6,
       iqr: 2,
       outlierCount: 0,
+      skewness: 0,
     });
     expect(positive?.correlation).toBeCloseTo(1, 6);
     expect(positive?.classCounts).toBeNull();
@@ -83,6 +85,9 @@ describe("summarizeDataset", () => {
     ]);
     expect(withOutlier?.x.outlierCount).toBe(1);
     expect(withOutlier?.y.outlierCount).toBe(0);
+    expect(withOutlier!.x.skewness).toBeGreaterThan(1);
+    expect(describeSkewness(withOutlier!.x.skewness)).toBe("Right-skewed");
+    expect(describeSkewness(0)).toBe("Symmetric");
   });
 
   it("bins values into equal-width histograms preserving total count", () => {

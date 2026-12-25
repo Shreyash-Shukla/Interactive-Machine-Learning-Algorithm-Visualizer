@@ -10,6 +10,7 @@ export type AxisStats = {
   q3: number;
   iqr: number;
   outlierCount: number;
+  skewness: number;
 };
 export type ClassBalance = { label: string; count: number; share: number };
 export type DatasetSummary = {
@@ -45,7 +46,11 @@ function computeAxisStats(values: number[]): AxisStats {
   const outlierCount = iqr > 0
     ? sorted.filter((value) => value < loFence || value > hiFence).length
     : 0;
-  return { min, max, mean, std: Math.sqrt(variance), median, q1, q3, iqr, outlierCount };
+  const std = Math.sqrt(variance);
+  const skewness = std > 0
+    ? values.reduce((sum, value) => sum + ((value - mean) / std) ** 3, 0) / count
+    : 0;
+  return { min, max, mean, std, median, q1, q3, iqr, outlierCount, skewness };
 }
 
 /** Summarize feature ranges, dispersion, Pearson correlation, and optional class balance. */
@@ -91,6 +96,12 @@ export function summarizeDataset(points: readonly (Point | LabeledPoint)[]): Dat
   }
 
   return { count: points.length, x, y, correlation, classCounts };
+}
+
+/** Describe distribution asymmetry from population skewness. */
+export function describeSkewness(skew: number): string {
+  if (Math.abs(skew) < 0.25) return "Symmetric";
+  return skew > 0 ? "Right-skewed" : "Left-skewed";
 }
 
 /** Describe the magnitude and direction of a Pearson correlation coefficient. */
