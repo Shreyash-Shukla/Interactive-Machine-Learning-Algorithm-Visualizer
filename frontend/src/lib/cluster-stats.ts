@@ -2,11 +2,23 @@ import type { ClusterSnapshot, Point } from "../types";
 
 export type ClusterStats = { group: number; count: number; rmsSpread: number | null };
 
-export function summarizeClusters(points: Point[], snapshot: ClusterSnapshot): ClusterStats[] {
+export type SilhouetteSummary = {
+  mean: number;
+  perCluster: (number | null)[];
+  label: string;
+};
+
+const MAX_SILHOUETTE_POINTS = 300;
+
+function computeAxisScales(points: Point[]): [number, number] {
   const center = [0, 1].map((axis) =>
     points.reduce((sum, point) => sum + (axis === 0 ? point.x : point.y), 0) / points.length);
-  const scale = [0, 1].map((axis) =>
-    Math.max(...points.map((point) => Math.abs((axis === 0 ? point.x : point.y) - center[axis]))) || 1);
+  return [0, 1].map((axis) =>
+    Math.max(...points.map((point) => Math.abs((axis === 0 ? point.x : point.y) - center[axis]))) || 1) as [number, number];
+}
+
+export function summarizeClusters(points: Point[], snapshot: ClusterSnapshot): ClusterStats[] {
+  const scale = computeAxisScales(points);
   const counts = snapshot.centroids.map(() => 0);
   const squaredDistances = snapshot.centroids.map(() => 0);
   points.forEach((point, index) => {
@@ -22,4 +34,74 @@ export function summarizeClusters(points: Point[], snapshot: ClusterSnapshot): C
     count,
     rmsSpread: count ? Math.sqrt(squaredDistances[group] / count) : null,
   }));
+}
+
+export function describeSilhouette(score: number): string {
+  if (score >= 0.7) return "Strong separation";
+  if (score >= 0.5) return "Reasonable structure";
+  if (score >= 0.25) return "Weak separation";
+  return "Overlapping clusters";
+}
+
+/**
+ * Compute mean and per-cluster silhouette scores in scaled Euclidean space.
+ * Returns null for fewer than 2 active clusters or datasets larger than 300 points.
+ */
+export function computeSilhouette(points: Point[], snapshot: ClusterSnapshot): SilhouetteSummary | null {
+  if (points.length < 3 || points.length > MAX_SILHOUETTE_POINTS) return null;
+  if (snapshot.assignments.length !== points.length) return null;
+
+  const k = snapshot.centroids.length;
+  const members: number[][] = Array.from({ length: k }, () => []);
+  snapshot.assignments.forEach((group, idx) => {
+    if (group >= 0 && group < k) members[group].push(idx);
+  });
+  const activeGroups = members.filter((list) => list.length > 0).length;
+  if (activeGroups < 2) return null;
+
+  const scale = computeAxisScales(points);
+  const scaled = points.map((p) => [p.x / scale[0], p.y / scale[1]] as const);
+  const dist = (i: number, j: number) =>
+    Math.hypot(scaled[i][0] - scaled[j][0], scaled[i][1] - scaled[j][1]);
+
+  const clusterSums = Array.from({ length: k }, () => 0);
+  const clusterCounts = Array.from({ length: k }, () => 0);
+  let totalScore = 0;
+
+  for (let i = 0; i < points.length; i += 1) {
+    const ownGroup = snapshot.assignments[i];
+    const ownMembers = members[ownGroup];
+    let score = 0;
+
+    if (ownMembers.length > 1) {
+      let intraSum = 0;
+      for (const j of ownMembers) {
+        if (j !== i) intraSum += dist(i, j);
+      }
+      const a = intraSum / (ownMembers.length - 1);
+
+      let b = Infinity;
+      for (let g = 0; g < k; g += 1) {
+        if (g === ownGroup || members[g].length === 0) continue;
+        let interSum = 0;
+        for (const j of members[g]) interSum += dist(i, j);
+        const avg = interSum / members[g].length;
+        if (avg < b) b = avg;
+      }
+
+      const denom = Math.max(a, b);
+      score = denom > 0 && Number.isFinite(b) ? (b - a) / denom : 0;
+    }
+
+    totalScore += score;
+    clusterSums[ownGroup] += score;
+    clusterCounts[ownGroup] += 1;
+  }
+
+  const mean = totalScore / points.length;
+  return {
+    mean,
+    perCluster: clusterCounts.map((count, g) => (count > 0 ? clusterSums[g] / count : null)),
+    label: describeSilhouette(mean),
+  };
 }

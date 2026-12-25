@@ -35,7 +35,7 @@ import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { classificationColors, clusterColors } from "./lib/chartColors";
-import { summarizeClusters } from "./lib/cluster-stats";
+import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
@@ -151,6 +151,7 @@ function App() {
   const clusterSnapshot = clusterTraining?.snapshots[index] ?? null;
   const logisticSnapshot = logisticTraining?.snapshots[index] ?? null;
   const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
+  const silhouette = useMemo(() => clusterSnapshot ? computeSilhouette(points, clusterSnapshot) : null, [points, clusterSnapshot]);
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
   const excluded = dataset ? usesLabeledData ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
@@ -1499,15 +1500,23 @@ function App() {
             </section>
           </div>}
           {algorithm === "kmeans" && clusterSnapshot && <section className="panel cluster-details">
-            <div className="panel-title"><div><h3>Inside each cluster</h3>
-              <span>At iteration {clusterSnapshot.iteration} · spread is the root mean square distance to the center after axis scaling.</span>
-            </div></div>
-            <div className="cluster-stat-head"><span>Cluster and center</span><span>Points</span><span>RMS spread</span></div>
-            <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row" key={group}>
+            <div className="eval-head">
+              <div className="panel-title"><div><h3>Inside each cluster</h3>
+                <span>At iteration {clusterSnapshot.iteration} · spread and silhouette use scaled axes{points.length > 300 ? " (silhouette skipped above 300 points)" : ""}.</span>
+              </div></div>
+              {silhouette && <div className="eval-score" aria-live="polite">
+                <span>Silhouette · {silhouette.label}</span>
+                <strong>{format(silhouette.mean, 3)}</strong>
+              </div>}
+            </div>
+            <div className="cluster-stat-head with-silhouette"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Silhouette</span></div>
+            <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row with-silhouette" key={group}>
               <div className="cluster-identity"><i style={{ backgroundColor: clusterColors[group] }} />
                 <div><strong>Cluster {group + 1}</strong><small>Center ({format(clusterSnapshot.centroids[group][0])}, {format(clusterSnapshot.centroids[group][1])})</small></div>
               </div>
-              <strong>{count}</strong><strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
+              <strong>{count}</strong>
+              <strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
+              <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
           </section>}
           {datasetSummary && <section className="panel dataset-summary-panel">
