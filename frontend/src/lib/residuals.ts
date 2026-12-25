@@ -35,23 +35,29 @@ export type RankedResidual = Residual & {
 export type ResidualDiagnostics = {
   mean: number;
   std: number;
+  mae: number;
+  skewness: number;
   standardizedOutliers: number;
 };
 
-/** Compute residual bias (mean error), population SD, and count of points with |z| > 2. */
+/** Compute residual bias (mean error), population SD, MAE, skewness, and count of points with |z| > 2. */
 export function residualDiagnostics(
   points: Point[],
   model: Pick<Snapshot, "slope" | "intercept">,
 ): ResidualDiagnostics {
   const residuals = residualsFor(points, model);
-  if (residuals.length === 0) return { mean: 0, std: 0, standardizedOutliers: 0 };
+  if (residuals.length === 0) return { mean: 0, std: 0, mae: 0, skewness: 0, standardizedOutliers: 0 };
   const mean = residuals.reduce((acc, item) => acc + item.error, 0) / residuals.length;
+  const mae = residuals.reduce((acc, item) => acc + Math.abs(item.error), 0) / residuals.length;
   const variance = residuals.reduce((acc, item) => acc + (item.error - mean) ** 2, 0) / residuals.length;
   const std = Math.sqrt(variance);
+  const skewness = std > 0
+    ? residuals.reduce((acc, item) => acc + ((item.error - mean) / std) ** 3, 0) / residuals.length
+    : 0;
   const standardizedOutliers = std > 0
     ? residuals.filter((item) => Math.abs((item.error - mean) / std) > 2).length
     : 0;
-  return { mean, std, standardizedOutliers };
+  return { mean, std, mae, skewness, standardizedOutliers };
 }
 
 /** Return the top points with the largest absolute residuals and their share of total squared error. */

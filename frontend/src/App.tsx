@@ -2554,6 +2554,14 @@ function App() {
                   <span>{format(linearResidualStats.std, 3)}</span>
                 </span>
                 <span className="class-balance-chip">
+                  <strong>MAE</strong>
+                  <span>{format(linearResidualStats.mae, 3)}</span>
+                </span>
+                <span className="class-balance-chip">
+                  <strong>Skewness</strong>
+                  <span>{format(linearResidualStats.skewness, 2)} ({describeSkewness(linearResidualStats.skewness)})</span>
+                </span>
+                <span className="class-balance-chip">
                   <strong>|z| &gt; 2 outliers</strong>
                   <span>{linearResidualStats.standardizedOutliers}</span>
                 </span>
