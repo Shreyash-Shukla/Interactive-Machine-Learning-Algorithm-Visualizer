@@ -1628,6 +1628,15 @@ function App() {
             </div>
             {knnInput && knnX === null && <p className="field-error">Enter a finite X value within ±1e12.</p>}
             {selectionError && <p className="field-error">{selectionError}</p>}
+            {knnX !== null && points.length > 0 && (knnX < Math.min(...points.map((p) => p.x)) || knnX > Math.max(...points.map((p) => p.x))) && (
+              <p className="side-hint">Outside the training X range: KNN repeats the average of the nearest edge points and cannot extrapolate linear trends.</p>
+            )}
+            {knnResult && knnX !== null && points.length > knnResult.neighbors.length && (() => {
+              const lastDist = knnResult.neighbors[knnResult.neighbors.length - 1].distance;
+              const chosenSet = new Set(knnResult.neighbors.map((n) => n.index));
+              const hasTie = points.some((p, i) => !chosenSet.has(i) && Math.abs(Math.abs(p.x - knnX) - lastDist) < 1e-12);
+              return hasTie ? <p className="side-hint">Exact distance tie detected at the K-th neighbor boundary; dataset order breaks ties.</p> : null;
+            })()}
             <p className="side-hint">KNN averages nearby Y values. It does not train over epochs.</p>
           </section>}
 
