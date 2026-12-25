@@ -129,6 +129,8 @@ function App() {
   const [polyAlpha, setPolyAlpha] = useState(0);
   const [dbscanEps, setDbscanEps] = useState(0.35);
   const [dbscanMinPts, setDbscanMinPts] = useState(3);
+  const [perceptronLr, setPerceptronLr] = useState(0.2);
+  const [perceptronMaxEpochs, setPerceptronMaxEpochs] = useState(40);
   const [linearInput, setLinearInput] = useState("");
   const [knnInput, setKnnInput] = useState("");
   const [classInputX, setClassInputX] = useState("");
@@ -194,8 +196,8 @@ function App() {
     ? customLogisticTraining
     : (customLogisticTraining ?? logisticExample.training)) : null;
   const perceptronTraining = useMemo(
-    () => (algorithm === "perceptron" && !selectionError ? trainPerceptron(classPoints, 0.2, 40) : null),
-    [algorithm, selectionError, classPoints],
+    () => (algorithm === "perceptron" && !selectionError ? trainPerceptron(classPoints, perceptronLr, perceptronMaxEpochs) : null),
+    [algorithm, selectionError, classPoints, perceptronLr, perceptronMaxEpochs],
   );
   const playback = algorithm === "kmeans" ? clusterTraining : algorithm === "logistic" ? logisticTraining : algorithm === "perceptron" ? perceptronTraining : training;
   const snapshot = training?.snapshots[index] ?? null;
@@ -2050,7 +2052,7 @@ function App() {
                   <strong>{algorithm === "kmeans" ? "Clustering progress" : "Training progress"}</strong>
                   <span aria-live={playing ? "off" : "polite"}>
                     {algorithm === "kmeans" ? `Iteration ${clusterSnapshot?.iteration ?? 0} / ${clusterTraining?.total_iterations ?? maxIterations}` :
-                      algorithm === "perceptron" ? `Epoch ${perceptronSnapshot?.epoch ?? 0} / ${perceptronTraining?.total_epochs ?? 40}` :
+                      algorithm === "perceptron" ? `Epoch ${perceptronSnapshot?.epoch ?? 0} / ${perceptronTraining?.total_epochs ?? perceptronMaxEpochs}` :
                         algorithm === "logistic" ? `Epoch ${logisticSnapshot?.epoch ?? 0} / ${logisticTraining?.total_epochs ?? logisticEpochs}` :
                           `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
                   </span>
@@ -2244,6 +2246,24 @@ function App() {
           {algorithm === "perceptron" && perceptronTraining && perceptronSnapshot && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Perceptron metrics</h3><span>Mistake-driven online updates</span></div></div>
+              <div className="column-grid">
+                <div>
+                  <label className="field-label" htmlFor="perceptron-lr">Learning rate (η)</label>
+                  <div className="select-wrap">
+                    <select id="perceptron-lr" value={perceptronLr} onChange={(event) => { setPerceptronLr(Number(event.target.value)); setIndex(0); setPlaying(false); }}>
+                      {[0.05, 0.1, 0.2, 0.5].map((value) => <option key={value} value={value}>η = {value}</option>)}
+                    </select><ChevronDown size={14} />
+                  </div>
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="perceptron-epochs">Max epochs</label>
+                  <div className="select-wrap">
+                    <select id="perceptron-epochs" value={perceptronMaxEpochs} onChange={(event) => { setPerceptronMaxEpochs(Number(event.target.value)); setIndex(0); setPlaying(false); }}>
+                      {[15, 40, 80].map((value) => <option key={value} value={value}>{value} epochs</option>)}
+                    </select><ChevronDown size={14} />
+                  </div>
+                </div>
+              </div>
               <div className="metrics-grid">
                 <div className="metric"><span>Mistakes</span><strong>{perceptronSnapshot.mistakes}</strong><small>Misclassified points</small></div>
                 <div className="metric"><span>Accuracy</span><strong>{format(perceptronSnapshot.accuracy * 100, 1)}%</strong><small>On training data</small></div>
