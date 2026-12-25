@@ -152,6 +152,7 @@ function App() {
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
+  const [perceptronCurveMode, setPerceptronCurveMode] = useState<"mistakes" | "accuracy">("mistakes");
   const [lossLogScale, setLossLogScale] = useState(false);
   const [logisticLossLogScale, setLogisticLossLogScale] = useState(false);
   const [inertiaLogScale, setInertiaLogScale] = useState(false);
@@ -545,6 +546,7 @@ function App() {
     setShowKnnCurve(true);
     setShowMisclassified(false);
     setLogisticCurveMode("loss");
+    setPerceptronCurveMode("mistakes");
     setSpeed(1);
     setIndex(0);
     setPlaying(false);
@@ -2411,10 +2413,26 @@ function App() {
               </div>
             </section>
             <section className="panel loss-panel">
-              <div className="panel-title"><div><h3>Mistakes per epoch</h3><span>Click the curve to inspect any recorded epoch.</span></div></div>
-              <LossChart stepLabel="Epoch" valueLabel="Mistakes"
-                snapshots={perceptronTraining.snapshots.map((item) => ({ epoch: item.epoch, loss: item.mistakes }))}
-                current={{ epoch: perceptronSnapshot.epoch, loss: perceptronSnapshot.mistakes }}
+              <div className="panel-head-row">
+                <div className="panel-title"><div>
+                  <h3>{perceptronCurveMode === "mistakes" ? "Mistakes per epoch" : "Training accuracy"}</h3>
+                  <span>{perceptronCurveMode === "mistakes" ? "Click the curve to inspect any recorded epoch." : "Share of training points classified correctly per epoch."}</span>
+                </div></div>
+                <div className="segmented-toggle" role="group" aria-label="Perceptron training chart metric">
+                  <button type="button" aria-pressed={perceptronCurveMode === "mistakes"} className={perceptronCurveMode === "mistakes" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("mistakes")}>Mistakes</button>
+                  <button type="button" aria-pressed={perceptronCurveMode === "accuracy"} className={perceptronCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("accuracy")}>Accuracy</button>
+                </div>
+              </div>
+              <LossChart stepLabel="Epoch"
+                valueLabel={perceptronCurveMode === "mistakes" ? "Mistakes" : "Accuracy (%)"}
+                snapshots={perceptronTraining.snapshots.map((item) => ({
+                  epoch: item.epoch,
+                  loss: perceptronCurveMode === "mistakes" ? item.mistakes : item.accuracy * 100,
+                }))}
+                current={{
+                  epoch: perceptronSnapshot.epoch,
+                  loss: perceptronCurveMode === "mistakes" ? perceptronSnapshot.mistakes : perceptronSnapshot.accuracy * 100,
+                }}
                 onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
             </section>
           </div>}
