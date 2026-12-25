@@ -762,16 +762,22 @@ function App() {
             <label className="field-label" htmlFor="algorithm-select">Choose an algorithm</label>
             <div className="select-wrap">
               <select id="algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
-                <option value="linear">Linear regression</option>
-                <option value="polynomial">Polynomial regression</option>
-                <option value="logistic">Logistic regression</option>
-                <option value="kmeans">K-Means clustering</option>
-                <option value="dbscan">DBSCAN clustering</option>
-                <option value="knn">KNN regression</option>
-                <option value="knn-class">KNN classification</option>
-                <option value="centroid">Nearest centroid</option>
-                <option value="naive-bayes">Naive Bayes</option>
-                <option value="decision-tree">Decision tree</option>
+                <optgroup label="Regression">
+                  <option value="linear">Linear regression</option>
+                  <option value="polynomial">Polynomial regression</option>
+                  <option value="knn">KNN regression</option>
+                </optgroup>
+                <optgroup label="Classification">
+                  <option value="logistic">Logistic regression</option>
+                  <option value="knn-class">KNN classification</option>
+                  <option value="centroid">Nearest centroid</option>
+                  <option value="naive-bayes">Naive Bayes</option>
+                  <option value="decision-tree">Decision tree</option>
+                </optgroup>
+                <optgroup label="Clustering">
+                  <option value="kmeans">K-Means clustering</option>
+                  <option value="dbscan">DBSCAN clustering</option>
+                </optgroup>
               </select>
               <ChevronDown size={16} />
             </div>
@@ -1137,16 +1143,22 @@ function App() {
             <label htmlFor="mobile-algorithm-select">Choose an algorithm</label>
             <div className="select-wrap">
               <select id="mobile-algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
-                <option value="linear">Linear regression</option>
-                <option value="polynomial">Polynomial regression</option>
-                <option value="logistic">Logistic regression</option>
-                <option value="kmeans">K-Means clustering</option>
-                <option value="dbscan">DBSCAN clustering</option>
-                <option value="knn">KNN regression</option>
-                <option value="knn-class">KNN classification</option>
-                <option value="centroid">Nearest centroid</option>
-                <option value="naive-bayes">Naive Bayes</option>
-                <option value="decision-tree">Decision tree</option>
+                <optgroup label="Regression">
+                  <option value="linear">Linear regression</option>
+                  <option value="polynomial">Polynomial regression</option>
+                  <option value="knn">KNN regression</option>
+                </optgroup>
+                <optgroup label="Classification">
+                  <option value="logistic">Logistic regression</option>
+                  <option value="knn-class">KNN classification</option>
+                  <option value="centroid">Nearest centroid</option>
+                  <option value="naive-bayes">Naive Bayes</option>
+                  <option value="decision-tree">Decision tree</option>
+                </optgroup>
+                <optgroup label="Clustering">
+                  <option value="kmeans">K-Means clustering</option>
+                  <option value="dbscan">DBSCAN clustering</option>
+                </optgroup>
               </select>
               <ChevronDown size={16} />
             </div>
