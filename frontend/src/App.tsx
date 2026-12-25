@@ -1982,11 +1982,30 @@ function App() {
               const d2 = centroidResult.distances[1].distance;
               const margin = d2 - d1;
               const relMargin = d2 > 0 ? (margin / d2) * 100 : 0;
+              const exact = centroidResult.distances.find((r) => r.distance === 0);
+              const rawAffinities = centroidResult.distances.map((r) => (exact ? (r.distance === 0 ? 1 : 0) : 1 / r.distance));
+              const totalAffinity = rawAffinities.reduce((sum, v) => sum + v, 0) || 1;
               return (
-                <div className="convergence-strip" aria-label="Decision margin">
-                  <span className="class-balance-chip"><strong>Margin vs {centroidResult.distances[1].label}</strong><span>+{format(margin, 4)} ({format(relMargin, 1)}%)</span></span>
-                  <span className="class-balance-chip"><strong>Confidence</strong><span>{relMargin < 15 ? "Borderline query" : relMargin < 40 ? "Moderate margin" : "Clear separation"}</span></span>
-                </div>
+                <>
+                  <div className="convergence-strip" aria-label="Decision margin">
+                    <span className="class-balance-chip"><strong>Margin vs {centroidResult.distances[1].label}</strong><span>+{format(margin, 4)} ({format(relMargin, 1)}%)</span></span>
+                    <span className="class-balance-chip"><strong>Confidence</strong><span>{relMargin < 15 ? "Borderline query" : relMargin < 40 ? "Moderate margin" : "Clear separation"}</span></span>
+                  </div>
+                  <div className="importance-bars" aria-label="Relative inverse-distance affinity">
+                    {centroidResult.distances.map((row, idx) => {
+                      const share = (rawAffinities[idx] / totalAffinity) * 100;
+                      return (
+                        <div className="importance-row" key={row.label}>
+                          <span className="importance-label">{row.label}</span>
+                          <div className="importance-track">
+                            <div className="importance-fill" style={{ width: `${share}%`, backgroundColor: classificationColors[classes.indexOf(row.label) % classificationColors.length] }} />
+                          </div>
+                          <span className="importance-val">{format(share, 1)}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               );
             })()}
           </section>}
