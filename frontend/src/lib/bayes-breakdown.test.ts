@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown, fisherSeparation, gaussianCurveSamples } from "./bayes-breakdown";
+import { bayesBreakdown, fisherSeparation, gaussianCurveSamples, posteriorUncertainty } from "./bayes-breakdown";
 import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
@@ -51,5 +51,20 @@ describe("bayesBreakdown", () => {
     const ratio = fisherSeparation(model.classes);
     expect(ratio).not.toBeNull();
     expect(ratio!.x).toBeGreaterThan(ratio!.y);
+  });
+
+  it("computes Shannon entropy and top-2 confidence margin for posteriors", () => {
+    expect(posteriorUncertainty([])).toBeNull();
+
+    const uncertain = posteriorUncertainty([{ posterior: 0.5 }, { posterior: 0.5 }]);
+    expect(uncertain?.entropyBits).toBeCloseTo(1, 10);
+    expect(uncertain?.maxEntropyBits).toBeCloseTo(1, 10);
+    expect(uncertain?.margin).toBeCloseTo(0, 10);
+    expect(uncertain?.label).toBe("Uncertain");
+
+    const confident = posteriorUncertainty([{ posterior: 0.9 }, { posterior: 0.1 }]);
+    expect(confident?.entropyBits).toBeLessThan(0.5);
+    expect(confident?.margin).toBeCloseTo(0.8, 10);
+    expect(confident?.label).toBe("High confidence");
   });
 });

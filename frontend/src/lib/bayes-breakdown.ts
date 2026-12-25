@@ -97,3 +97,23 @@ export function fisherSeparation(classes: readonly NaiveBayesClassStats[]): Fish
     y: computeAxis((c) => c.meanY, (c) => c.varianceY),
   };
 }
+
+export type PosteriorUncertainty = {
+  entropyBits: number;
+  maxEntropyBits: number;
+  margin: number;
+  label: "High confidence" | "Moderate confidence" | "Uncertain";
+};
+
+/** Compute Shannon entropy (bits) and top-2 confidence margin for Naive Bayes posteriors. */
+export function posteriorUncertainty(
+  evidence: readonly Pick<BayesEvidence, "posterior">[],
+): PosteriorUncertainty | null {
+  if (evidence.length === 0) return null;
+  const probs = evidence.map((row) => Math.max(0, row.posterior)).sort((a, b) => b - a);
+  const entropyBits = probs.reduce((sum, p) => (p > 0 ? sum - p * Math.log2(p) : sum), 0);
+  const maxEntropyBits = probs.length > 1 ? Math.log2(probs.length) : 0;
+  const margin = probs[0] - (probs[1] ?? 0);
+  const label = margin >= 0.5 ? "High confidence" : margin >= 0.2 ? "Moderate confidence" : "Uncertain";
+  return { entropyBits, maxEntropyBits, margin, label };
+}

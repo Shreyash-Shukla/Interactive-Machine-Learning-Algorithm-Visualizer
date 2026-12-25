@@ -62,7 +62,7 @@ import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
-import { bayesBreakdown, fisherSeparation } from "./lib/bayes-breakdown";
+import { bayesBreakdown, fisherSeparation, posteriorUncertainty } from "./lib/bayes-breakdown";
 import { describeCorrelation, describeSkewness, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
@@ -1967,6 +1967,17 @@ function App() {
             <div className="panel-title"><div><h3>How Bayes weighs the classes</h3>
               <span>Prior × evidence from {xLabel} × evidence from {yLabel} → posterior</span>
             </div></div>
+            {(() => {
+              const uncertainty = posteriorUncertainty(bayesEvidence);
+              if (!uncertainty) return null;
+              return (
+                <div className="convergence-strip" aria-label="Naive Bayes posterior uncertainty">
+                  <span className="class-balance-chip"><strong>Entropy</strong><span>{format(uncertainty.entropyBits, 3)} / {format(uncertainty.maxEntropyBits, 2)} bits</span></span>
+                  <span className="class-balance-chip"><strong>Top-2 margin</strong><span>{format(uncertainty.margin * 100, 1)} pts</span></span>
+                  <span className="class-balance-chip"><strong>Confidence</strong><span>{uncertainty.label}</span></span>
+                </div>
+              );
+            })()}
             <div className="bayes-rows">{bayesEvidence.map((row) => <div className="bayes-row" key={row.label}>
               <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
                 <strong>{row.label}</strong></div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
