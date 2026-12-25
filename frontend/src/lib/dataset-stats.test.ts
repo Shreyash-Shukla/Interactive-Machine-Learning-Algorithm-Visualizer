@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCorrelation, summarizeDataset } from "./dataset-stats";
+import { computeHistogram, describeCorrelation, summarizeDataset } from "./dataset-stats";
 
 describe("summarizeDataset", () => {
   it("returns null for an empty dataset", () => {
@@ -83,5 +83,13 @@ describe("summarizeDataset", () => {
     ]);
     expect(withOutlier?.x.outlierCount).toBe(1);
     expect(withOutlier?.y.outlierCount).toBe(0);
+  });
+
+  it("bins values into equal-width histograms preserving total count", () => {
+    const bins = computeHistogram([1, 2, 2, 3, 5, 6, 7, 9], 4);
+    expect(bins).toHaveLength(4);
+    expect(bins.reduce((sum, b) => sum + b.count, 0)).toBe(8);
+    expect(computeHistogram([5, 5, 5])).toEqual([{ start: 5, end: 5, count: 3 }]);
+    expect(computeHistogram([])).toEqual([]);
   });
 });

@@ -101,3 +101,33 @@ export function describeCorrelation(r: number | null): string {
   const strength = abs >= 0.7 ? "Strong" : abs >= 0.4 ? "Moderate" : "Weak";
   return `${strength} ${r > 0 ? "positive" : "negative"}`;
 }
+
+export type HistogramBin = {
+  start: number;
+  end: number;
+  count: number;
+};
+
+/** Build equal-width histogram bins using Sturges' rule (clamped between 4 and 16 bins). */
+export function computeHistogram(values: readonly number[], explicitBins?: number): HistogramBin[] {
+  if (values.length === 0) return [];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (min === max) return [{ start: min, end: max, count: values.length }];
+  const binsCount = Math.max(
+    1,
+    Math.min(20, explicitBins ?? Math.max(4, Math.min(16, Math.ceil(Math.log2(values.length) + 1)))),
+  );
+  const width = (max - min) / binsCount;
+  const bins: HistogramBin[] = Array.from({ length: binsCount }, (_, idx) => ({
+    start: min + idx * width,
+    end: min + (idx + 1) * width,
+    count: 0,
+  }));
+  for (const value of values) {
+    const rawIdx = Math.floor((value - min) / width);
+    const idx = Math.max(0, Math.min(binsCount - 1, rawIdx));
+    bins[idx].count += 1;
+  }
+  return bins;
+}

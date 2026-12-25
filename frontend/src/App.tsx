@@ -38,6 +38,7 @@ import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./co
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { BayesContributionChart } from "./components/BayesContributionChart";
+import { HistogramCharts } from "./components/HistogramCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { RocChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
@@ -1973,6 +1974,18 @@ function App() {
                 </span>;
               })}
             </div>}
+            <details className="histogram-details">
+              <summary className="histogram-summary">
+                <span>Feature distributions (histograms)</span>
+                <ChevronDown size={14} />
+              </summary>
+              <HistogramCharts
+                xValues={points.map((p) => p.x)}
+                yValues={points.map((p) => p.y)}
+                xLabel={xLabel}
+                yLabel={yLabel}
+              />
+            </details>
           </section>}
           {algorithmGuides[algorithm] && <details className="panel guide-panel">
             <summary className="guide-summary">

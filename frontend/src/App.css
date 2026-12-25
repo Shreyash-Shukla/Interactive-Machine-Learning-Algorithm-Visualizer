@@ -217,6 +217,14 @@
 .class-balance-chip i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .class-balance-chip strong { font-weight: 550; }
 .class-balance-chip span { color: var(--muted); }
+.histogram-details { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+.histogram-summary {
+  display: flex; align-items: center; justify-content: space-between;
+  color: var(--muted); font-size: 12px; font-weight: 550; cursor: pointer; list-style: none;
+}
+.histogram-summary::-webkit-details-marker { display: none; }
+.histogram-summary:hover { color: var(--text); }
+.histogram-details[open] .histogram-summary svg { transform: rotate(180deg); }
 .guide-panel { margin-top: 12px; padding: 0; overflow: hidden; }
 .guide-summary {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
