@@ -33,6 +33,7 @@ import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
+import { SigmoidChart } from "./components/SigmoidChart";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -104,6 +105,7 @@ function App() {
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const [showResiduals, setShowResiduals] = useState(true);
   const [showOlsReference, setShowOlsReference] = useState(false);
+  const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -1442,14 +1444,41 @@ function App() {
               </div>
             </section>
             <section className="panel loss-panel">
-              <div className="panel-title"><div><h3>Training log loss</h3><span>Binary cross-entropy over epochs. Lower means better separation.</span></div></div>
-              {logisticTraining ? <LossChart stepLabel="Epoch" valueLabel="Log loss"
-                snapshots={logisticTraining.snapshots.map((item) => ({ epoch: item.epoch, loss: item.loss }))}
-                current={logisticSnapshot ? { epoch: logisticSnapshot.epoch, loss: logisticSnapshot.loss } : null}
+              <div className="panel-head-row">
+                <div className="panel-title"><div>
+                  <h3>{logisticCurveMode === "loss" ? "Training log loss" : "Training accuracy"}</h3>
+                  <span>{logisticCurveMode === "loss" ? "Binary cross-entropy over epochs. Lower means better separation." : "Share of points classified correctly at P ≥ 0.50."}</span>
+                </div></div>
+                <div className="segmented-toggle" role="group" aria-label="Logistic training chart metric">
+                  <button type="button" className={logisticCurveMode === "loss" ? "is-active" : ""} onClick={() => setLogisticCurveMode("loss")}>Log loss</button>
+                  <button type="button" className={logisticCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setLogisticCurveMode("accuracy")}>Accuracy</button>
+                </div>
+              </div>
+              {logisticTraining ? <LossChart stepLabel="Epoch"
+                valueLabel={logisticCurveMode === "loss" ? "Log loss" : "Accuracy (%)"}
+                snapshots={logisticTraining.snapshots.map((item) => ({
+                  epoch: item.epoch,
+                  loss: logisticCurveMode === "loss" ? item.loss : item.accuracy * 100,
+                }))}
+                current={logisticSnapshot ? {
+                  epoch: logisticSnapshot.epoch,
+                  loss: logisticCurveMode === "loss" ? logisticSnapshot.loss : logisticSnapshot.accuracy * 100,
+                } : null}
                 onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} /> :
-                <div className="empty-loss">Train the model to see log loss over time.</div>}
+                <div className="empty-loss">Train the model to see {logisticCurveMode === "loss" ? "log loss" : "accuracy"} over time.</div>}
             </section>
           </div>}
+          {algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2 && <section className="panel sigmoid-panel">
+            <div className="panel-title"><div><h3>Sigmoid probability curve</h3>
+              <span>Epoch {logisticSnapshot.epoch} · points plotted by logit z against P({displayClasses[1]}){logisticPrediction ? " · triangle marks your query" : ""}.</span>
+            </div></div>
+            <SigmoidChart
+              snapshot={logisticSnapshot}
+              points={classPoints}
+              classes={[displayClasses[0], displayClasses[1]]}
+              queryLogit={logisticPrediction?.logit ?? null}
+            />
+          </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Cluster summary</h3><span>At the selected iteration</span></div></div>

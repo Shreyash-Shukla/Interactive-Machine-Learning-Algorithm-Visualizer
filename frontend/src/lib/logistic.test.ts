@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { logisticBoundarySegment, logisticDecisionRegions, predictLogistic, sigmoid } from "./logistic";
+import { logisticBoundarySegment, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -62,5 +62,19 @@ describe("logistic regression helpers", () => {
     expect(regions?.cells[regions.cells.length - 1][2]).toBe(1);
     expect(logisticDecisionRegions(pts, { ...sampleSnapshot, w1: 0, w2: 0, bias: 0 })).toBeNull();
     expect(() => predictLogistic(sampleSnapshot, { x: Infinity, y: 1 }, ["No", "Yes"])).toThrow(/finite/);
+  });
+
+  it("projects training points and query onto the sigmoid curve", () => {
+    const pts = [
+      { x: 2, y: 2, label: "No" },
+      { x: 8, y: 8, label: "Yes" },
+    ];
+    const data = sigmoidCurveData(sampleSnapshot, pts, ["No", "Yes"], 0, 20);
+    expect(data.curve).toHaveLength(21);
+    expect(data.negPoints).toEqual([[-6, 0]]);
+    expect(data.posPoints).toEqual([[6, 1]]);
+    expect(data.queryPoint).toEqual([0, 0.5]);
+    expect(data.minZ).toBeLessThan(-6);
+    expect(data.maxZ).toBeGreaterThan(6);
   });
 });

@@ -75,6 +75,56 @@ export function logisticBoundarySegment(
   return [unique[0], unique[unique.length - 1]];
 }
 
+export type SigmoidCurveData = {
+  minZ: number;
+  maxZ: number;
+  curve: [number, number][];
+  negPoints: [number, number][];
+  posPoints: [number, number][];
+  queryPoint: [number, number] | null;
+};
+
+/** Compute the S-curve and projected training points in logit space for a snapshot. */
+export function sigmoidCurveData(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+  queryLogit: number | null = null,
+  steps = 80,
+): SigmoidCurveData {
+  const negPoints: [number, number][] = [];
+  const posPoints: [number, number][] = [];
+  const logits: number[] = [-4, 4];
+
+  for (const point of points) {
+    const z = snapshot.w1 * point.x + snapshot.w2 * point.y + snapshot.bias;
+    if (!Number.isFinite(z)) continue;
+    logits.push(z);
+    if (point.label === classes[1]) posPoints.push([z, 1]);
+    else negPoints.push([z, 0]);
+  }
+  if (queryLogit !== null && Number.isFinite(queryLogit)) logits.push(queryLogit);
+
+  const rawMin = Math.min(...logits);
+  const rawMax = Math.max(...logits);
+  const span = Math.max(4, rawMax - rawMin);
+  const minZ = Math.max(-25, rawMin - span * 0.08);
+  const maxZ = Math.min(25, rawMax + span * 0.08);
+  const curve: [number, number][] = [];
+  const count = Math.max(16, steps);
+  for (let i = 0; i <= count; i += 1) {
+    const z = minZ + ((maxZ - minZ) * i) / count;
+    curve.push([z, sigmoid(z)]);
+  }
+
+  const queryPoint: [number, number] | null =
+    queryLogit !== null && Number.isFinite(queryLogit)
+      ? [queryLogit, sigmoid(queryLogit)]
+      : null;
+
+  return { minZ, maxZ, curve, negPoints, posPoints, queryPoint };
+}
+
 /** Sample decision regions across the chart plane for the active logistic regression snapshot. */
 export function logisticDecisionRegions(
   points: LabeledPoint[],
