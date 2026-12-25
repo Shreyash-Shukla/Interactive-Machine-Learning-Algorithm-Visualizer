@@ -2,6 +2,7 @@ import type { Point } from "../types";
 
 export type PolynomialModel = {
   degree: number;
+  alpha: number;
   meanX: number;
   scaleX: number;
   scaledCoeffs: number[]; // coefficients for u = (x - meanX) / scaleX, power 0..degree
@@ -55,10 +56,15 @@ export function predictPolynomial(model: PolynomialModel, x: number): number {
 
 /**
  * Fit a polynomial regression model (degree 1–4) from scratch via centered
- * normal equations and Gaussian elimination with partial pivoting.
+ * normal equations with optional L2 (Ridge) regularization and Gaussian elimination.
  */
-export function fitPolynomial(points: readonly Point[], degree: number): PolynomialModel | null {
+export function fitPolynomial(
+  points: readonly Point[],
+  degree: number,
+  alpha = 0,
+): PolynomialModel | null {
   if (!Number.isInteger(degree) || degree < 1 || degree > 4) return null;
+  if (!Number.isFinite(alpha) || alpha < 0) return null;
   if (points.length <= degree) return null;
 
   const n = points.length;
@@ -82,14 +88,16 @@ export function fitPolynomial(points: readonly Point[], degree: number): Polynom
     }
   }
 
-  // Tiny diagonal stabilization avoids singular pivot on nearly collinear subsets
-  for (let i = 1; i < m; i += 1) normal[i][i] += 1e-10;
+  // Ridge L2 penalty (never penalize intercept index 0) + tiny numerical stabilizer
+  const penalty = alpha > 0 ? alpha : 1e-10;
+  for (let i = 1; i < m; i += 1) normal[i][i] += penalty;
 
   const coeffs = solveLinearSystem(normal, rhs);
   if (!coeffs || coeffs.some((c) => !Number.isFinite(c))) return null;
 
   const model: PolynomialModel = {
     degree,
+    alpha,
     meanX,
     scaleX,
     scaledCoeffs: coeffs,
@@ -138,13 +146,14 @@ export function polynomialCurvePoints(
 export function sweepPolynomialDegrees(
   points: readonly Point[],
   degrees: readonly number[] = [1, 2, 3, 4],
+  alpha = 0,
 ): PolynomialDegreeScore[] {
   const scores: PolynomialDegreeScore[] = [];
   const useLoo = points.length <= 160;
   const foldCount = useLoo ? points.length : 10;
 
   for (const degree of degrees) {
-    const full = fitPolynomial(points, degree);
+    const full = fitPolynomial(points, degree, alpha);
     if (!full) continue;
 
     let sumSq = 0;
@@ -157,7 +166,7 @@ export function sweepPolynomialDegrees(
         const test = folds[f];
         if (!test.length) continue;
         const train = folds.flatMap((g, idx) => (idx === f ? [] : g));
-        const foldModel = fitPolynomial(train, degree);
+        const foldModel = fitPolynomial(train, degree, alpha);
         if (!foldModel) continue;
         for (const p of test) {
           const err = predictPolynomial(foldModel, p.x) - p.y;

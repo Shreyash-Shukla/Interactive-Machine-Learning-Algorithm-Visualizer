@@ -36,4 +36,17 @@ describe("polynomial regression", () => {
     expect(fitPolynomial([{ x: 1, y: 2 }, { x: 2, y: 3 }], 3)).toBeNull();
     expect(fitPolynomial([{ x: 4, y: 1 }, { x: 4, y: 2 }, { x: 4, y: 3 }], 1)).toBeNull();
   });
+
+  it("shrinks higher-order coefficients as Ridge penalty alpha increases", () => {
+    const noisy = Array.from({ length: 12 }, (_, i) => ({
+      x: i - 5,
+      y: (i - 5) ** 2 + (i % 2 === 0 ? 4 : -4),
+    }));
+    const unreg = fitPolynomial(noisy, 4, 0)!;
+    const ridge = fitPolynomial(noisy, 4, 5)!;
+    const norm = (coeffs: number[]) =>
+      Math.hypot(...coeffs.slice(1));
+    expect(norm(ridge.scaledCoeffs)).toBeLessThan(norm(unreg.scaledCoeffs));
+    expect(ridge.rmse).toBeGreaterThanOrEqual(unreg.rmse);
+  });
 });

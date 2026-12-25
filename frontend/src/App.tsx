@@ -123,6 +123,7 @@ function App() {
   const [neighbors, setNeighbors] = useState(initialUrl.k ?? 3);
   const [treeDepth, setTreeDepth] = useState(initialUrl.depth ?? 3);
   const [polyDegree, setPolyDegree] = useState(initialUrl.degree ?? 2);
+  const [polyAlpha, setPolyAlpha] = useState(0);
   const [dbscanEps, setDbscanEps] = useState(0.35);
   const [dbscanMinPts, setDbscanMinPts] = useState(3);
   const [linearInput, setLinearInput] = useState("");
@@ -209,12 +210,12 @@ function App() {
   const knnResult = algorithm === "knn" && !selectionError && knnX !== null && points.length >= neighbors
     ? predictKnn(points, knnX, neighbors) : null;
   const polyModel = useMemo(
-    () => (algorithm === "polynomial" && !selectionError ? fitPolynomial(points, polyDegree) : null),
-    [algorithm, selectionError, points, polyDegree],
+    () => (algorithm === "polynomial" && !selectionError ? fitPolynomial(points, polyDegree, polyAlpha) : null),
+    [algorithm, selectionError, points, polyDegree, polyAlpha],
   );
   const polySweep = useMemo(
-    () => (algorithm === "polynomial" && !selectionError ? sweepPolynomialDegrees(points, [1, 2, 3, 4]) : []),
-    [algorithm, selectionError, points],
+    () => (algorithm === "polynomial" && !selectionError ? sweepPolynomialDegrees(points, [1, 2, 3, 4], polyAlpha) : []),
+    [algorithm, selectionError, points, polyAlpha],
   );
   const polyPrediction = polyModel && linearX !== null ? predictPolynomial(polyModel, linearX) : null;
   const polyResiduals = useMemo(
@@ -1306,7 +1307,7 @@ function App() {
             {algorithm === "polynomial" ? <div className="equation-strip">
               <span>Polynomial fit</span>
               <strong>{polyModel ? `R² = ${format(polyModel.r2, 3)} · RMSE = ${format(polyModel.rmse)}` : "Need more points for this degree"}</strong>
-              <span className="epoch-chip">Degree {polyDegree}</span>
+              <span className="epoch-chip">Degree {polyDegree}{polyAlpha > 0 ? ` · Ridge λ=${polyAlpha}` : ""}</span>
             </div> : algorithm === "linear" ? <div className="equation-strip">
               <span>Current model</span>
               <strong>
@@ -1385,12 +1386,22 @@ function App() {
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
               </div>
             </div>
-            <div className="prediction-settings">
-              <label className="field-label" htmlFor="poly-degree">Polynomial degree</label>
-              <div className="select-wrap">
-                <select id="poly-degree" value={polyDegree} onChange={(event) => setPolyDegree(Number(event.target.value))}>
-                  {[1, 2, 3, 4].map((value) => <option key={value} value={value}>Degree {value}{value === 1 ? " (linear)" : value === 2 ? " (quadratic)" : value === 3 ? " (cubic)" : " (quartic)"}</option>)}
-                </select><ChevronDown size={16} />
+            <div className="column-grid">
+              <div>
+                <label className="field-label" htmlFor="poly-degree">Polynomial degree</label>
+                <div className="select-wrap">
+                  <select id="poly-degree" value={polyDegree} onChange={(event) => setPolyDegree(Number(event.target.value))}>
+                    {[1, 2, 3, 4].map((value) => <option key={value} value={value}>Degree {value}{value === 1 ? " (linear)" : value === 2 ? " (quadratic)" : value === 3 ? " (cubic)" : " (quartic)"}</option>)}
+                  </select><ChevronDown size={16} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="poly-alpha">Ridge L2 (λ)</label>
+                <div className="select-wrap">
+                  <select id="poly-alpha" value={polyAlpha} onChange={(event) => setPolyAlpha(Number(event.target.value))}>
+                    {[0, 0.01, 0.1, 1, 5, 10].map((value) => <option key={value} value={value}>{value === 0 ? "0 (none)" : `λ = ${value}`}</option>)}
+                  </select><ChevronDown size={16} />
+                </div>
               </div>
             </div>
             <div className="prediction-row">
