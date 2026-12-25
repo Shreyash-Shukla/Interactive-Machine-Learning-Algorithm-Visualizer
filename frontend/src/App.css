@@ -221,6 +221,7 @@
 .cluster-share-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .cluster-stat-head, .cluster-stat-row { display: grid; grid-template-columns: minmax(0, 1fr) 65px 100px; align-items: center; gap: 12px; }
 .cluster-stat-head.with-silhouette, .cluster-stat-row.with-silhouette { grid-template-columns: minmax(0, 1fr) 60px 92px 86px; }
+.cluster-stat-head.with-drift, .cluster-stat-row.with-drift { grid-template-columns: minmax(0, 1fr) 54px 86px 72px 78px; }
 .cluster-stat-head { margin-top: 17px; padding-bottom: 8px; color: var(--muted); font-size: 12px; }
 .cluster-stat-head span:not(:first-child), .cluster-stat-row > strong { text-align: right; }
 .cluster-stat-row { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -621,6 +622,7 @@
   .cluster-path-note { padding: 0 14px 12px; }
   .cluster-stat-head, .cluster-stat-row { grid-template-columns: minmax(0, 1fr) 42px 78px; gap: 7px; }
   .cluster-stat-head.with-silhouette, .cluster-stat-row.with-silhouette { grid-template-columns: minmax(0, 1fr) 36px 68px 64px; gap: 6px; }
+.cluster-stat-head.with-drift, .cluster-stat-row.with-drift { grid-template-columns: minmax(0, 1fr) 34px 58px 50px 56px; gap: 5px; font-size: 11px; }
   .neighbor-head { display: none; }
   .neighbor-rows { margin-top: 12px; }
   .neighbor-rows li { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }

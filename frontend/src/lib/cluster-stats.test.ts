@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSilhouette, describeSilhouette, summarizeClusters } from "./cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, describeSilhouette, summarizeClusters } from "./cluster-stats";
 
 describe("summarizeClusters", () => {
   it("counts assignments and measures root mean square scaled distance", () => {
@@ -35,5 +35,18 @@ describe("summarizeClusters", () => {
         { iteration: 0, centroids: [[0, 0], [2, 2]], assignments: [0, 0, 0], inertia: 0 },
       ),
     ).toBeNull();
+  });
+
+  it("computes scaled centroid drift from initial to current snapshot", () => {
+    const pts = [{ x: 0, y: 0 }, { x: 10, y: 20 }];
+    // center = (5, 10), scale = (5, 10)
+    const drifts = computeCentroidDrifts(
+      pts,
+      { centroids: [[0, 0], [5, 10]] },
+      { centroids: [[5, 0], [5, 20]] },
+    );
+    expect(drifts[0]).toBeCloseTo(1, 10);
+    expect(drifts[1]).toBeCloseTo(1, 10);
+    expect(computeCentroidDrifts([], { centroids: [[0, 0]] }, { centroids: [[1, 1]] })).toEqual([null]);
   });
 });

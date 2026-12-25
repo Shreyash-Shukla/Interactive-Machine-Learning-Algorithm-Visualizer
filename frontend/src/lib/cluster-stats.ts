@@ -39,6 +39,21 @@ export function summarizeClusters(points: Point[], snapshot: ClusterSnapshot): C
   }));
 }
 
+/** Scaled Euclidean displacement of each centroid from the initial snapshot to the current snapshot. */
+export function computeCentroidDrifts(
+  points: Point[],
+  initial: Pick<ClusterSnapshot, "centroids">,
+  current: Pick<ClusterSnapshot, "centroids">,
+): (number | null)[] {
+  if (!points.length) return current.centroids.map(() => null);
+  const scale = computeAxisScales(points);
+  return current.centroids.map((centroid, group) => {
+    const start = initial.centroids[group];
+    if (!start) return null;
+    return Math.hypot((centroid[0] - start[0]) / scale[0], (centroid[1] - start[1]) / scale[1]);
+  });
+}
+
 export function describeSilhouette(score: number): string {
   if (score >= 0.7) return "Strong separation";
   if (score >= 0.5) return "Reasonable structure";

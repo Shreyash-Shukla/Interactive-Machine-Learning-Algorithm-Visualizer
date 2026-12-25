@@ -60,7 +60,7 @@ import { summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
-import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, fisherSeparation } from "./lib/bayes-breakdown";
 import { describeCorrelation, describeSkewness, summarizeDataset } from "./lib/dataset-stats";
@@ -210,6 +210,12 @@ function App() {
   const logisticSnapshot = logisticTraining?.snapshots[index] ?? null;
   const perceptronSnapshot = perceptronTraining?.snapshots[Math.min(index, Math.max(0, (perceptronTraining?.snapshots.length ?? 1) - 1))] ?? null;
   const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
+  const centroidDrifts = useMemo(
+    () => (clusterTraining?.snapshots.length && clusterSnapshot
+      ? computeCentroidDrifts(points, clusterTraining.snapshots[0], clusterSnapshot)
+      : []),
+    [points, clusterTraining, clusterSnapshot],
+  );
   const silhouette = useMemo(() => clusterSnapshot ? computeSilhouette(points, clusterSnapshot) : null, [points, clusterSnapshot]);
   const kmeansElbow = useMemo(
     () => (algorithm === "kmeans" && !selectionError ? computeKMeansElbow(points, [2, 3, 4, 5]) : []),
@@ -2607,13 +2613,14 @@ function App() {
                 ))}
               </div>
             </div>}
-            <div className="cluster-stat-head with-silhouette"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Silhouette</span></div>
-            <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row with-silhouette" key={group}>
+            <div className="cluster-stat-head with-drift"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Drift</span><span>Silhouette</span></div>
+            <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row with-drift" key={group}>
               <div className="cluster-identity"><i style={{ backgroundColor: clusterColors[group] }} />
                 <div><strong>Cluster {group + 1}</strong><small>Center ({format(clusterSnapshot.centroids[group][0])}, {format(clusterSnapshot.centroids[group][1])})</small></div>
               </div>
               <strong>{count}</strong>
               <strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
+              <strong>{centroidDrifts[group] === null || centroidDrifts[group] === undefined ? "—" : format(centroidDrifts[group], 3)}</strong>
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
             {silhouette && <SilhouettePlot silhouette={silhouette} />}
