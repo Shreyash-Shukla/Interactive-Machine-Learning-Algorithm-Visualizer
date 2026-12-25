@@ -35,6 +35,7 @@ import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
+import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -1488,6 +1489,12 @@ function App() {
               </tbody>
             </table></div>
             <p className="comparison-key"><span className="current-line" /> Current loss <span className="previous-line" /> {comparisonTraining.label} loss</p>
+          </section>}
+          {algorithm === "linear" && snapshot && training && <section className="panel residual-panel">
+            <div className="panel-title"><div><h3>Parameter space trajectory</h3>
+              <span>Standardized MSE surface across (m̃, b̃) · diamond marks the exact minimum (r, 0) · blue dot is epoch {snapshot.epoch}.</span>
+            </div></div>
+            <LossLandscapeChart points={points} snapshots={training.snapshots} currentIndex={index} />
           </section>}
           {algorithm === "linear" && snapshot && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals</h3>

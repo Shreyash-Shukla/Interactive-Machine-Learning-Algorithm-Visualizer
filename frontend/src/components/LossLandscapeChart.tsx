@@ -1,0 +1,153 @@
+import { useMemo } from "react";
+import ReactEChartsCore from "echarts-for-react/esm/core";
+import * as echarts from "echarts/core";
+import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
+import { GridComponent, TooltipComponent } from "echarts/components";
+import { CanvasRenderer } from "echarts/renderers";
+import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
+import { buildLossLandscape } from "../lib/loss-landscape";
+import type { Point, Snapshot } from "../types";
+
+echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
+
+const fmt = (value: number, digits = 3) =>
+  new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+
+function lossColor(normalized: number): string {
+  // Smooth muted slate-blue (low loss) → charcoal (high loss)
+  const t = Math.max(0, Math.min(1, Math.sqrt(normalized)));
+  const r = Math.round(31 + (62 - 31) * (1 - t));
+  const g = Math.round(32 + (98 - 32) * (1 - t));
+  const b = Math.round(38 + (136 - 38) * (1 - t));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+export function LossLandscapeChart({
+  points,
+  snapshots,
+  currentIndex,
+}: {
+  points: readonly Point[];
+  snapshots: readonly Snapshot[];
+  currentIndex: number;
+}) {
+  const landscape = useMemo(
+    () => buildLossLandscape(points, snapshots, 26, 20),
+    [points, snapshots],
+  );
+  if (!landscape) return null;
+
+  const cellW = (landscape.maxM - landscape.minM) / landscape.columns;
+  const cellH = (landscape.maxB - landscape.minB) / landscape.rows;
+  const lossSpan = landscape.maxLoss - landscape.minLoss || 1;
+  const current = snapshots[Math.min(currentIndex, snapshots.length - 1)];
+  const pathSoFar = snapshots
+    .slice(0, currentIndex + 1)
+    .map((s) => [s.normalized_slope, s.normalized_intercept]);
+
+  const renderCell: CustomSeriesRenderItem = (_params, api) => {
+    const m = Number(api.value(0));
+    const b = Number(api.value(1));
+    const loss = Number(api.value(2));
+    const tl = api.coord([m - cellW / 2, b + cellH / 2]);
+    const br = api.coord([m + cellW / 2, b - cellH / 2]);
+    return {
+      type: "rect",
+      shape: {
+        x: tl[0],
+        y: tl[1],
+        width: Math.max(1, br[0] - tl[0] + 0.5),
+        height: Math.max(1, br[1] - tl[1] + 0.5),
+      },
+      style: { fill: lossColor((loss - landscape.minLoss) / lossSpan) },
+    };
+  };
+
+  const option: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    grid: { left: 56, right: 20, top: 18, bottom: 44 },
+    tooltip: {
+      trigger: "item",
+      backgroundColor: "#27272b",
+      borderColor: "#55555a",
+      textStyle: { color: "#f5f5f3" },
+      formatter: (params: unknown) => {
+        const item = params as { seriesName: string; value: [number, number] };
+        return `${item.seriesName}<br/>m̃: <b>${fmt(item.value[0])}</b><br/>b̃: <b>${fmt(item.value[1])}</b>`;
+      },
+    },
+    xAxis: {
+      type: "value",
+      name: "Standardized slope (m̃)",
+      nameLocation: "middle",
+      nameGap: 28,
+      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      min: landscape.minM,
+      max: landscape.maxM,
+      axisLine: { lineStyle: { color: "#444449" } },
+      axisTick: { show: false },
+      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      splitLine: { show: false },
+    },
+    yAxis: {
+      type: "value",
+      name: "Intercept (b̃)",
+      nameLocation: "middle",
+      nameGap: 40,
+      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      min: landscape.minB,
+      max: landscape.maxB,
+      axisLine: { lineStyle: { color: "#444449" } },
+      axisTick: { show: false },
+      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      splitLine: { show: false },
+    },
+    series: [
+      {
+        name: "Loss surface",
+        type: "custom",
+        silent: true,
+        zlevel: -1,
+        z: -10,
+        data: landscape.cells,
+        renderItem: renderCell,
+      },
+      {
+        name: "Optimum (r, 0)",
+        type: "scatter",
+        symbol: "diamond",
+        symbolSize: 14,
+        data: [landscape.optimum],
+        itemStyle: { color: "#80baa7", borderColor: "#f5f5f3", borderWidth: 1.5 },
+        z: 4,
+      },
+      {
+        name: "Descent path",
+        type: "line",
+        data: pathSoFar,
+        showSymbol: false,
+        smooth: false,
+        lineStyle: { color: "#f5f5f3", width: 2, opacity: 0.9 },
+        z: 3,
+      },
+      {
+        name: `Epoch ${current.epoch}`,
+        type: "scatter",
+        symbolSize: 11,
+        data: [[current.normalized_slope, current.normalized_intercept]],
+        itemStyle: { color: "#7cb5ef", borderColor: "#f5f5f3", borderWidth: 2 },
+        z: 5,
+      },
+    ],
+  };
+
+  return (
+    <div
+      role="img"
+      aria-label={`Standardized MSE loss surface plotting gradient descent path through epoch ${current.epoch}. Optimum is at m̃ ${fmt(landscape.optimum[0], 2)}, b̃ 0.`}
+    >
+      <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 215, width: "100%" }} />
+    </div>
+  );
+}
