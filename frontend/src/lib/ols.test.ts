@@ -14,6 +14,7 @@ describe("computeOlsReference", () => {
     expect(ols!.slope).toBeCloseTo(3, 10);
     expect(ols!.intercept).toBeCloseTo(2, 10);
     expect(ols!.mse).toBeCloseTo(0, 10);
+    expect(ols!.r2).toBeCloseTo(1, 10);
   });
 
   it("matches hand-computed slope, intercept, and MSE for noisy data", () => {
@@ -27,6 +28,7 @@ describe("computeOlsReference", () => {
     expect(ols!.slope).toBeCloseTo(0.5, 10);
     expect(ols!.intercept).toBeCloseTo(1.5, 10);
     expect(ols!.mse).toBeCloseTo(0.5, 10);
+    expect(ols!.r2).toBeCloseTo(0.25, 10);
   });
 
   it("returns null for constant X or fewer than two points", () => {

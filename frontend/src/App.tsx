@@ -1514,7 +1514,7 @@ function App() {
             {algorithm === "linear" && snapshot && <div className="region-controls">
               <span>
                 Vertical lines show prediction errors (RMSE {format(Math.sqrt(snapshot.mse))}) at epoch {snapshot.epoch}.
-                {showOlsReference && olsReference ? ` Δ MSE vs OLS: +${format(Math.max(0, snapshot.mse - olsReference.mse), 4)}.` : ""}
+                {showOlsReference && olsReference ? ` Δ MSE vs OLS: +${format(Math.max(0, snapshot.mse - olsReference.mse), 4)}${olsReference.r2 !== null && snapshot.r2 !== null ? ` · Δ R²: −${format(Math.max(0, olsReference.r2 - snapshot.r2), 4)}` : ""}.` : ""}
               </span>
               <div className="region-actions">
                 <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>

@@ -4,6 +4,7 @@ export type OlsLine = {
   slope: number;
   intercept: number;
   mse: number;
+  r2: number | null;
 };
 
 /**
@@ -30,14 +31,17 @@ export function computeOlsReference(points: readonly Point[]): OlsLine | null {
   if (!Number.isFinite(slope) || !Number.isFinite(intercept)) return null;
 
   let sumSq = 0;
+  let ssTot = 0;
   for (const p of points) {
     const err = slope * p.x + intercept - p.y;
     sumSq += err * err;
+    ssTot += (p.y - meanY) ** 2;
   }
   const mse = sumSq / n;
   if (!Number.isFinite(mse)) return null;
+  const r2 = ssTot > 0 ? 1 - sumSq / ssTot : null;
 
-  return { slope, intercept, mse };
+  return { slope, intercept, mse, r2 };
 }
 
 export type ScalingStats = {
