@@ -1566,6 +1566,24 @@ function App() {
               <span>{knnResult ? "Distance is the absolute difference in X; each Y contributes equally to the average." :
                 "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
             </div></div>
+            {classResult && <div className="importance-bars" aria-label="Neighbor vote share">
+              {classResult.votes.map((vote) => {
+                const total = classResult.neighbors.length || 1;
+                const pct = (vote.count / total) * 100;
+                const color = classificationColors[classes.indexOf(vote.label) % classificationColors.length];
+                return (
+                  <div className="importance-row" key={vote.label}>
+                    <span className="importance-label vote-label-dot">
+                      <i style={{ backgroundColor: color }} /> {vote.label}
+                    </span>
+                    <div className="importance-track">
+                      <div className="importance-fill" style={{ width: `${pct}%`, backgroundColor: color }} />
+                    </div>
+                    <span className="importance-val">{vote.count}/{total} ({format(pct, 0)}%)</span>
+                  </div>
+                );
+              })}
+            </div>}
             <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
             <ol className="neighbor-rows">{(knnResult?.neighbors ?? classResult?.neighbors ?? []).map(({ point, distance, index: pointIndex }, rank) => <li key={pointIndex}>
               <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
