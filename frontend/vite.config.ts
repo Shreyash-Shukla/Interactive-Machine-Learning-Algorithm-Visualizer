@@ -7,4 +7,16 @@ import path from 'node:path'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'echarts-vendor', test: /node_modules[\\/](echarts|zrender)/ },
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)/ },
+          ],
+        },
+      },
+    },
+  },
 })
