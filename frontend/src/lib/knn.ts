@@ -19,3 +19,24 @@ export function predictKnn(points: Point[], query: number, k: number): {
     neighbors,
   };
 }
+
+/** Sample the KNN regression prediction curve evenly across [minX, maxX]. */
+export function knnCurvePoints(
+  points: Point[],
+  k: number,
+  minX: number,
+  maxX: number,
+  steps = 160,
+): [number, number][] {
+  if (!Number.isInteger(k) || k < 1 || k > 9 || k > points.length) return [];
+  const lo = Math.max(-1e12, Math.min(minX, maxX));
+  const hi = Math.min(1e12, Math.max(minX, maxX));
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [];
+  const count = Math.max(8, steps);
+  const result: [number, number][] = [];
+  for (let i = 0; i <= count; i += 1) {
+    const x = lo + ((hi - lo) * i) / count;
+    result.push([x, predictKnn(points, x, k).prediction]);
+  }
+  return result;
+}

@@ -6,7 +6,7 @@ import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import type { ClusterSnapshot, LabeledPoint, LogisticSnapshot, Point } from "../types";
-import type { Neighbor } from "../lib/knn";
+import { knnCurvePoints, type Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
 import type { ClassCentroid } from "../lib/nearest-centroid";
 import { classificationColors, clusterColors } from "../lib/chartColors";
@@ -211,9 +211,9 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
   </div>;
 }
 
-export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel, onSelectX }: {
+export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurve = false, xLabel, yLabel, onSelectX }: {
   points: Point[]; query: number | null; prediction: number | null; neighbors: Neighbor[];
-  xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
+  k?: number; showCurve?: boolean; xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
 }) {
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(onSelectX
     ? ([x]) => {
@@ -222,12 +222,24 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
       }
     : undefined);
   const chosen = new Set(neighbors.map((neighbor) => neighbor.index));
+  const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query === null ? [] : [query])]);
+  const curve = showCurve && points.length >= k ? knnCurvePoints(points, k, minX, maxX, 160) : [];
   const links = query !== null && prediction !== null
     ? buildNeighborLinks({ x: query, y: prediction }, neighbors.map(({ point }) => point))
     : [];
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query === null ? [] : [query], prediction === null ? [] : [prediction]),
     series: [
+      ...(curve.length ? [{
+        name: `KNN curve (K=${k})`,
+        type: "line" as const,
+        data: curve,
+        showSymbol: false,
+        smooth: false,
+        silent: true,
+        lineStyle: { color: colors[0], width: 2, opacity: 0.78 },
+        z: 1,
+      }] : []),
       ...linkSeries(links, "Neighbor distances", colors[0]),
       { name: "Other points", type: "scatter", data: points.filter((_, index) => !chosen.has(index)).map((point) => [point.x, point.y]),
         symbolSize: 9, itemStyle: { color: "#e6e6e8", opacity: 0.65 } },

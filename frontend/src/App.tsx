@@ -106,6 +106,7 @@ function App() {
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const [showResiduals, setShowResiduals] = useState(true);
   const [showOlsReference, setShowOlsReference] = useState(false);
+  const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -923,7 +924,7 @@ function App() {
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
-              neighbors={knnResult?.neighbors ?? []} xLabel={xLabel} yLabel={yLabel}
+              neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={logisticSnapshot}
                 regions={regions} query={logisticPrediction ? classQuery : null}
@@ -958,8 +959,13 @@ function App() {
               </div>
             </div>}
             {algorithm === "knn" && !selectionError && <div className="region-controls">
-              <span>Click anywhere on the chart to query an X coordinate.</span>
-              {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
+              <span>Click anywhere on the chart to query an X coordinate. The curve previews K = {neighbors} across X.</span>
+              <div className="region-actions">
+                {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
+                <button type="button" onClick={() => setShowKnnCurve((shown) => !shown)}>
+                  {showKnnCurve ? "Hide curve" : "Show curve"}
+                </button>
+              </div>
             </div>}
             {algorithm === "linear" && snapshot && <div className="region-controls">
               <span>
