@@ -1603,6 +1603,43 @@ function App() {
               <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
               <div className="summary-stat"><span>Noise / outliers</span><strong>{dbscanResult.noiseCount}</strong><small>Marked with × on the map</small></div>
             </div>
+            {dbscanResult.labels.length > 0 && (
+              <div className="cluster-share-wrap" aria-label="DBSCAN cluster and noise balance">
+                <div className="cluster-share-bar">
+                  {dbscanResult.clusterSizes.map((count, group) => {
+                    if (count === 0) return null;
+                    const pct = (count / dbscanResult.labels.length) * 100;
+                    return (
+                      <span
+                        key={group}
+                        title={`Cluster ${group + 1}: ${count} points (${format(pct, 1)}%)`}
+                        style={{ width: `${pct}%`, backgroundColor: classificationColors[group % classificationColors.length] }}
+                      />
+                    );
+                  })}
+                  {dbscanResult.noiseCount > 0 && (
+                    <span
+                      title={`Noise: ${dbscanResult.noiseCount} points (${format((dbscanResult.noiseCount / dbscanResult.labels.length) * 100, 1)}%)`}
+                      style={{ width: `${(dbscanResult.noiseCount / dbscanResult.labels.length) * 100}%`, backgroundColor: "var(--muted)" }}
+                    />
+                  )}
+                </div>
+                <div className="cluster-share-legend">
+                  {dbscanResult.clusterSizes.map((count, group) => (
+                    <span key={group}>
+                      <i style={{ backgroundColor: classificationColors[group % classificationColors.length] }} />
+                      C{group + 1}: {count} ({format((count / dbscanResult.labels.length) * 100, 0)}%)
+                    </span>
+                  ))}
+                  {dbscanResult.noiseCount > 0 && (
+                    <span>
+                      <i style={{ backgroundColor: "var(--muted)" }} />
+                      Noise: {dbscanResult.noiseCount} ({format((dbscanResult.noiseCount / dbscanResult.labels.length) * 100, 0)}%)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
             {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} onSelectEps={setDbscanEps} />}
           </section>}
 
