@@ -326,6 +326,7 @@
 .top-residuals-title { color: #d4d4d8; font-size: 12px; font-weight: 550; }
 .sigmoid-panel { margin-top: 12px; padding: 17px 19px 10px; min-width: 0; }
 .panel-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.panel-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .segmented-toggle {
   display: inline-flex; padding: 2px; border: 1px solid var(--line);
   border-radius: 5px; background: var(--ground); flex: none;

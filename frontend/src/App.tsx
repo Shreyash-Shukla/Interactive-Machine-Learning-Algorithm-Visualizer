@@ -153,6 +153,8 @@ function App() {
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const [lossLogScale, setLossLogScale] = useState(false);
+  const [logisticLossLogScale, setLogisticLossLogScale] = useState(false);
+  const [inertiaLogScale, setInertiaLogScale] = useState(false);
   const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -524,6 +526,8 @@ function App() {
     setPerceptronMaxEpochs(40);
     setKnnWeighting("uniform");
     setLossLogScale(false);
+    setLogisticLossLogScale(false);
+    setInertiaLogScale(false);
     setShowDecisionRegions(true);
     setShowResiduals(true);
     setShowErrorBand(false);
@@ -2402,15 +2406,24 @@ function App() {
               <div className="panel-head-row">
                 <div className="panel-title"><div>
                   <h3>{logisticCurveMode === "loss" ? "Training log loss" : "Training accuracy"}</h3>
-                  <span>{logisticCurveMode === "loss" ? "Binary cross-entropy over epochs. Lower means better separation." : "Share of points classified correctly at P ≥ 0.50."}</span>
+                  <span>{logisticCurveMode === "loss" ? `Binary cross-entropy over epochs (${logisticLossLogScale ? "log₁₀" : "linear"} scale). Lower means better separation.` : "Share of points classified correctly at P ≥ 0.50."}</span>
                 </div></div>
-                <div className="segmented-toggle" role="group" aria-label="Logistic training chart metric">
-                  <button type="button" aria-pressed={logisticCurveMode === "loss"} className={logisticCurveMode === "loss" ? "is-active" : ""} onClick={() => setLogisticCurveMode("loss")}>Log loss</button>
-                  <button type="button" aria-pressed={logisticCurveMode === "accuracy"} className={logisticCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setLogisticCurveMode("accuracy")}>Accuracy</button>
+                <div className="panel-head-actions">
+                  {logisticCurveMode === "loss" && (
+                    <div className="segmented-toggle" role="group" aria-label="Log loss chart Y scale">
+                      <button type="button" aria-pressed={!logisticLossLogScale} className={!logisticLossLogScale ? "is-active" : ""} onClick={() => setLogisticLossLogScale(false)}>Linear</button>
+                      <button type="button" aria-pressed={logisticLossLogScale} className={logisticLossLogScale ? "is-active" : ""} onClick={() => setLogisticLossLogScale(true)}>Log</button>
+                    </div>
+                  )}
+                  <div className="segmented-toggle" role="group" aria-label="Logistic training chart metric">
+                    <button type="button" aria-pressed={logisticCurveMode === "loss"} className={logisticCurveMode === "loss" ? "is-active" : ""} onClick={() => setLogisticCurveMode("loss")}>Log loss</button>
+                    <button type="button" aria-pressed={logisticCurveMode === "accuracy"} className={logisticCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setLogisticCurveMode("accuracy")}>Accuracy</button>
+                  </div>
                 </div>
               </div>
               {logisticTraining ? <LossChart stepLabel="Epoch"
                 valueLabel={logisticCurveMode === "loss" ? "Log loss" : "Accuracy (%)"}
+                logScale={logisticCurveMode === "loss" && logisticLossLogScale}
                 snapshots={logisticTraining.snapshots.map((item) => ({
                   epoch: item.epoch,
                   loss: logisticCurveMode === "loss" ? item.loss : item.accuracy * 100,
@@ -2526,8 +2539,15 @@ function App() {
               })()}
             </section>
             <section className="panel loss-panel">
-              <div className="panel-title"><div><h3>Inertia over time</h3><span>Lower values mean points are closer to their centers.</span></div></div>
+              <div className="panel-head-row">
+                <div className="panel-title"><div><h3>Inertia over time</h3><span>Lower values mean points are closer to their centers ({inertiaLogScale ? "log₁₀" : "linear"} scale).</span></div></div>
+                <div className="segmented-toggle" role="group" aria-label="Inertia chart Y scale">
+                  <button type="button" aria-pressed={!inertiaLogScale} className={!inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(false)}>Linear</button>
+                  <button type="button" aria-pressed={inertiaLogScale} className={inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(true)}>Log</button>
+                </div>
+              </div>
               {clusterTraining ? <LossChart stepLabel="Iteration" valueLabel="Inertia"
+                logScale={inertiaLogScale}
                 snapshots={clusterTraining.snapshots.map((item) => ({ epoch: item.iteration, loss: item.inertia }))}
                 current={clusterSnapshot ? { epoch: clusterSnapshot.iteration, loss: clusterSnapshot.inertia } : null}
                 onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} /> :
