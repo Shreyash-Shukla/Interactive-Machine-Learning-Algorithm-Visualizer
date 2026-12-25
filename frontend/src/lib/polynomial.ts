@@ -1,0 +1,179 @@
+import type { Point } from "../types";
+
+export type PolynomialModel = {
+  degree: number;
+  meanX: number;
+  scaleX: number;
+  scaledCoeffs: number[]; // coefficients for u = (x - meanX) / scaleX, power 0..degree
+  mse: number;
+  rmse: number;
+  mae: number;
+  r2: number | null;
+};
+
+export type PolynomialDegreeScore = {
+  degree: number;
+  trainRmse: number;
+  cvRmse: number | null;
+};
+
+function solveLinearSystem(matrix: number[][], rhs: number[]): number[] | null {
+  const n = rhs.length;
+  const a = matrix.map((row, i) => [...row, rhs[i]]);
+
+  for (let col = 0; col < n; col += 1) {
+    let pivotRow = col;
+    for (let row = col + 1; row < n; row += 1) {
+      if (Math.abs(a[row][col]) > Math.abs(a[pivotRow][col])) pivotRow = row;
+    }
+    if (Math.abs(a[pivotRow][col]) < 1e-14) return null;
+    if (pivotRow !== col) {
+      [a[col], a[pivotRow]] = [a[pivotRow], a[col]];
+    }
+    const pivot = a[col][col];
+    for (let j = col; j <= n; j += 1) a[col][j] /= pivot;
+    for (let row = 0; row < n; row += 1) {
+      if (row === col) continue;
+      const factor = a[row][col];
+      for (let j = col; j <= n; j += 1) a[row][j] -= factor * a[col][j];
+    }
+  }
+  return a.map((row) => row[n]);
+}
+
+/** Predict Y for a given X using a fitted polynomial model in centered coordinates. */
+export function predictPolynomial(model: PolynomialModel, x: number): number {
+  const u = (x - model.meanX) / model.scaleX;
+  let y = 0;
+  let power = 1;
+  for (let i = 0; i < model.scaledCoeffs.length; i += 1) {
+    y += model.scaledCoeffs[i] * power;
+    power *= u;
+  }
+  return y;
+}
+
+/**
+ * Fit a polynomial regression model (degree 1–4) from scratch via centered
+ * normal equations and Gaussian elimination with partial pivoting.
+ */
+export function fitPolynomial(points: readonly Point[], degree: number): PolynomialModel | null {
+  if (!Number.isInteger(degree) || degree < 1 || degree > 4) return null;
+  if (points.length <= degree) return null;
+
+  const n = points.length;
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n;
+  const scaleX = Math.max(...points.map((p) => Math.abs(p.x - meanX)));
+  if (scaleX === 0 || !Number.isFinite(scaleX)) return null;
+
+  const m = degree + 1;
+  const normal: number[][] = Array.from({ length: m }, () => Array.from({ length: m }, () => 0));
+  const rhs: number[] = Array.from({ length: m }, () => 0);
+
+  for (const p of points) {
+    const u = (p.x - meanX) / scaleX;
+    const powers: number[] = [1];
+    for (let d = 1; d <= degree; d += 1) powers.push(powers[d - 1] * u);
+    for (let r = 0; r < m; r += 1) {
+      rhs[r] += powers[r] * p.y;
+      for (let c = 0; c < m; c += 1) {
+        normal[r][c] += powers[r] * powers[c];
+      }
+    }
+  }
+
+  // Tiny diagonal stabilization avoids singular pivot on nearly collinear subsets
+  for (let i = 1; i < m; i += 1) normal[i][i] += 1e-10;
+
+  const coeffs = solveLinearSystem(normal, rhs);
+  if (!coeffs || coeffs.some((c) => !Number.isFinite(c))) return null;
+
+  const model: PolynomialModel = {
+    degree,
+    meanX,
+    scaleX,
+    scaledCoeffs: coeffs,
+    mse: 0,
+    rmse: 0,
+    mae: 0,
+    r2: null,
+  };
+
+  let sumSq = 0;
+  let sumAbs = 0;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n;
+  let ssTot = 0;
+  for (const p of points) {
+    const err = predictPolynomial(model, p.x) - p.y;
+    sumSq += err * err;
+    sumAbs += Math.abs(err);
+    ssTot += (p.y - meanY) ** 2;
+  }
+
+  model.mse = sumSq / n;
+  model.rmse = Math.sqrt(model.mse);
+  model.mae = sumAbs / n;
+  model.r2 = ssTot > 0 ? 1 - sumSq / ssTot : null;
+  return model;
+}
+
+/** Sample smooth curve points across [minX, maxX] for plotting. */
+export function polynomialCurvePoints(
+  model: PolynomialModel,
+  minX: number,
+  maxX: number,
+  steps = 120,
+): [number, number][] {
+  const count = Math.max(16, steps);
+  const result: [number, number][] = [];
+  for (let i = 0; i <= count; i += 1) {
+    const x = minX + ((maxX - minX) * i) / count;
+    const y = predictPolynomial(model, x);
+    if (Number.isFinite(y)) result.push([x, y]);
+  }
+  return result;
+}
+
+/** Evaluate polynomial regression across candidate degrees using train & held-out RMSE. */
+export function sweepPolynomialDegrees(
+  points: readonly Point[],
+  degrees: readonly number[] = [1, 2, 3, 4],
+): PolynomialDegreeScore[] {
+  const scores: PolynomialDegreeScore[] = [];
+  const useLoo = points.length <= 160;
+  const foldCount = useLoo ? points.length : 10;
+
+  for (const degree of degrees) {
+    const full = fitPolynomial(points, degree);
+    if (!full) continue;
+
+    let sumSq = 0;
+    let evaluated = 0;
+    if (points.length > degree + 1) {
+      const folds: Point[][] = Array.from({ length: foldCount }, () => []);
+      points.forEach((p, idx) => folds[idx % foldCount].push(p));
+
+      for (let f = 0; f < foldCount; f += 1) {
+        const test = folds[f];
+        if (!test.length) continue;
+        const train = folds.flatMap((g, idx) => (idx === f ? [] : g));
+        const foldModel = fitPolynomial(train, degree);
+        if (!foldModel) continue;
+        for (const p of test) {
+          const err = predictPolynomial(foldModel, p.x) - p.y;
+          if (Number.isFinite(err)) {
+            sumSq += err * err;
+            evaluated += 1;
+          }
+        }
+      }
+    }
+
+    scores.push({
+      degree,
+      trainRmse: full.rmse,
+      cvRmse: evaluated > 0 ? Math.sqrt(sumSq / evaluated) : null,
+    });
+  }
+  return scores;
+}

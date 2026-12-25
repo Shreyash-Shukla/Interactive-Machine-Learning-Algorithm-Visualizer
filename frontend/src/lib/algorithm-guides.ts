@@ -72,4 +72,12 @@ export const algorithmGuides: Record<string, AlgorithmGuide> = {
     strengths: ["Highly interpretable if–then decision rules", "Handles non-linear boundaries without feature scaling"],
     limitations: ["Deep trees can overfit small samples", "Small data changes can alter the top split"],
   },
+  polynomial: {
+    id: "polynomial",
+    summary: "Fits a curved polynomial of degree 1–4 by solving centered normal equations with Gaussian elimination.",
+    formula: "ŷ = w₀ + w₁z + w₂z² + … + w_dz^d   |   z = (x − μ) / σ",
+    intuition: "Standardizing X keeps higher powers well-conditioned. Comparing training vs CV RMSE across degrees exposes overfitting.",
+    strengths: ["Captures smooth curvature with an exact closed-form fit", "Degree selector demonstrates bias–variance tradeoff clearly"],
+    limitations: ["High degrees can oscillate wildly between or beyond data points", "Extrapolation grows unstable quickly"],
+  },
 };

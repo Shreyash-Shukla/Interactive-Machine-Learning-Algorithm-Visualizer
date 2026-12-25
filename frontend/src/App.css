@@ -423,6 +423,10 @@
 .sweep-pills button.is-active {
   border-color: var(--accent); color: var(--text); background: rgba(124, 181, 239, 0.14);
 }
+.inline-degree-btn {
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px;
+}
+.inline-degree-btn.is-active { color: var(--accent); font-weight: 650; text-decoration: none; }
 .tree-details { margin-top: 12px; padding: 17px 19px 15px; }
 .tree-rules-wrap { margin-top: 14px; overflow-x: auto; }
 .tree-node { font-size: 13px; }

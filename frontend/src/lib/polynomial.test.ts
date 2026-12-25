@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import {
+  fitPolynomial,
+  polynomialCurvePoints,
+  predictPolynomial,
+  sweepPolynomialDegrees,
+} from "./polynomial";
+
+describe("polynomial regression", () => {
+  it("recovers an exact quadratic curve with near-zero error", () => {
+    const points = [-2, -1, 0, 1, 2, 3].map((x) => ({
+      x,
+      y: 2 * x * x - 3 * x + 5,
+    }));
+    const model = fitPolynomial(points, 2);
+    expect(model).not.toBeNull();
+    expect(model!.rmse).toBeLessThan(1e-6);
+    expect(model!.r2).toBeCloseTo(1, 6);
+    expect(predictPolynomial(model!, 4)).toBeCloseTo(25, 4);
+
+    const curve = polynomialCurvePoints(model!, -2, 3, 20);
+    expect(curve).toHaveLength(21);
+  });
+
+  it("sweeps degrees 1–4 and identifies lower CV error at true degree", () => {
+    const points = Array.from({ length: 12 }, (_, i) => {
+      const x = i - 5;
+      return { x, y: x * x + (i % 2 === 0 ? 0.5 : -0.5) };
+    });
+    const sweep = sweepPolynomialDegrees(points, [1, 2, 3, 4]);
+    expect(sweep.map((s) => s.degree)).toEqual([1, 2, 3, 4]);
+    expect(sweep[1].cvRmse!).toBeLessThan(sweep[0].cvRmse!);
+  });
+
+  it("returns null for insufficient points or constant X", () => {
+    expect(fitPolynomial([{ x: 1, y: 2 }, { x: 2, y: 3 }], 3)).toBeNull();
+    expect(fitPolynomial([{ x: 4, y: 1 }, { x: 4, y: 2 }, { x: 4, y: 3 }], 1)).toBeNull();
+  });
+});

@@ -43,6 +43,8 @@ import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterC
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
+import { PolynomialChart } from "./components/PolynomialChart";
+import { fitPolynomial, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { algorithmGuides } from "./lib/algorithm-guides";
@@ -70,9 +72,9 @@ const examples = examplesJson as Example[];
 const clusterExamples = clusterExamplesJson as ClusterExample[];
 const classificationExamples = classificationExamplesJson as ClassificationExample[];
 const logisticExamples = logisticExamplesJson as LogisticExample[];
-type Algorithm = "linear" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
+type Algorithm = "linear" | "polynomial" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
 const algorithmNames: Record<Algorithm, string> = {
-  linear: "Linear regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
+  linear: "Linear regression", polynomial: "Polynomial regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
 };
 const format = (value: number | null, digits = 2) =>
   value === null
@@ -106,6 +108,7 @@ function App() {
   const [maxIterations, setMaxIterations] = useState(20);
   const [neighbors, setNeighbors] = useState(3);
   const [treeDepth, setTreeDepth] = useState(3);
+  const [polyDegree, setPolyDegree] = useState(2);
   const [linearInput, setLinearInput] = useState("");
   const [knnInput, setKnnInput] = useState("");
   const [classInputX, setClassInputX] = useState("");
@@ -155,7 +158,7 @@ function App() {
           return "Logistic regression requires exactly two distinct classes.";
         return null;
       })()
-    : validateSelection(dataset, algorithm, algorithm === "kmeans" ? clusters : neighbors) : null;
+    : validateSelection(dataset, algorithm === "polynomial" ? "linear" : algorithm, algorithm === "kmeans" ? clusters : neighbors) : null;
   const training: Training | null = algorithm === "linear" ? (dataset
     ? customTraining
     : (customTraining ?? linearExample.training)) : null;
@@ -184,6 +187,15 @@ function App() {
   const knnX = numeric(knnInput);
   const knnResult = algorithm === "knn" && !selectionError && knnX !== null && points.length >= neighbors
     ? predictKnn(points, knnX, neighbors) : null;
+  const polyModel = useMemo(
+    () => (algorithm === "polynomial" && !selectionError ? fitPolynomial(points, polyDegree) : null),
+    [algorithm, selectionError, points, polyDegree],
+  );
+  const polySweep = useMemo(
+    () => (algorithm === "polynomial" && !selectionError ? sweepPolynomialDegrees(points, [1, 2, 3, 4]) : []),
+    [algorithm, selectionError, points],
+  );
+  const polyPrediction = polyModel && linearX !== null ? predictPolynomial(polyModel, linearX) : null;
   const knnEval = useMemo(
     () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors) : null),
     [algorithm, selectionError, points, neighbors],
@@ -270,7 +282,7 @@ function App() {
       : null),
     [algorithm, selectionError, classPoints, classes],
   );
-  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "logistic" ? logisticTraining
+  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
       : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult
         : algorithm === "decision-tree" ? treeResult : naiveBayesResult);
@@ -465,7 +477,7 @@ function App() {
     const meanY = ys.reduce((s, v) => s + v, 0) / ys.length;
     const fx = formatQueryCoordinate(meanX, xs);
     const fy = formatQueryCoordinate(meanY, ys);
-    if (algorithm === "linear") setLinearInput(fx);
+    if (algorithm === "linear" || algorithm === "polynomial") setLinearInput(fx);
     else if (algorithm === "knn") setKnnInput(fx);
     else { setClassInputX(fx); setClassInputY(fy); }
   }
@@ -482,7 +494,7 @@ function App() {
     const ry = minY + Math.random() * (maxY - minY);
     const fx = formatQueryCoordinate(rx, xs);
     const fy = formatQueryCoordinate(ry, ys);
-    if (algorithm === "linear") setLinearInput(fx);
+    if (algorithm === "linear" || algorithm === "polynomial") setLinearInput(fx);
     else if (algorithm === "knn") setKnnInput(fx);
     else { setClassInputX(fx); setClassInputY(fy); }
   }
@@ -498,6 +510,13 @@ function App() {
         { label: "RMSE", value: format(Math.sqrt(snapshot.mse)) },
         { label: "MAE", value: format(snapshot.mae) },
         { label: "R²", value: format(snapshot.r2, 3) },
+      );
+    } else if (algorithm === "polynomial" && polyModel) {
+      headline = `Degree ${polyModel.degree} polynomial fit`;
+      metrics.push(
+        { label: "RMSE", value: format(polyModel.rmse) },
+        { label: "MAE", value: format(polyModel.mae) },
+        { label: "R²", value: format(polyModel.r2, 3) },
       );
     } else if (algorithm === "logistic" && logisticSnapshot && logisticTraining) {
       headline = `Epoch ${logisticSnapshot.epoch}/${logisticTraining.total_epochs}: ${format(logisticSnapshot.w1, 3)}x + ${format(logisticSnapshot.w2, 3)}y + ${format(logisticSnapshot.bias, 3)} = 0`;
@@ -541,6 +560,7 @@ function App() {
   function downloadResults() {
     if (!exportReady) return;
     const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
+      : algorithm === "polynomial" ? { model: polyModel, degreeComparison: polySweep, query: linearX, prediction: polyPrediction }
       : algorithm === "logistic" ? { training: logisticTraining, selectedSnapshot: logisticSnapshot, query: classQuery, prediction: logisticPrediction }
         : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
           : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
@@ -572,6 +592,12 @@ function App() {
       headers = [xLabel, yLabel, "predicted", "residual"];
       rows = points.map((p) => {
         const pred = snapshot.slope * p.x + snapshot.intercept;
+        return [p.x, p.y, pred, p.y - pred];
+      });
+    } else if (algorithm === "polynomial" && polyModel) {
+      headers = [xLabel, yLabel, "predicted", "residual"];
+      rows = points.map((p) => {
+        const pred = predictPolynomial(polyModel, p.x);
         return [p.x, p.y, pred, p.y - pred];
       });
     } else if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
@@ -667,6 +693,7 @@ function App() {
             <div className="select-wrap">
               <select id="algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
                 <option value="linear">Linear regression</option>
+                <option value="polynomial">Polynomial regression</option>
                 <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
                 <option value="knn">KNN regression</option>
@@ -1036,6 +1063,7 @@ function App() {
             <div className="select-wrap">
               <select id="mobile-algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
                 <option value="linear">Linear regression</option>
+                <option value="polynomial">Polynomial regression</option>
                 <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
                 <option value="knn">KNN regression</option>
@@ -1106,6 +1134,13 @@ function App() {
               yLabel={yLabel}
               showResiduals={showResiduals}
               olsReference={showOlsReference ? olsReference : null}
+            /> : algorithm === "polynomial" ? <PolynomialChart
+              points={points}
+              model={polyModel}
+              query={linearX}
+              xLabel={xLabel}
+              yLabel={yLabel}
+              onSelectX={!selectionError ? (x) => setLinearInput(x) : undefined}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
@@ -1168,7 +1203,11 @@ function App() {
               </div>
             </div>}
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
-            {algorithm === "linear" ? <div className="equation-strip">
+            {algorithm === "polynomial" ? <div className="equation-strip">
+              <span>Polynomial fit</span>
+              <strong>{polyModel ? `R² = ${format(polyModel.r2, 3)} · RMSE = ${format(polyModel.rmse)}` : "Need more points for this degree"}</strong>
+              <span className="epoch-chip">Degree {polyDegree}</span>
+            </div> : algorithm === "linear" ? <div className="equation-strip">
               <span>Current model</span>
               <strong>
                 {snapshot
@@ -1212,6 +1251,47 @@ function App() {
               <span className="epoch-chip">{algorithm === "centroid" ? `${centroids.length} class centers` : `K = ${neighbors}`}</span>
             </div>}
           </section>
+
+          {algorithm === "polynomial" && <section className="panel prediction-panel">
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Polynomial degree &amp; prediction</h3><span>Fits centered normal equations in the browser · click the chart or enter X to predict Y.</span></div></div>
+              <div className="quick-presets">
+                <button type="button" onClick={fillQueryMean}>Try mean</button>
+                <button type="button" onClick={fillQueryRandom}>Try random</button>
+              </div>
+            </div>
+            <div className="prediction-settings">
+              <label className="field-label" htmlFor="poly-degree">Polynomial degree</label>
+              <div className="select-wrap">
+                <select id="poly-degree" value={polyDegree} onChange={(event) => setPolyDegree(Number(event.target.value))}>
+                  {[1, 2, 3, 4].map((value) => <option key={value} value={value}>Degree {value}{value === 1 ? " (linear)" : value === 2 ? " (quadratic)" : value === 3 ? " (cubic)" : " (quartic)"}</option>)}
+                </select><ChevronDown size={16} />
+              </div>
+            </div>
+            <div className="prediction-row">
+              <label htmlFor="poly-predict-x">{xLabel} (X)</label>
+              <input id="poly-predict-x" type="number" inputMode="decimal" value={linearInput}
+                onChange={(event) => setLinearInput(event.target.value)} placeholder="Enter an X value" />
+              <div className="prediction-result" aria-live="polite">
+                <span>Predicted {yLabel}</span>
+                <strong>{polyPrediction !== null && Number.isFinite(polyPrediction) ? format(polyPrediction) : "—"}</strong>
+              </div>
+            </div>
+            {polySweep.length > 0 && <div className="comparison-scroll"><table className="comparison-table" aria-label="Polynomial degree comparison">
+              <thead><tr><th scope="col">Degree</th><th scope="col">Train RMSE</th><th scope="col">CV RMSE</th></tr></thead>
+              <tbody>{polySweep.map((row) => (
+                <tr key={row.degree}>
+                  <th scope="row">
+                    <button type="button" className={`inline-degree-btn${row.degree === polyDegree ? " is-active" : ""}`} onClick={() => setPolyDegree(row.degree)}>
+                      Degree {row.degree}
+                    </button>
+                  </th>
+                  <td>{format(row.trainRmse)}</td>
+                  <td>{row.cvRmse === null ? "—" : format(row.cvRmse)}</td>
+                </tr>
+              ))}</tbody>
+            </table></div>}
+          </section>}
 
           {algorithm === "linear" && training && <section className="panel prediction-panel">
             <div className="panel-head-row">
@@ -1915,7 +1995,7 @@ function App() {
           </details>}
           <footer className="app-footer">
             <span>
-              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
+              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "polynomial" ? "Centered normal equations" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
             </span>
             <span>
               {token ? "Admin session" : "Public demo"}{" "}
