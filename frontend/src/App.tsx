@@ -1754,6 +1754,18 @@ function App() {
               <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
             </li>)}</ol>
             <p className="neighbor-foot">Predicted {centroidResult.prediction} ({format(centroidResult.distances[0].distance, 4)} scaled units away). Each axis is divided by its training range before computing Euclidean distance.</p>
+            {centroidResult.distances.length >= 2 && (() => {
+              const d1 = centroidResult.distances[0].distance;
+              const d2 = centroidResult.distances[1].distance;
+              const margin = d2 - d1;
+              const relMargin = d2 > 0 ? (margin / d2) * 100 : 0;
+              return (
+                <div className="convergence-strip" aria-label="Decision margin">
+                  <span className="class-balance-chip"><strong>Margin vs {centroidResult.distances[1].label}</strong><span>+{format(margin, 4)} ({format(relMargin, 1)}%)</span></span>
+                  <span className="class-balance-chip"><strong>Confidence</strong><span>{relMargin < 15 ? "Borderline query" : relMargin < 40 ? "Moderate margin" : "Clear separation"}</span></span>
+                </div>
+              );
+            })()}
           </section>}
 
           {algorithm === "naive-bayes" && naiveBayesModel && <section className="panel bayes-curves-panel">
