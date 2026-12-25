@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowUpDown, ChevronDown, Search, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Download, Search, X } from "lucide-react";
+import { serializeCsv } from "../lib/export-utils";
 import type { LabeledPoint, Point } from "../types";
 
 type SortKey = "index" | "x" | "y" | "label";
@@ -22,7 +23,7 @@ export function DataTablePanel({
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState("");
 
-  const { rows: sorted, matchCount } = useMemo(() => {
+  const { rows: sorted, allFiltered, matchCount } = useMemo(() => {
     const term = query.trim().toLowerCase();
     const indexed = points.map((pt, index) => ({
       index,
@@ -47,8 +48,24 @@ export function DataTablePanel({
       else diff = a.label.localeCompare(b.label);
       return ascending ? diff : -diff;
     });
-    return { rows: filtered.slice(0, 100), matchCount: filtered.length };
+    return { rows: filtered.slice(0, 100), allFiltered: filtered, matchCount: filtered.length };
   }, [points, sortKey, ascending, query, hasLabels]);
+
+  function exportFilteredCsv() {
+    const headers = hasLabels ? ["row", xLabel, yLabel, "class"] : ["row", xLabel, yLabel];
+    const csvRows = allFiltered.map((row) =>
+      hasLabels ? [row.index + 1, row.x, row.y, row.label] : [row.index + 1, row.x, row.y],
+    );
+    const blob = new Blob([serializeCsv(headers, csvRows)], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = query.trim() ? "ml-lab-filtered-points.csv" : "ml-lab-dataset-points.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 
   function toggleSort(next: SortKey) {
     if (sortKey === next) setAscending((prev) => !prev);
@@ -92,6 +109,14 @@ export function DataTablePanel({
             {matchCount > 100 ? `first 100 of ${matchCount}` : `${matchCount} match${matchCount === 1 ? "" : "es"}`}
           </span>
         )}
+        <button
+          type="button"
+          className="inline-degree-btn"
+          disabled={matchCount === 0}
+          onClick={exportFilteredCsv}
+        >
+          <Download size={12} aria-hidden="true" /> Export {query.trim() ? `filtered (${matchCount})` : "CSV"}
+        </button>
       </div>
       <div className="table-scroll">
         <table className="comparison-table" aria-label="Active dataset observations">
