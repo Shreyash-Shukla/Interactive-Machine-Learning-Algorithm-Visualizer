@@ -1977,17 +1977,46 @@ function App() {
                 });
               })()}
             </div>}
-            <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
-            <ol className="neighbor-rows">{(knnResult?.neighbors ?? classResult?.neighbors ?? []).map(({ point, distance, index: pointIndex }, rank) => <li key={pointIndex}>
-              <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
-                <div><strong>({format(point.x)}, {format(point.y)})</strong>
-                  {"label" in point && typeof point.label === "string" && <small>{point.label}</small>}</div>
-              </div>
-              <div className="neighbor-value"><small>Distance</small><strong>{format(distance, 4)}</strong></div>
-              <div className="neighbor-value"><small>Contribution</small><strong>{"label" in point ? `+1 vote for ${point.label}` : format(point.y / (knnResult?.neighbors.length ?? 1), 4)}</strong></div>
-            </li>)}</ol>
-            <p className="neighbor-foot">{knnResult ? `Sum of Y / K = ${format(knnResult.prediction, 4)} ${yLabel}` :
-              `Votes: ${classResult?.votes.map(({ label, count }) => `${label} ${count}`).join(" · ")}`}</p>
+            {(() => {
+              const activeNeighbors = knnResult?.neighbors ?? classResult?.neighbors ?? [];
+              const exactMatches = activeNeighbors.filter((n) => n.distance === 0).length;
+              const rawWeights = knnWeighting === "distance"
+                ? activeNeighbors.map((n) => (exactMatches > 0 ? (n.distance === 0 ? 1 : 0) : 1 / n.distance))
+                : activeNeighbors.map(() => 1);
+              const totalWeight = rawWeights.reduce((sum, w) => sum + w, 0) || 1;
+              return (
+                <>
+                  <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
+                  <ol className="neighbor-rows">{activeNeighbors.map(({ point, distance, index: pointIndex }, rank) => {
+                    const share = rawWeights[rank] / totalWeight;
+                    const contribText = "label" in point
+                      ? (knnWeighting === "distance"
+                          ? `${format(share * 100, 1)}% wt → ${point.label}`
+                          : `+1 vote for ${point.label}`)
+                      : (knnWeighting === "distance"
+                          ? `${format(share * point.y, 4)} (${format(share * 100, 1)}%)`
+                          : format(point.y / (activeNeighbors.length || 1), 4));
+                    return (
+                      <li key={pointIndex}>
+                        <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
+                          <div><strong>({format(point.x)}, {format(point.y)})</strong>
+                            {"label" in point && typeof point.label === "string" && <small>{point.label}</small>}</div>
+                        </div>
+                        <div className="neighbor-value"><small>Distance</small><strong>{format(distance, 4)}</strong></div>
+                        <div className="neighbor-value"><small>Contribution</small><strong>{contribText}</strong></div>
+                      </li>
+                    );
+                  })}</ol>
+                  <p className="neighbor-foot">
+                    {knnResult
+                      ? (knnWeighting === "distance"
+                          ? `Inverse-distance weighted average = ${format(knnResult.prediction, 4)} ${yLabel}`
+                          : `Sum of Y / K = ${format(knnResult.prediction, 4)} ${yLabel}`)
+                      : `Votes: ${classResult?.votes.map(({ label, count }) => (knnWeighting === "distance" ? `${label} ${format(count, 2)} wt` : `${label} ${count}`)).join(" · ")}`}
+                  </p>
+                </>
+              );
+            })()}
           </section>}
 
           {centroidResult && classQuery && <section className="panel centroid-details">
