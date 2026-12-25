@@ -60,7 +60,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
-import { compareClassifiers } from "./lib/compare-models";
+import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { topResiduals } from "./lib/residuals";
@@ -302,6 +302,11 @@ function App() {
         )
       : null),
     [algorithm, selectionError, classPoints, classes],
+  );
+  const isRegression = algorithm === "linear" || algorithm === "polynomial" || algorithm === "knn";
+  const regressorBenchmarks = useMemo(
+    () => (isRegression && !selectionError ? compareRegressors(points) : []),
+    [isRegression, selectionError, points],
   );
   const classifierBenchmarks = useMemo(
     () => (isClassification && !selectionError
@@ -2053,6 +2058,48 @@ function App() {
               <span>Final inertia across candidate cluster counts using scaled Euclidean distance · look for the bend where extra clusters add less gain.</span>
             </div></div>
             <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} />
+          </section>}
+          {regressorBenchmarks.length > 0 && <section className="panel comparison-panel">
+            <div className="panel-title"><div>
+              <h3>Compare regressors</h3>
+              <span>Held-out cross-validation error across linear, polynomial, and KNN models · click a model to switch.</span>
+            </div></div>
+            <div className="comparison-scroll">
+              <table className="comparison-table" aria-label="Regressor comparison benchmark">
+                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">CV RMSE</th><th scope="col">CV MAE</th><th scope="col">CV R²</th></tr></thead>
+                <tbody>
+                  {regressorBenchmarks.map((row) => {
+                    const isCurrent =
+                      row.algorithm === algorithm &&
+                      (row.algorithm === "linear" ||
+                        (row.algorithm === "polynomial" && row.settingValue === polyDegree) ||
+                        (row.algorithm === "knn" && row.settingValue === neighbors));
+                    return (
+                      <tr key={row.key}>
+                        <th scope="row">
+                          <button
+                            type="button"
+                            className={`inline-degree-btn${isCurrent ? " is-active" : ""}`}
+                            onClick={() => {
+                              setAlgorithm(row.algorithm);
+                              if (row.algorithm === "polynomial") setPolyDegree(row.settingValue);
+                              if (row.algorithm === "knn") setNeighbors(row.settingValue);
+                              setPlaying(false);
+                            }}
+                          >
+                            {row.name}
+                          </button>
+                        </th>
+                        <td>{row.setting}</td>
+                        <td>{format(row.rmse)}</td>
+                        <td>{format(row.mae)}</td>
+                        <td>{format(row.r2, 3)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>}
           {datasetSummary && <section className="panel dataset-summary-panel">
             <div className="panel-title">

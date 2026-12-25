@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareClassifiers } from "./compare-models";
+import { compareClassifiers, compareRegressors } from "./compare-models";
 
 describe("compareClassifiers", () => {
   it("evaluates and ranks all four local classifiers on labeled data", () => {
@@ -28,5 +28,16 @@ describe("compareClassifiers", () => {
         ["A", "B"],
       ),
     ).toEqual([]);
+  });
+
+  it("ranks regressors by lowest held-out CV RMSE on a curved dataset", () => {
+    const quad = Array.from({ length: 12 }, (_, i) => {
+      const x = i - 5;
+      return { x, y: x * x };
+    });
+    const rows = compareRegressors(quad);
+    expect(rows.length).toBeGreaterThanOrEqual(4);
+    expect(rows[0].key).toMatch(/^polynomial-/);
+    expect(rows[0].rmse).toBeLessThan(1e-3);
   });
 });

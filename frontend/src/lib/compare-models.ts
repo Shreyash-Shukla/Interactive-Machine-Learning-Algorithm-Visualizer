@@ -1,6 +1,8 @@
-import type { LabeledPoint } from "../types";
+import type { LabeledPoint, Point } from "../types";
 import { evaluateClassifier } from "./classifier-eval";
 import type { Classifier } from "./decision-regions";
+import { evaluateKnnRegression } from "./knn";
+import { fitPolynomial, predictPolynomial } from "./polynomial";
 
 export type ClassifierBenchmark = {
   id: Classifier;
@@ -47,4 +49,87 @@ export function compareClassifiers(
     });
   }
   return rows.sort((a, b) => b.accuracy - a.accuracy || a.name.localeCompare(b.name));
+}
+
+export type RegressorBenchmark = {
+  key: string;
+  algorithm: "linear" | "polynomial" | "knn";
+  settingValue: number;
+  name: string;
+  setting: string;
+  rmse: number;
+  mae: number;
+  r2: number | null;
+};
+
+function evalPolyCv(points: Point[], degree: number): { rmse: number; mae: number; r2: number | null } | null {
+  if (points.length <= degree + 1) return null;
+  const foldCount = points.length <= 160 ? points.length : 10;
+  const folds: Point[][] = Array.from({ length: foldCount }, () => []);
+  points.forEach((p, idx) => folds[idx % foldCount].push(p));
+
+  const actuals: number[] = [];
+  const errors: number[] = [];
+  for (let f = 0; f < foldCount; f += 1) {
+    const test = folds[f];
+    if (!test.length) continue;
+    const train = folds.flatMap((g, idx) => (idx === f ? [] : g));
+    const model = fitPolynomial(train, degree);
+    if (!model) continue;
+    for (const p of test) {
+      const err = predictPolynomial(model, p.x) - p.y;
+      if (Number.isFinite(err)) {
+        actuals.push(p.y);
+        errors.push(err);
+      }
+    }
+  }
+  if (!errors.length) return null;
+  const mse = errors.reduce((s, e) => s + e * e, 0) / errors.length;
+  const mae = errors.reduce((s, e) => s + Math.abs(e), 0) / errors.length;
+  const meanY = actuals.reduce((s, y) => s + y, 0) / actuals.length;
+  const ssTot = actuals.reduce((s, y) => s + (y - meanY) ** 2, 0);
+  const ssRes = errors.reduce((s, e) => s + e * e, 0);
+  return { rmse: Math.sqrt(mse), mae, r2: ssTot > 0 ? 1 - ssRes / ssTot : null };
+}
+
+/** Compare linear, polynomial (deg 2–3), and KNN (K=3, 5) regressors by held-out CV RMSE. */
+export function compareRegressors(points: Point[]): RegressorBenchmark[] {
+  const rows: RegressorBenchmark[] = [];
+
+  for (const [degree, algorithm, name, setting] of [
+    [1, "linear", "Linear regression", "OLS benchmark"],
+    [2, "polynomial", "Polynomial regression", "Degree 2"],
+    [3, "polynomial", "Polynomial regression", "Degree 3"],
+  ] as const) {
+    const result = evalPolyCv(points, degree);
+    if (result) {
+      rows.push({
+        key: `${algorithm}-${degree}`,
+        algorithm,
+        settingValue: degree,
+        name,
+        setting,
+        ...result,
+      });
+    }
+  }
+
+  for (const k of [3, 5]) {
+    const result = evaluateKnnRegression(points, k);
+    if (result) {
+      rows.push({
+        key: `knn-${k}`,
+        algorithm: "knn",
+        settingValue: k,
+        name: "KNN regression",
+        setting: `K = ${k}`,
+        rmse: result.rmse,
+        mae: result.mae,
+        r2: result.r2,
+      });
+    }
+  }
+
+  return rows.sort((a, b) => a.rmse - b.rmse);
 }
