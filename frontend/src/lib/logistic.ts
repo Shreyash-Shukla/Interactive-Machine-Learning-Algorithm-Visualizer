@@ -20,6 +20,7 @@ export function predictLogistic(
   snapshot: LogisticSnapshot,
   query: Point,
   classes: [string, string],
+  threshold = 0.5,
 ): LogisticPrediction {
   if (![query.x, query.y].every((value) => Number.isFinite(value) && Math.abs(value) <= 1e12)) {
     throw new Error("Enter finite feature values within ±1e12.");
@@ -27,7 +28,7 @@ export function predictLogistic(
   const logit = snapshot.w1 * query.x + snapshot.w2 * query.y + snapshot.bias;
   const probabilityPositive = sigmoid(logit);
   return {
-    prediction: probabilityPositive >= 0.5 ? classes[1] : classes[0],
+    prediction: probabilityPositive >= threshold ? classes[1] : classes[0],
     probabilityPositive,
     probabilityNegative: 1 - probabilityPositive,
     logit,
@@ -244,6 +245,7 @@ export function computeRocCurve(
 export function logisticDecisionRegions(
   points: LabeledPoint[],
   snapshot: LogisticSnapshot,
+  threshold = 0.5,
 ): DecisionRegions | null {
   if (snapshot.w1 === 0 && snapshot.w2 === 0) return null;
   const columns = 28;
@@ -262,7 +264,7 @@ export function logisticDecisionRegions(
       const x = minX + (col + 0.5) * (maxX - minX) / columns;
       const y = minY + (row + 0.5) * (maxY - minY) / rows;
       const logit = snapshot.w1 * x + snapshot.w2 * y + snapshot.bias;
-      cells.push([x, y, logit >= 0 ? 1 : 0]);
+      cells.push([x, y, sigmoid(logit) >= threshold ? 1 : 0]);
     }
   }
   return { cells, columns, rows };

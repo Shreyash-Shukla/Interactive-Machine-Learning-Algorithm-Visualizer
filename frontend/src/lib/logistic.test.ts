@@ -32,6 +32,8 @@ describe("logistic regression helpers", () => {
     const boundary = predictLogistic(sampleSnapshot, { x: 5, y: 5 }, ["No", "Yes"]);
     expect(boundary.probabilityPositive).toBe(0.5);
     expect(boundary.prediction).toBe("Yes");
+    expect(predictLogistic(sampleSnapshot, { x: 5, y: 5 }, ["No", "Yes"], 0.7).prediction).toBe("No");
+    expect(predictLogistic(sampleSnapshot, { x: 5, y: 5 }, ["No", "Yes"], 0.3).prediction).toBe("Yes");
   });
 
   it("clips decision boundary segment cleanly to visible box bounds", () => {

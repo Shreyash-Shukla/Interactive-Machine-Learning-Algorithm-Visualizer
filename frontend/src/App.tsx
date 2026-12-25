@@ -286,10 +286,10 @@ function App() {
   const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
     ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam, knnWeighting)
     : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
-      ? logisticDecisionRegions(classPoints, logisticSnapshot)
+      ? logisticDecisionRegions(classPoints, logisticSnapshot, logisticThreshold)
       : algorithm === "perceptron" && showDecisionRegions && !selectionError && perceptronSnapshot
         ? logisticDecisionRegions(classPoints, perceptronSnapshot)
-        : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, knnWeighting, logisticSnapshot, perceptronSnapshot]);
+        : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, knnWeighting, logisticSnapshot, logisticThreshold, perceptronSnapshot]);
   const naiveBayesModel = useMemo(
     () => (algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints) : null),
     [algorithm, selectionError, classPoints],
@@ -312,7 +312,7 @@ function App() {
   const treeResult = algorithm === "decision-tree" && !selectionError && decisionTree && classQuery
     ? predictDecisionTree(decisionTree, classQuery) : null;
   const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
-    ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
+    ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]], logisticThreshold) : null;
   const perceptronPrediction = algorithm === "perceptron" && !selectionError && perceptronSnapshot && classQuery && displayClasses.length === 2
     ? (() => {
         const score = perceptronSnapshot.w1 * classQuery.x + perceptronSnapshot.w2 * classQuery.y + perceptronSnapshot.bias;
