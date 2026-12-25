@@ -877,6 +877,7 @@ function App() {
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
+                showCentroidLinks={algorithm === "centroid"}
                 splitTree={decisionTree}
                 regions={regions}
                 xLabel={xLabel} yLabel={yLabel}

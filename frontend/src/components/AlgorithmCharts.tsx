@@ -15,6 +15,7 @@ import type { DecisionRegions } from "../lib/decision-regions";
 import { logisticBoundarySegment } from "../lib/logistic";
 import { treeSplitSegments, type TreeNode } from "../lib/decision-tree";
 import { formatQueryCoordinate } from "../lib/chart-query";
+import { buildCentroidLinks, buildNeighborLinks, type QueryLink } from "../lib/query-links";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -136,6 +137,35 @@ function regionSeries(regions: DecisionRegions | null) {
   }];
 }
 
+function linkSeries(links: QueryLink[], name: string, primaryColor = "#f5f5f3", secondaryColor = "#9d9da5") {
+  if (!links.length) return [];
+  const renderLink: CustomSeriesRenderItem = (_params, api) => {
+    const start = api.coord([Number(api.value(0)), Number(api.value(1))]);
+    const end = api.coord([Number(api.value(2)), Number(api.value(3))]);
+    const primary = Number(api.value(4)) === 1;
+    return {
+      type: "line",
+      shape: { x1: start[0], y1: start[1], x2: end[0], y2: end[1] },
+      style: {
+        stroke: primary ? primaryColor : secondaryColor,
+        lineWidth: primary ? 1.7 : 1.2,
+        lineDash: primary ? [4, 3] : [3, 4],
+        opacity: primary ? 0.8 : 0.45,
+      },
+    };
+  };
+  return [{
+    name,
+    type: "custom" as const,
+    silent: true,
+    animation: false,
+    data: links,
+    renderItem: renderLink,
+    zlevel: 1,
+    z: 3,
+  }];
+}
+
 function classPointSeries(points: LabeledPoint[], classes: string[]) {
   return classes.map((label, index) => ({
     name: label,
@@ -192,9 +222,13 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
       }
     : undefined);
   const chosen = new Set(neighbors.map((neighbor) => neighbor.index));
+  const links = query !== null && prediction !== null
+    ? buildNeighborLinks({ x: query, y: prediction }, neighbors.map(({ point }) => point))
+    : [];
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query === null ? [] : [query], prediction === null ? [] : [prediction]),
     series: [
+      ...linkSeries(links, "Neighbor distances", colors[0]),
       { name: "Other points", type: "scatter", data: points.filter((_, index) => !chosen.has(index)).map((point) => [point.x, point.y]),
         symbolSize: 9, itemStyle: { color: "#e6e6e8", opacity: 0.65 } },
       { name: "Nearest neighbors", type: "scatter", data: neighbors.map(({ point }) => [point.x, point.y]),
@@ -209,19 +243,28 @@ export function KnnChart({ points, query, prediction, neighbors, xLabel, yLabel,
   </div>;
 }
 
-export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], splitTree = null, regions, xLabel, yLabel, onSelectPoint }: {
+export function ClassificationChart({ points, classes, query, prediction, neighbors, centroids = [], showCentroidLinks = false, splitTree = null, regions, xLabel, yLabel, onSelectPoint }: {
   points: LabeledPoint[]; classes: string[]; query: Point | null; prediction: string | null;
-  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; splitTree?: TreeNode | null; regions: DecisionRegions | null; xLabel: string; yLabel: string;
+  neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; showCentroidLinks?: boolean; splitTree?: TreeNode | null; regions: DecisionRegions | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
   const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
   const splitSegments = splitTree ? treeSplitSegments(splitTree, minX, maxX, minY, maxY) : [];
+  const links = query
+    ? neighbors.length
+      ? buildNeighborLinks(query, neighbors.map(({ point }) => point))
+      : showCentroidLinks && centroids.length
+        ? buildCentroidLinks(query, centroids, prediction)
+        : []
+    : [];
+  const winningColor = prediction ? classificationColors[classes.indexOf(prediction)] ?? "#f5f5f3" : "#f5f5f3";
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
     series: [
       ...regionSeries(regions),
+      ...linkSeries(links, neighbors.length ? "Neighbor distances" : "Center distances", winningColor),
       ...splitSegments.map((segment, index) => ({
         name: `Split ${index + 1}`,
         type: "line" as const,
