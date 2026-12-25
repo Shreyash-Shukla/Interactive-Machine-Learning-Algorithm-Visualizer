@@ -10,8 +10,19 @@ describe("KNN classification", () => {
   it("predicts by majority vote over the nearest points", () => {
     const result = classifyKnn(points, { x: 1, y: 0.2 }, 3);
     expect(result.prediction).toBe("A");
-    expect(result.votes).toEqual([{ label: "A", count: 2 }, { label: "B", count: 1 }]);
+    expect(result.votes).toEqual([{ label: "A", count: 2, weight: 2 }, { label: "B", count: 1, weight: 1 }]);
     expect(result.neighbors.map((neighbor) => neighbor.index)).toEqual([0, 1, 2]);
+  });
+
+  it("supports inverse-distance weighting so a very close point beats distant majority", () => {
+    const pts = [
+      { x: 0, y: 0, label: "Near" },
+      { x: 10, y: 0, label: "Far" },
+      { x: 10.1, y: 0, label: "Far" },
+    ];
+    expect(classifyKnn(pts, { x: 0.2, y: 0 }, 3, "uniform").prediction).toBe("Far");
+    expect(classifyKnn(pts, { x: 0.2, y: 0 }, 3, "distance").prediction).toBe("Near");
+    expect(classifyKnn(pts, { x: 0, y: 0 }, 3, "distance").prediction).toBe("Near");
   });
 
   it("scales both features and breaks tied votes by the closest neighbor", () => {

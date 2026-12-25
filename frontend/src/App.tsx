@@ -30,7 +30,7 @@ import {
 import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
 import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateClassificationSelection, validateSelection } from "./lib/dataset";
 import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn";
-import { classifyKnn } from "./lib/knn-classification";
+import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
@@ -124,6 +124,7 @@ function App() {
   const [clusters, setClusters] = useState(3);
   const [maxIterations, setMaxIterations] = useState(20);
   const [neighbors, setNeighbors] = useState(initialUrl.k ?? 3);
+  const [knnWeighting, setKnnWeighting] = useState<KnnWeighting>("uniform");
   const [treeDepth, setTreeDepth] = useState(initialUrl.depth ?? 3);
   const [polyDegree, setPolyDegree] = useState(initialUrl.degree ?? 2);
   const [polyAlpha, setPolyAlpha] = useState(0);
@@ -266,7 +267,7 @@ function App() {
   const classY = numeric(classInputY);
   const classQuery = classX !== null && classY !== null ? { x: classX, y: classY } : null;
   const classResult = algorithm === "knn-class" && !selectionError && classQuery && classPoints.length >= neighbors
-    ? classifyKnn(classPoints, classQuery, neighbors) : null;
+    ? classifyKnn(classPoints, classQuery, neighbors, knnWeighting) : null;
   const classes = useMemo(() => [...new Set(classPoints.map((point) => point.label))], [classPoints]);
   const displayClasses = algorithm === "logistic" && logisticTraining ? logisticTraining.classes
     : algorithm === "perceptron" && perceptronTraining ? perceptronTraining.classes
@@ -334,10 +335,10 @@ function App() {
       return findMisclassifiedPoints(classPoints, (pt) => classifyCentroid(classPoints, pt).prediction);
     }
     if (algorithm === "knn-class" && classPoints.length >= neighbors) {
-      return findMisclassifiedPoints(classPoints, (pt) => classifyKnn(classPoints, pt, neighbors).prediction);
+      return findMisclassifiedPoints(classPoints, (pt) => classifyKnn(classPoints, pt, neighbors, knnWeighting).prediction);
     }
     return [];
-  }, [selectionError, usesLabeledData, classPoints, algorithm, perceptronSnapshot, logisticSnapshot, displayClasses, logisticThreshold, decisionTree, naiveBayesModel, neighbors]);
+  }, [selectionError, usesLabeledData, classPoints, algorithm, perceptronSnapshot, logisticSnapshot, displayClasses, logisticThreshold, decisionTree, naiveBayesModel, neighbors, knnWeighting]);
   const logisticEval = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
       ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
@@ -1726,12 +1727,23 @@ function App() {
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
               </div>
             </div>
-            {algorithm === "knn-class" && <div className="prediction-settings">
-              <label className="field-label" htmlFor="class-neighbor-count">Nearest neighbors (K)</label>
-              <div className="select-wrap">
-                <select id="class-neighbor-count" value={neighbors} onChange={(event) => setNeighbors(Number(event.target.value))}>
-                  {[1, 3, 5, 7, 9].map((value) => <option key={value} value={value}>{value} neighbors</option>)}
-                </select><ChevronDown size={16} />
+            {algorithm === "knn-class" && <div className="column-grid">
+              <div>
+                <label className="field-label" htmlFor="class-neighbor-count">Nearest neighbors (K)</label>
+                <div className="select-wrap">
+                  <select id="class-neighbor-count" value={neighbors} onChange={(event) => setNeighbors(Number(event.target.value))}>
+                    {[1, 3, 5, 7, 9].map((value) => <option key={value} value={value}>{value} neighbors</option>)}
+                  </select><ChevronDown size={16} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="class-knn-weight">Weighting</label>
+                <div className="select-wrap">
+                  <select id="class-knn-weight" value={knnWeighting} onChange={(event) => setKnnWeighting(event.target.value as KnnWeighting)}>
+                    <option value="uniform">Uniform</option>
+                    <option value="distance">Inverse distance (1/d)</option>
+                  </select><ChevronDown size={16} />
+                </div>
               </div>
             </div>}
             {algorithm === "decision-tree" && <div className="prediction-settings">
@@ -1796,22 +1808,27 @@ function App() {
                 "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
             </div></div>
             {classResult && <div className="importance-bars" aria-label="Neighbor vote share">
-              {classResult.votes.map((vote) => {
-                const total = classResult.neighbors.length || 1;
-                const pct = (vote.count / total) * 100;
-                const color = classificationColors[classes.indexOf(vote.label) % classificationColors.length];
-                return (
-                  <div className="importance-row" key={vote.label}>
-                    <span className="importance-label vote-label-dot">
-                      <i style={{ backgroundColor: color }} /> {vote.label}
-                    </span>
-                    <div className="importance-track">
-                      <div className="importance-fill" style={{ width: `${pct}%`, backgroundColor: color }} />
+              {(() => {
+                const totalWeight = classResult.votes.reduce((s, v) => s + v.weight, 0) || 1;
+                return classResult.votes.map((vote) => {
+                  const total = classResult.neighbors.length || 1;
+                  const pct = (vote.weight / totalWeight) * 100;
+                  const color = classificationColors[classes.indexOf(vote.label) % classificationColors.length];
+                  return (
+                    <div className="importance-row" key={vote.label}>
+                      <span className="importance-label vote-label-dot">
+                        <i style={{ backgroundColor: color }} /> {vote.label}
+                      </span>
+                      <div className="importance-track">
+                        <div className="importance-fill" style={{ width: `${pct}%`, backgroundColor: color }} />
+                      </div>
+                      <span className="importance-val">
+                        {knnWeighting === "distance" ? `${format(pct, 1)}% wt` : `${vote.count}/${total} (${format(pct, 0)}%)`}
+                      </span>
                     </div>
-                    <span className="importance-val">{vote.count}/{total} ({format(pct, 0)}%)</span>
-                  </div>
-                );
-              })}
+                  );
+                });
+              })()}
             </div>}
             <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
             <ol className="neighbor-rows">{(knnResult?.neighbors ?? classResult?.neighbors ?? []).map(({ point, distance, index: pointIndex }, rank) => <li key={pointIndex}>
