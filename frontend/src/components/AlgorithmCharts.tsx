@@ -222,9 +222,9 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
   </div>;
 }
 
-export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurve = false, xLabel, yLabel, onSelectX }: {
+export function KnnChart({ points, query, prediction, neighbors, k = 3, weighting = "uniform", showCurve = false, xLabel, yLabel, onSelectX }: {
   points: Point[]; query: number | null; prediction: number | null; neighbors: Neighbor[];
-  k?: number; showCurve?: boolean; xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
+  k?: number; weighting?: "uniform" | "distance"; showCurve?: boolean; xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
 }) {
   const palette = useChartPalette();
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(onSelectX
@@ -235,7 +235,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurv
     : undefined);
   const chosen = new Set(neighbors.map((neighbor) => neighbor.index));
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query === null ? [] : [query])]);
-  const curve = showCurve && points.length >= k ? knnCurvePoints(points, k, minX, maxX, 160) : [];
+  const curve = showCurve && points.length >= k ? knnCurvePoints(points, k, minX, maxX, 160, weighting) : [];
   const links = query !== null && prediction !== null
     ? buildNeighborLinks({ x: query, y: prediction }, neighbors.map(({ point }) => point))
     : [];

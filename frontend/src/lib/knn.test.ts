@@ -44,4 +44,11 @@ describe("KNN regression", () => {
     expect(sweep.map((row) => row.k)).toEqual([1, 3]);
     expect(evaluateKnnRegression(points, 3)).toBeNull();
   });
+
+  it("supports inverse-distance weighting and exact match hits", () => {
+    const pts = [{ x: 0, y: 10 }, { x: 10, y: 110 }];
+    expect(predictKnn(pts, 1, 2, "uniform").prediction).toBe(60);
+    expect(predictKnn(pts, 1, 2, "distance").prediction).toBeCloseTo(20, 6);
+    expect(predictKnn(pts, 0, 2, "distance").prediction).toBe(10);
+  });
 });

@@ -2,7 +2,12 @@ import type { Point } from "../types";
 
 export type Neighbor = { index: number; point: Point; distance: number };
 
-export function predictKnn(points: Point[], query: number, k: number): {
+export function predictKnn(
+  points: Point[],
+  query: number,
+  k: number,
+  weighting: "uniform" | "distance" = "uniform",
+): {
   prediction: number;
   neighbors: Neighbor[];
 } {
@@ -14,10 +19,27 @@ export function predictKnn(points: Point[], query: number, k: number): {
     .map((point, index) => ({ index, point, distance: Math.abs(point.x - query) }))
     .sort((a, b) => a.distance - b.distance || a.index - b.index)
     .slice(0, k);
-  return {
-    prediction: neighbors.reduce((sum, item) => sum + item.point.y, 0) / k,
-    neighbors,
-  };
+  if (weighting === "uniform") {
+    return {
+      prediction: neighbors.reduce((sum, item) => sum + item.point.y, 0) / k,
+      neighbors,
+    };
+  }
+  const exact = neighbors.filter((item) => item.distance === 0);
+  if (exact.length > 0) {
+    return {
+      prediction: exact.reduce((sum, item) => sum + item.point.y, 0) / exact.length,
+      neighbors,
+    };
+  }
+  let weightedSum = 0;
+  let totalWeight = 0;
+  for (const item of neighbors) {
+    const w = 1 / item.distance;
+    weightedSum += w * item.point.y;
+    totalWeight += w;
+  }
+  return { prediction: weightedSum / totalWeight, neighbors };
 }
 
 /** Sample the KNN regression prediction curve evenly across [minX, maxX]. */
@@ -27,6 +49,7 @@ export function knnCurvePoints(
   minX: number,
   maxX: number,
   steps = 160,
+  weighting: "uniform" | "distance" = "uniform",
 ): [number, number][] {
   if (!Number.isInteger(k) || k < 1 || k > 9 || k > points.length) return [];
   const lo = Math.max(-1e12, Math.min(minX, maxX));
@@ -36,7 +59,7 @@ export function knnCurvePoints(
   const result: [number, number][] = [];
   for (let i = 0; i <= count; i += 1) {
     const x = lo + ((hi - lo) * i) / count;
-    result.push([x, predictKnn(points, x, k).prediction]);
+    result.push([x, predictKnn(points, x, k, weighting).prediction]);
   }
   return result;
 }
@@ -57,7 +80,11 @@ export type KnnSweepRow = {
 };
 
 /** Evaluate KNN regression using leave-one-out (N <= 250) or 10-fold CV. */
-export function evaluateKnnRegression(points: Point[], k: number): KnnRegressionEval | null {
+export function evaluateKnnRegression(
+  points: Point[],
+  k: number,
+  weighting: "uniform" | "distance" = "uniform",
+): KnnRegressionEval | null {
   if (!Number.isInteger(k) || k < 1 || k > 9 || points.length <= k || points.length < 3) return null;
   const method: KnnRegressionEval["method"] = points.length <= 250 ? "leave-one-out" : "10-fold";
   const foldCount = method === "leave-one-out" ? points.length : 10;
@@ -74,7 +101,7 @@ export function evaluateKnnRegression(points: Point[], k: number): KnnRegression
     const train = folds.flatMap((group, idx) => (idx === fold ? [] : group));
     if (train.length < k) continue;
     for (const point of test) {
-      const predicted = predictKnn(train, point.x, k).prediction;
+      const predicted = predictKnn(train, point.x, k, weighting).prediction;
       actuals.push(point.y);
       errors.push(predicted - point.y);
     }
@@ -90,10 +117,14 @@ export function evaluateKnnRegression(points: Point[], k: number): KnnRegression
 }
 
 /** Sweep held-out KNN regression RMSE/MAE/R2 across candidate K values. */
-export function sweepKnnRegression(points: Point[], ks: readonly number[]): KnnSweepRow[] {
+export function sweepKnnRegression(
+  points: Point[],
+  ks: readonly number[],
+  weighting: "uniform" | "distance" = "uniform",
+): KnnSweepRow[] {
   const rows: KnnSweepRow[] = [];
   for (const k of ks) {
-    const evalResult = evaluateKnnRegression(points, k);
+    const evalResult = evaluateKnnRegression(points, k, weighting);
     if (evalResult) {
       rows.push({ k, rmse: evalResult.rmse, mae: evalResult.mae, r2: evalResult.r2 });
     }

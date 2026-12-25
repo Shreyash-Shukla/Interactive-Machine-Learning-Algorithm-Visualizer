@@ -228,7 +228,7 @@ function App() {
     ? training.final_slope * linearX + training.final_intercept : null;
   const knnX = numeric(knnInput);
   const knnResult = algorithm === "knn" && !selectionError && knnX !== null && points.length >= neighbors
-    ? predictKnn(points, knnX, neighbors) : null;
+    ? predictKnn(points, knnX, neighbors, knnWeighting) : null;
   const polyModel = useMemo(
     () => (algorithm === "polynomial" && !selectionError ? fitPolynomial(points, polyDegree, polyAlpha) : null),
     [algorithm, selectionError, points, polyDegree, polyAlpha],
@@ -256,12 +256,12 @@ function App() {
       .slice(0, 5);
   }, [polyResiduals]);
   const knnEval = useMemo(
-    () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors) : null),
-    [algorithm, selectionError, points, neighbors],
+    () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors, knnWeighting) : null),
+    [algorithm, selectionError, points, neighbors, knnWeighting],
   );
   const knnSweep = useMemo(
-    () => (algorithm === "knn" && !selectionError ? sweepKnnRegression(points, [1, 3, 5, 7, 9]) : null),
-    [algorithm, selectionError, points],
+    () => (algorithm === "knn" && !selectionError ? sweepKnnRegression(points, [1, 3, 5, 7, 9], knnWeighting) : null),
+    [algorithm, selectionError, points, knnWeighting],
   );
   const classX = numeric(classInputX);
   const classY = numeric(classInputY);
@@ -1410,7 +1410,7 @@ function App() {
             /> : algorithm === "dbscan" && dbscanResult ? <DbscanChart
               points={points} result={dbscanResult} xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
-              neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
+              neighbors={knnResult?.neighbors ?? []} k={neighbors} weighting={knnWeighting} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" || algorithm === "perceptron" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot}
                 regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []}
@@ -1689,12 +1689,23 @@ function App() {
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
               </div>
             </div>
-            <div className="prediction-settings">
-              <label className="field-label" htmlFor="neighbor-count">Nearest neighbors (K)</label>
-              <div className="select-wrap">
-                <select id="neighbor-count" value={neighbors} onChange={(event) => setNeighbors(Number(event.target.value))}>
-                  {[1, 3, 5, 7, 9].map((value) => <option key={value} value={value}>{value} neighbors</option>)}
-                </select><ChevronDown size={16} />
+            <div className="column-grid">
+              <div>
+                <label className="field-label" htmlFor="neighbor-count">Nearest neighbors (K)</label>
+                <div className="select-wrap">
+                  <select id="neighbor-count" value={neighbors} onChange={(event) => setNeighbors(Number(event.target.value))}>
+                    {[1, 3, 5, 7, 9].map((value) => <option key={value} value={value}>{value} neighbors</option>)}
+                  </select><ChevronDown size={16} />
+                </div>
+              </div>
+              <div>
+                <label className="field-label" htmlFor="reg-knn-weight">Weighting</label>
+                <div className="select-wrap">
+                  <select id="reg-knn-weight" value={knnWeighting} onChange={(event) => setKnnWeighting(event.target.value as KnnWeighting)}>
+                    <option value="uniform">Uniform</option>
+                    <option value="distance">Inverse distance (1/d)</option>
+                  </select><ChevronDown size={16} />
+                </div>
               </div>
             </div>
             <div className="prediction-row">
