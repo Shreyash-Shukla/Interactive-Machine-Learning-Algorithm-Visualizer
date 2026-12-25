@@ -2290,6 +2290,18 @@ function App() {
                 <div className="metric"><span>Clusters</span><strong>{clusterTraining?.settings.clusters ?? clusters}</strong><small>Requested groups</small></div>
                 <div className="metric"><span>Assigned points</span><strong>{clusterSnapshot?.assignments.length ?? "—"}</strong><small>From the selected data</small></div>
               </div>
+              {clusterTraining && clusterTraining.snapshots.length >= 2 && (() => {
+                const start = clusterTraining.snapshots[0].inertia;
+                const end = clusterTraining.snapshots[clusterTraining.snapshots.length - 1].inertia;
+                const drop = start > 0 ? Math.max(0, ((start - end) / start) * 100) : 0;
+                const early = clusterTraining.total_iterations < clusterTraining.settings.max_iterations;
+                return (
+                  <div className="convergence-strip" aria-label="K-Means convergence summary">
+                    <span className="class-balance-chip"><strong>Status</strong><span>{early ? "Converged early" : "Hit max iterations"}</span></span>
+                    <span className="class-balance-chip"><strong>Inertia drop</strong><span>{format(drop, 1)}% ({format(start)} → {format(end)})</span></span>
+                  </div>
+                );
+              })()}
             </section>
             <section className="panel loss-panel">
               <div className="panel-title"><div><h3>Inertia over time</h3><span>Lower values mean points are closer to their centers.</span></div></div>
