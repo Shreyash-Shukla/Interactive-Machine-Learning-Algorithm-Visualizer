@@ -42,7 +42,7 @@ import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterC
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { ThemeContext } from "./components/ThemeContext";
-import { nextTheme, type Theme } from "./lib/theme";
+import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
@@ -121,7 +121,7 @@ function App() {
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const [copiedSummary, setCopiedSummary] = useState(false);
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -265,6 +265,10 @@ function App() {
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
       : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult
         : algorithm === "decision-tree" ? treeResult : naiveBayesResult);
+
+  useEffect(() => {
+    saveTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!playing || !playback) return;

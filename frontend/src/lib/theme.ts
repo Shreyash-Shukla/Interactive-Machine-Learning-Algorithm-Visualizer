@@ -1,5 +1,27 @@
 export type Theme = "dark" | "light";
 
+export const THEME_STORAGE_KEY = "ml-lab-theme";
+
+export function loadInitialTheme(): Theme {
+  if (typeof window === "undefined") return "dark";
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage access errors in private or restricted contexts.
+  }
+  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+export function saveTheme(theme: Theme): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export type ChartPalette = {
   axisLine: string;
   axisLabel: string;
