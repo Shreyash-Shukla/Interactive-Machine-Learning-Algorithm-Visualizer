@@ -32,6 +32,7 @@ import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree,
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
+import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -170,20 +171,21 @@ function App() {
     : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
       ? logisticDecisionRegions(classPoints, logisticSnapshot)
       : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, logisticSnapshot]);
+  const naiveBayesModel = useMemo(
+    () => (algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints) : null),
+    [algorithm, selectionError, classPoints],
+  );
   const centroids = algorithm === "centroid" && !selectionError ? fitCentroids(classPoints)
-    : algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints).centroids : [];
+    : naiveBayesModel ? naiveBayesModel.centroids : [];
   const decisionTree = useMemo(
     () => (algorithm === "decision-tree" && !selectionError ? fitDecisionTree(classPoints, treeDepth) : null),
     [algorithm, selectionError, classPoints, treeDepth],
   );
   const treeSummary = useMemo(() => (decisionTree ? summarizeTree(decisionTree) : null), [decisionTree]);
   const treeImportance = useMemo(() => (decisionTree ? featureImportance(decisionTree) : null), [decisionTree]);
-  const activeTreeDirections = useMemo(
-    () => (decisionTree && algorithm === "decision-tree" && !selectionError && classX !== null && classY !== null
-      ? traceTreePath(decisionTree, { x: classX, y: classY })
-      : undefined),
-    [decisionTree, algorithm, selectionError, classX, classY],
-  );
+  const activeTreeDirections = decisionTree && algorithm === "decision-tree" && !selectionError && classQuery
+    ? traceTreePath(decisionTree, classQuery)
+    : undefined;
   const centroidResult = algorithm === "centroid" && !selectionError && classQuery
     ? classifyCentroid(classPoints, classQuery) : null;
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
@@ -1126,6 +1128,21 @@ function App() {
               <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
             </li>)}</ol>
             <p className="neighbor-foot">Predicted {centroidResult.prediction} ({format(centroidResult.distances[0].distance, 4)} scaled units away). Each axis is divided by its training range before computing Euclidean distance.</p>
+          </section>}
+
+          {algorithm === "naive-bayes" && naiveBayesModel && <section className="panel bayes-curves-panel">
+            <div className="panel-title"><div><h3>Learned Gaussian distributions</h3>
+              <span>Each bell curve shows how likely {xLabel} and {yLabel} values are within each class{classQuery ? " · dashed line marks your query" : ""}.</span>
+            </div></div>
+            <BayesDensityCharts
+              classes={naiveBayesModel.classes}
+              classOrder={classes.slice(0, 8)}
+              xValues={classPoints.map((p) => p.x)}
+              yValues={classPoints.map((p) => p.y)}
+              xLabel={xLabel}
+              yLabel={yLabel}
+              query={classQuery}
+            />
           </section>}
 
           {naiveBayesResult && <section className="panel bayes-details">

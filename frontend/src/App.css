@@ -290,6 +290,10 @@
 .neighbor-value small { display: none; }
 .neighbor-foot { margin: 12px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .bayes-details { margin-top: 12px; padding: 17px 19px 15px; }
+.bayes-curves-panel { margin-top: 12px; padding: 17px 19px 12px; }
+.density-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.density-chart-item { min-width: 0; }
+.density-chart-title { color: #d4d4d8; font-size: 12px; font-weight: 550; margin-bottom: 2px; }
 .bayes-rows { margin-top: 14px; }
 .bayes-row { padding: 12px 0; border-top: 1px solid var(--line); }
 .bayes-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -449,6 +453,7 @@
   .neighbor-value { text-align: left; }
   .neighbor-value small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
   .bayes-factors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .density-grid { grid-template-columns: 1fr; }
   .bayes-factors > div:first-child { grid-column: 1 / -1; }
   .eval-head { flex-direction: column; gap: 10px; }
   .eval-score { text-align: left; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown } from "./bayes-breakdown";
-import { classifyNaiveBayes } from "./naive-bayes";
+import { bayesBreakdown, gaussianCurveSamples } from "./bayes-breakdown";
+import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
   it("matches the model's likelihood and normalized posterior for every class", () => {
@@ -31,5 +31,21 @@ describe("bayesBreakdown", () => {
     expect(() => bayesBreakdown({ ...result, stats: [] }, { x: 0.5, y: 0.5 })).toThrow(
       /Class statistics are missing/,
     );
+  });
+
+  it("samples Gaussian density curves peaking near each class mean", () => {
+    const points = [
+      { x: 0, y: 1, label: "A" }, { x: 2, y: 3, label: "A" },
+      { x: 8, y: 1, label: "B" }, { x: 10, y: 3, label: "B" },
+    ];
+    const model = fitNaiveBayes(points);
+    const set = gaussianCurveSamples(model.classes, "x", points.map((p) => p.x), 5, 80);
+    expect(set.curves).toHaveLength(2);
+    expect(set.curves[0].points).toHaveLength(81);
+    const peakA = set.curves[0].points.reduce((best, p) => (p[1] > best[1] ? p : best));
+    const peakB = set.curves[1].points.reduce((best, p) => (p[1] > best[1] ? p : best));
+    expect(peakA[0]).toBeCloseTo(1, 0);
+    expect(peakB[0]).toBeCloseTo(9, 0);
+    expect(set.maxDensity).toBeGreaterThan(0);
   });
 });

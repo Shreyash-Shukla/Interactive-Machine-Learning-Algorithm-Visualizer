@@ -1,5 +1,5 @@
 import type { Point } from "../types";
-import { gaussianLogPdf, type NaiveBayesResult } from "./naive-bayes";
+import { gaussianLogPdf, type NaiveBayesClassStats, type NaiveBayesResult } from "./naive-bayes";
 
 export type BayesEvidence = {
   label: string;
@@ -7,6 +7,18 @@ export type BayesEvidence = {
   logDensityX: number;
   logDensityY: number;
   posterior: number;
+};
+
+export type GaussianCurve = {
+  label: string;
+  points: [number, number][];
+};
+
+export type GaussianCurveSet = {
+  min: number;
+  max: number;
+  maxDensity: number;
+  curves: GaussianCurve[];
 };
 
 export function bayesBreakdown(result: NaiveBayesResult, query: Point): BayesEvidence[] {
@@ -22,4 +34,46 @@ export function bayesBreakdown(result: NaiveBayesResult, query: Point): BayesEvi
       posterior: probability,
     };
   });
+}
+
+/** Sample 1D Gaussian probability density curves per class across a feature range. */
+export function gaussianCurveSamples(
+  classes: readonly NaiveBayesClassStats[],
+  feature: "x" | "y",
+  dataValues: readonly number[],
+  queryValue: number | null = null,
+  steps = 96,
+): GaussianCurveSet {
+  const meanOf = (cls: NaiveBayesClassStats) => (feature === "x" ? cls.meanX : cls.meanY);
+  const varOf = (cls: NaiveBayesClassStats) => (feature === "x" ? cls.varianceX : cls.varianceY);
+
+  const rangeCandidates = [...dataValues];
+  if (queryValue !== null && Number.isFinite(queryValue)) rangeCandidates.push(queryValue);
+  for (const cls of classes) {
+    const mean = meanOf(cls);
+    const std = Math.sqrt(varOf(cls));
+    rangeCandidates.push(mean - 2.5 * std, mean + 2.5 * std);
+  }
+  const rawMin = Math.min(...rangeCandidates);
+  const rawMax = Math.max(...rangeCandidates);
+  const pad = (rawMax - rawMin || 1) * 0.06;
+  const min = rawMin - pad;
+  const max = rawMax + pad;
+  const count = Math.max(8, steps);
+
+  let maxDensity = 0;
+  const curves: GaussianCurve[] = classes.map((cls) => {
+    const mean = meanOf(cls);
+    const variance = varOf(cls);
+    const points: [number, number][] = [];
+    for (let i = 0; i <= count; i += 1) {
+      const value = min + ((max - min) * i) / count;
+      const density = Math.exp(gaussianLogPdf(value, mean, variance));
+      if (density > maxDensity) maxDensity = density;
+      points.push([value, density]);
+    }
+    return { label: cls.label, points };
+  });
+
+  return { min, max, maxDensity: maxDensity || 1, curves };
 }
