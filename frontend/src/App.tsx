@@ -34,7 +34,7 @@ import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
-import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
+import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
@@ -150,6 +150,7 @@ function App() {
   const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedRules, setCopiedRules] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -1801,9 +1802,25 @@ function App() {
           </section>}
 
           {decisionTree && treeSummary && <section className="panel tree-details">
-            <div className="panel-title"><div><h3>Learned decision rules</h3>
-              <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Learned decision rules</h3>
+                <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}</span>
+              </div></div>
+              <button
+                type="button"
+                className="ghost export-button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(formatTreeRules(decisionTree, xLabel, yLabel))
+                    .then(() => {
+                      setCopiedRules(true);
+                      window.setTimeout(() => setCopiedRules(false), 1800);
+                    })
+                    .catch(() => setError("Could not copy decision rules in this browser."));
+                }}
+              >
+                {copiedRules ? <Check size={14} /> : <Copy size={14} />} {copiedRules ? "Copied" : "Copy rules"}
+              </button>
+            </div>
             {treeImportance && (treeImportance.xSplits + treeImportance.ySplits > 0) && <div className="importance-bars" aria-label="Gini feature importance">
               <div className="importance-row">
                 <span className="importance-label">{xLabel}</span>

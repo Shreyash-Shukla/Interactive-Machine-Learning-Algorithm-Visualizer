@@ -291,3 +291,27 @@ export function featureImportance(tree: TreeNode): FeatureImportance {
   if (total <= 0) return { x: 0, y: 0, xSplits, ySplits };
   return { x: xGain / total, y: yGain / total, xSplits, ySplits };
 }
+
+/** Export every root-to-leaf decision path as readable IF ... THEN ... pseudocode lines. */
+export function formatTreeRules(tree: TreeNode, xLabel: string, yLabel: string): string {
+  const fmt = (v: number) =>
+    new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(v);
+  const rules: string[] = [];
+
+  function walk(node: TreeNode, conditions: string[]) {
+    if (node.kind === "leaf") {
+      const win = node.counts.find((c) => c.label === node.prediction)?.count ?? 0;
+      const pct = node.total > 0 ? Math.round((win / node.total) * 100) : 0;
+      const prefix = conditions.length > 0 ? `IF ${conditions.join(" AND ")} THEN ` : "ALWAYS ";
+      rules.push(`${prefix}${node.prediction} (${win}/${node.total}, ${pct}%)`);
+      return;
+    }
+    const name = node.feature === "x" ? xLabel : yLabel;
+    const thr = fmt(node.threshold);
+    walk(node.left, [...conditions, `${name} ≤ ${thr}`]);
+    walk(node.right, [...conditions, `${name} > ${thr}`]);
+  }
+
+  walk(tree, []);
+  return rules.join("\n");
+}

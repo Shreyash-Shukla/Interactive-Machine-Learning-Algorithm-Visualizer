@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   featureImportance,
   fitDecisionTree,
+  formatTreeRules,
   giniImpurity,
   predictDecisionTree,
   summarizeTree,
@@ -99,5 +100,9 @@ describe("Decision Tree classifier", () => {
     expect(importance.x + importance.y).toBeCloseTo(1, 10);
     expect(importance.x).toBeGreaterThan(0);
     expect(importance.y).toBeGreaterThan(0);
+
+    const text = formatTreeRules(tree, "Petal L", "Petal W");
+    expect(text).toContain("IF Petal L ≤ 3.25 THEN A");
+    expect(text).toContain("IF Petal L > 3.25 AND Petal W > 5 THEN C");
   });
 });
