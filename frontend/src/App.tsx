@@ -58,6 +58,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
+import { compareClassifiers } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { topResiduals } from "./lib/residuals";
@@ -284,6 +285,12 @@ function App() {
         )
       : null),
     [algorithm, selectionError, classPoints, classes],
+  );
+  const classifierBenchmarks = useMemo(
+    () => (isClassification && !selectionError
+      ? compareClassifiers(classPoints, classes.slice(0, 8), neighbors, treeDepth)
+      : []),
+    [isClassification, selectionError, classPoints, classes, neighbors, treeDepth],
   );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
@@ -1576,6 +1583,38 @@ function App() {
                 else setTreeDepth(value);
               }}
             />
+          </section>}
+          {classifierBenchmarks.length > 0 && <section className="panel comparison-panel">
+            <div className="panel-title"><div>
+              <h3>Compare all classifiers</h3>
+              <span>Held-out cross-validation accuracy on the active dataset · click a model to switch.</span>
+            </div></div>
+            <div className="comparison-scroll">
+              <table className="comparison-table" aria-label="Classifier comparison benchmark">
+                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">Correct</th><th scope="col">CV accuracy</th></tr></thead>
+                <tbody>
+                  {classifierBenchmarks.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className={`inline-degree-btn${row.id === algorithm ? " is-active" : ""}`}
+                          onClick={() => {
+                            setAlgorithm(row.id);
+                            setPlaying(false);
+                          }}
+                        >
+                          {row.name}
+                        </button>
+                      </th>
+                      <td>{row.setting}</td>
+                      <td>{row.correct}/{row.evaluated}</td>
+                      <td>{format(row.accuracy * 100, 1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>}
 
           {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic") && <section className="panel playback-panel">
