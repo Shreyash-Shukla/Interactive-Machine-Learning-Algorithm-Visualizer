@@ -1,0 +1,98 @@
+import type { LabeledPoint, LogisticSnapshot } from "../types";
+
+export type PerceptronSnapshot = LogisticSnapshot & {
+  mistakes: number;
+};
+
+export type PerceptronTraining = {
+  classes: [string, string];
+  learningRate: number;
+  maxEpochs: number;
+  total_epochs: number;
+  converged: boolean;
+  snapshots: PerceptronSnapshot[];
+};
+
+/**
+ * Deterministic from-scratch Rosenblatt Perceptron for binary classification.
+ * Trains in standardized coordinates and converts every recorded boundary back
+ * into original data units for plotting.
+ */
+export function trainPerceptron(
+  points: readonly LabeledPoint[],
+  learningRate = 0.2,
+  maxEpochs = 40,
+): PerceptronTraining | null {
+  if (points.length < 2) return null;
+  const uniqueClasses = [...new Set(points.map((p) => p.label))];
+  if (uniqueClasses.length !== 2) return null;
+  const classes: [string, string] = [uniqueClasses[0], uniqueClasses[1]];
+  const posLabel = classes[1];
+
+  const n = points.length;
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n;
+  const stdX = Math.sqrt(points.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / n) || 1;
+  const stdY = Math.sqrt(points.reduce((s, p) => s + (p.y - meanY) ** 2, 0) / n) || 1;
+
+  const data = points.map((p) => ({
+    x: (p.x - meanX) / stdX,
+    y: (p.y - meanY) / stdY,
+    target: p.label === posLabel ? 1 : -1,
+  }));
+
+  let w1 = 0;
+  let w2 = 0;
+  let b = 0;
+
+  const record = (epoch: number): PerceptronSnapshot => {
+    let mistakes = 0;
+    for (const pt of data) {
+      const score = w1 * pt.x + w2 * pt.y + b;
+      const pred = score >= 0 ? 1 : -1;
+      if (pred !== pt.target) mistakes += 1;
+    }
+    const origW1 = w1 / stdX;
+    const origW2 = w2 / stdY;
+    const origB = b - origW1 * meanX - origW2 * meanY;
+    return {
+      epoch,
+      w1: origW1,
+      w2: origW2,
+      bias: origB,
+      loss: mistakes,
+      accuracy: (n - mistakes) / n,
+      mistakes,
+      normalized_w1: w1,
+      normalized_w2: w2,
+      normalized_bias: b,
+    };
+  };
+
+  const snapshots: PerceptronSnapshot[] = [record(0)];
+  let converged = snapshots[0].mistakes === 0;
+
+  for (let epoch = 1; epoch <= maxEpochs && !converged; epoch += 1) {
+    for (const pt of data) {
+      const score = w1 * pt.x + w2 * pt.y + b;
+      const pred = score >= 0 ? 1 : -1;
+      if (pred !== pt.target) {
+        w1 += learningRate * pt.target * pt.x;
+        w2 += learningRate * pt.target * pt.y;
+        b += learningRate * pt.target;
+      }
+    }
+    const snap = record(epoch);
+    snapshots.push(snap);
+    if (snap.mistakes === 0) converged = true;
+  }
+
+  return {
+    classes,
+    learningRate,
+    maxEpochs,
+    total_epochs: snapshots[snapshots.length - 1].epoch,
+    converged,
+    snapshots,
+  };
+}

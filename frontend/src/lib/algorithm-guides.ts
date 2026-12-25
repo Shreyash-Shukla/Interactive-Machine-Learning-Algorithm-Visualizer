@@ -88,4 +88,12 @@ export const algorithmGuides: Record<string, AlgorithmGuide> = {
     strengths: ["Discovers arbitrarily shaped clusters automatically", "Explicitly flags outliers as noise instead of forcing them into clusters"],
     limitations: ["Sensitive to ε and MinPts choices", "Struggles when clusters have very different densities"],
   },
+  perceptron: {
+    id: "perceptron",
+    summary: "Updates a linear decision boundary whenever it misclassifies a training point, stopping once zero mistakes remain.",
+    formula: "w ← w + η·y·x,  b ← b + η·y   (when y·(w·x + b) ≤ 0)",
+    intuition: "The classic 1958 linear classifier: guaranteed to converge on linearly separable data, but oscillates on overlapping classes.",
+    strengths: ["Extremely simple mistake-driven update rule", "Illustrates linear separability clearly during playback"],
+    limitations: ["Does not output probabilities", "Never converges if classes overlap"],
+  },
 };

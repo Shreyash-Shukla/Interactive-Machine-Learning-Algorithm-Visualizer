@@ -51,6 +51,7 @@ import { PolynomialChart } from "./components/PolynomialChart";
 import { fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan } from "./lib/dbscan";
+import { trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
@@ -81,9 +82,9 @@ const examples = examplesJson as Example[];
 const clusterExamples = clusterExamplesJson as ClusterExample[];
 const classificationExamples = classificationExamplesJson as ClassificationExample[];
 const logisticExamples = logisticExamplesJson as LogisticExample[];
-type Algorithm = "linear" | "polynomial" | "logistic" | "kmeans" | "dbscan" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
+type Algorithm = "linear" | "polynomial" | "logistic" | "perceptron" | "kmeans" | "dbscan" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
 const algorithmNames: Record<Algorithm, string> = {
-  linear: "Linear regression", polynomial: "Polynomial regression", logistic: "Logistic regression", kmeans: "K-Means clustering", dbscan: "DBSCAN clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
+  linear: "Linear regression", polynomial: "Polynomial regression", logistic: "Logistic regression", perceptron: "Perceptron", kmeans: "K-Means clustering", dbscan: "DBSCAN clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
 };
 const format = (value: number | null, digits = 2) =>
   value === null
@@ -157,12 +158,12 @@ function App() {
   const classificationExample = classificationExamples.find((item) => item.id === exampleId) ?? classificationExamples[0];
   const logisticExample = logisticExamples.find((item) => item.id === exampleId) ?? logisticExamples[0];
   const isClassification = algorithm === "knn-class" || algorithm === "centroid" || algorithm === "naive-bayes" || algorithm === "decision-tree";
-  const usesLabeledData = isClassification || algorithm === "logistic";
-  const example = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExample : algorithm === "logistic" ? logisticExample : isClassification ? classificationExample : linearExample;
-  const activeExamples = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExamples : algorithm === "logistic" ? logisticExamples : isClassification ? classificationExamples : examples;
+  const usesLabeledData = isClassification || algorithm === "logistic" || algorithm === "perceptron";
+  const example = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExample : algorithm === "logistic" || algorithm === "perceptron" ? logisticExample : isClassification ? classificationExample : linearExample;
+  const activeExamples = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExamples : algorithm === "logistic" || algorithm === "perceptron" ? logisticExamples : isClassification ? classificationExamples : examples;
   const classPoints: LabeledPoint[] = useMemo(
     () => dataset ? selectedLabeledPoints(dataset).points :
-      (algorithm === "logistic" ? logisticExample : classificationExample).points.map(([x, y, label]) => ({ x, y, label })),
+      (algorithm === "logistic" || algorithm === "perceptron" ? logisticExample : classificationExample).points.map(([x, y, label]) => ({ x, y, label })),
     [dataset, algorithm, logisticExample, classificationExample],
   );
   const points: Point[] = useMemo(
@@ -176,8 +177,8 @@ function App() {
     ? (() => {
         const baseError = validateClassificationSelection(dataset, algorithm === "knn-class" ? neighbors : 2);
         if (baseError) return baseError;
-        if (algorithm === "logistic" && new Set(classPoints.map((point) => point.label)).size !== 2)
-          return "Logistic regression requires exactly two distinct classes.";
+        if ((algorithm === "logistic" || algorithm === "perceptron") && new Set(classPoints.map((point) => point.label)).size !== 2)
+          return `${algorithmNames[algorithm]} requires exactly two distinct classes.`;
         return null;
       })()
     : validateSelection(dataset, algorithm === "polynomial" ? "linear" : algorithm === "dbscan" ? "kmeans" : algorithm, algorithm === "kmeans" ? clusters : algorithm === "dbscan" ? 2 : neighbors) : null;
@@ -190,10 +191,15 @@ function App() {
   const logisticTraining: LogisticTraining | null = algorithm === "logistic" ? (dataset
     ? customLogisticTraining
     : (customLogisticTraining ?? logisticExample.training)) : null;
-  const playback = algorithm === "kmeans" ? clusterTraining : algorithm === "logistic" ? logisticTraining : training;
+  const perceptronTraining = useMemo(
+    () => (algorithm === "perceptron" && !selectionError ? trainPerceptron(classPoints, 0.2, 40) : null),
+    [algorithm, selectionError, classPoints],
+  );
+  const playback = algorithm === "kmeans" ? clusterTraining : algorithm === "logistic" ? logisticTraining : algorithm === "perceptron" ? perceptronTraining : training;
   const snapshot = training?.snapshots[index] ?? null;
   const clusterSnapshot = clusterTraining?.snapshots[index] ?? null;
   const logisticSnapshot = logisticTraining?.snapshots[index] ?? null;
+  const perceptronSnapshot = perceptronTraining?.snapshots[Math.min(index, Math.max(0, (perceptronTraining?.snapshots.length ?? 1) - 1))] ?? null;
   const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
   const silhouette = useMemo(() => clusterSnapshot ? computeSilhouette(points, clusterSnapshot) : null, [points, clusterSnapshot]);
   const kmeansElbow = useMemo(
@@ -257,13 +263,17 @@ function App() {
   const classResult = algorithm === "knn-class" && !selectionError && classQuery && classPoints.length >= neighbors
     ? classifyKnn(classPoints, classQuery, neighbors) : null;
   const classes = useMemo(() => [...new Set(classPoints.map((point) => point.label))], [classPoints]);
-  const displayClasses = algorithm === "logistic" && logisticTraining ? logisticTraining.classes : classes.slice(0, 8);
+  const displayClasses = algorithm === "logistic" && logisticTraining ? logisticTraining.classes
+    : algorithm === "perceptron" && perceptronTraining ? perceptronTraining.classes
+      : classes.slice(0, 8);
   const treeParam = algorithm === "decision-tree" ? treeDepth : neighbors;
   const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
     ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
     : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
       ? logisticDecisionRegions(classPoints, logisticSnapshot)
-      : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, logisticSnapshot]);
+      : algorithm === "perceptron" && showDecisionRegions && !selectionError && perceptronSnapshot
+        ? logisticDecisionRegions(classPoints, perceptronSnapshot)
+        : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, logisticSnapshot, perceptronSnapshot]);
   const naiveBayesModel = useMemo(
     () => (algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints) : null),
     [algorithm, selectionError, classPoints],
@@ -289,6 +299,13 @@ function App() {
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
   const misclassifiedPoints = useMemo(() => {
     if (selectionError || !usesLabeledData || classPoints.length === 0) return [];
+    if (algorithm === "perceptron" && perceptronSnapshot && displayClasses.length === 2) {
+      return findMisclassifiedPoints(classPoints, (pt) =>
+        perceptronSnapshot.w1 * pt.x + perceptronSnapshot.w2 * pt.y + perceptronSnapshot.bias >= 0
+          ? displayClasses[1]
+          : displayClasses[0],
+      );
+    }
     if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
       return findMisclassifiedPoints(classPoints, (pt) =>
         sigmoid(logisticSnapshot.w1 * pt.x + logisticSnapshot.w2 * pt.y + logisticSnapshot.bias) >= logisticThreshold
@@ -309,7 +326,7 @@ function App() {
       return findMisclassifiedPoints(classPoints, (pt) => classifyKnn(classPoints, pt, neighbors).prediction);
     }
     return [];
-  }, [selectionError, usesLabeledData, classPoints, algorithm, logisticSnapshot, displayClasses, logisticThreshold, decisionTree, naiveBayesModel, neighbors]);
+  }, [selectionError, usesLabeledData, classPoints, algorithm, perceptronSnapshot, logisticSnapshot, displayClasses, logisticThreshold, decisionTree, naiveBayesModel, neighbors]);
   const logisticEval = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
       ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
@@ -383,7 +400,7 @@ function App() {
       : []),
     [isClassification, selectionError, classPoints, classes, neighbors, treeDepth],
   );
-  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "dbscan" ? dbscanResult : algorithm === "logistic" ? logisticTraining
+  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "dbscan" ? dbscanResult : algorithm === "perceptron" ? perceptronTraining : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
       : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult
         : algorithm === "decision-tree" ? treeResult : naiveBayesResult);
@@ -468,7 +485,7 @@ function App() {
     setExampleId(
       next === "kmeans" || next === "dbscan"
         ? clusterExamples[0].id
-        : next === "logistic"
+        : next === "logistic" || next === "perceptron"
           ? logisticExamples[0].id
           : next === "knn-class" || next === "centroid" || next === "naive-bayes" || next === "decision-tree"
             ? classificationExamples[0].id
@@ -843,6 +860,7 @@ function App() {
                 </optgroup>
                 <optgroup label="Classification">
                   <option value="logistic">Logistic regression</option>
+                  <option value="perceptron">Perceptron</option>
                   <option value="knn-class">KNN classification</option>
                   <option value="centroid">Nearest centroid</option>
                   <option value="naive-bayes">Naive Bayes</option>
@@ -1229,6 +1247,7 @@ function App() {
                 </optgroup>
                 <optgroup label="Classification">
                   <option value="logistic">Logistic regression</option>
+                  <option value="perceptron">Perceptron</option>
                   <option value="knn-class">KNN classification</option>
                   <option value="centroid">Nearest centroid</option>
                   <option value="naive-bayes">Naive Bayes</option>
@@ -1301,7 +1320,7 @@ function App() {
             <div className="panel-top">
               <div className="panel-title">
                 <div>
-                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "polynomial" ? "Curve fit" : algorithm === "kmeans" || algorithm === "dbscan" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : algorithm === "logistic" ? "Decision boundary" : "Class map"}</h3>
+                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "polynomial" ? "Curve fit" : algorithm === "kmeans" || algorithm === "dbscan" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : algorithm === "logistic" || algorithm === "perceptron" ? "Decision boundary" : "Class map"}</h3>
                   <span>{points.length} observations · {xLabel} {usesLabeledData ? "×" : "→"} {yLabel}</span>
                 </div>
               </div>
@@ -1333,11 +1352,11 @@ function App() {
               points={points} result={dbscanResult} xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
               neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
-              onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" ?
-              <LogisticChart points={classPoints} classes={displayClasses} snapshot={logisticSnapshot}
+              onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" || algorithm === "perceptron" ?
+              <LogisticChart points={classPoints} classes={displayClasses} snapshot={algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot}
                 regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []} query={logisticPrediction ? classQuery : null}
                 prediction={logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
-                onSelectPoint={!selectionError && logisticSnapshot ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
+                onSelectPoint={!selectionError && (algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot) ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
                 centroids={centroids}
@@ -1356,7 +1375,7 @@ function App() {
               {algorithm === "decision-tree" && <span>┈ Split rule · ▲ Query</span>}
               {algorithm === "logistic" && <span>┈ 50% boundary · ▲ Query</span>}
             </div>}
-            {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && !selectionError && <div className="region-controls">
+            {(isClassification || (algorithm === "logistic" && logisticSnapshot) || (algorithm === "perceptron" && perceptronSnapshot)) && !selectionError && <div className="region-controls">
               <span>Click anywhere on the chart to query a point. Tinted cells sample predicted classes.</span>
               <div className="region-actions">
                 {(classInputX || classInputY) && <button type="button" onClick={() => { setClassInputX(""); setClassInputY(""); }}>
@@ -1419,6 +1438,10 @@ function App() {
               <span className="epoch-chip">
                 {snapshot ? `Epoch ${snapshot.epoch}` : "No run"}
               </span>
+            </div> : algorithm === "perceptron" ? <div className="equation-strip">
+              <span>Boundary</span>
+              <strong>{perceptronSnapshot ? `${perceptronSnapshot.mistakes} ${perceptronSnapshot.mistakes === 1 ? "mistake" : "mistakes"} · ${format(perceptronSnapshot.accuracy * 100, 1)}% accuracy` : "Need 2 classes"}</strong>
+              <span className="epoch-chip">{perceptronSnapshot ? `Epoch ${perceptronSnapshot.epoch}` : "No run"}</span>
             </div> : algorithm === "logistic" ? <div className="equation-strip">
               <span>50% boundary</span>
               <strong>
@@ -1882,7 +1905,7 @@ function App() {
             </div>
           </section>}
 
-          {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic") && <section className="panel playback-panel">
+          {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic" || algorithm === "perceptron") && <section className="panel playback-panel">
             <div className="playback-main">
               <div className="playback-buttons">
                 <button
@@ -1934,8 +1957,9 @@ function App() {
                   <strong>{algorithm === "kmeans" ? "Clustering progress" : "Training progress"}</strong>
                   <span aria-live={playing ? "off" : "polite"}>
                     {algorithm === "kmeans" ? `Iteration ${clusterSnapshot?.iteration ?? 0} / ${clusterTraining?.total_iterations ?? maxIterations}` :
-                      algorithm === "logistic" ? `Epoch ${logisticSnapshot?.epoch ?? 0} / ${logisticTraining?.total_epochs ?? logisticEpochs}` :
-                        `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
+                      algorithm === "perceptron" ? `Epoch ${perceptronSnapshot?.epoch ?? 0} / ${perceptronTraining?.total_epochs ?? 40}` :
+                        algorithm === "logistic" ? `Epoch ${logisticSnapshot?.epoch ?? 0} / ${logisticTraining?.total_epochs ?? logisticEpochs}` :
+                          `Epoch ${snapshot?.epoch ?? 0} / ${training?.total_epochs ?? epochs}`}
                   </span>
                 </div>
                 <div
@@ -2124,6 +2148,24 @@ function App() {
               </div>
             </div>}
           </section>}
+          {algorithm === "perceptron" && perceptronTraining && perceptronSnapshot && <div className="bottom-grid">
+            <section className="panel metrics-panel">
+              <div className="panel-title"><div><h3>Perceptron metrics</h3><span>Mistake-driven online updates</span></div></div>
+              <div className="metrics-grid">
+                <div className="metric"><span>Mistakes</span><strong>{perceptronSnapshot.mistakes}</strong><small>Misclassified points</small></div>
+                <div className="metric"><span>Accuracy</span><strong>{format(perceptronSnapshot.accuracy * 100, 1)}%</strong><small>On training data</small></div>
+                <div className="metric"><span>Epoch</span><strong>{perceptronSnapshot.epoch}</strong><small>of {perceptronTraining.total_epochs} ({perceptronTraining.converged ? "converged" : "stopped"})</small></div>
+                <div className="metric"><span>Learning rate</span><strong>{perceptronTraining.learningRate}</strong><small>Standardized coords</small></div>
+              </div>
+            </section>
+            <section className="panel loss-panel">
+              <div className="panel-title"><div><h3>Mistakes per epoch</h3><span>Click the curve to inspect any recorded epoch.</span></div></div>
+              <LossChart stepLabel="Epoch" valueLabel="Mistakes"
+                snapshots={perceptronTraining.snapshots.map((item) => ({ epoch: item.epoch, loss: item.mistakes }))}
+                current={{ epoch: perceptronSnapshot.epoch, loss: perceptronSnapshot.mistakes }}
+                onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
+            </section>
+          </div>}
           {algorithm === "logistic" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Model metrics</h3><span>On the selected labeled data</span></div></div>
@@ -2422,7 +2464,7 @@ function App() {
           </details>}
           <footer className="app-footer">
             <span>
-              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "polynomial" ? "Centered normal equations" : algorithm === "dbscan" ? "Density-based clustering" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
+              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "polynomial" ? "Centered normal equations" : algorithm === "dbscan" ? "Density-based clustering" : algorithm === "perceptron" ? "Rosenblatt Perceptron updates" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
             </span>
             <span>
               {token ? "Admin session" : "Public demo"}{" "}

@@ -14,6 +14,7 @@ describe("algorithmGuides", () => {
       "decision-tree",
       "polynomial",
       "dbscan",
+      "perceptron",
     ];
     for (const id of expected) {
       const guide = algorithmGuides[id];
