@@ -68,7 +68,7 @@ import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
-import { topResiduals } from "./lib/residuals";
+import { residualDiagnostics, topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -385,6 +385,10 @@ function App() {
   );
   const largestResiduals = useMemo(
     () => (algorithm === "linear" && snapshot ? topResiduals(points, snapshot, 5) : []),
+    [algorithm, points, snapshot],
+  );
+  const linearResidualStats = useMemo(
+    () => (algorithm === "linear" && snapshot ? residualDiagnostics(points, snapshot) : null),
     [algorithm, points, snapshot],
   );
   const classifierEval = useMemo(
@@ -2328,6 +2332,22 @@ function App() {
               <span>Actual minus predicted at epoch {snapshot.epoch} · RMSE {format(Math.sqrt(snapshot.mse))}. Points near zero have smaller errors.</span>
             </div></div>
             <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
+            {linearResidualStats && (
+              <div className="convergence-strip" aria-label="Residual diagnostics">
+                <span className="class-balance-chip">
+                  <strong>Bias (mean)</strong>
+                  <span>{linearResidualStats.mean > 0 ? "+" : ""}{format(linearResidualStats.mean, 3)}</span>
+                </span>
+                <span className="class-balance-chip">
+                  <strong>Residual SD</strong>
+                  <span>{format(linearResidualStats.std, 3)}</span>
+                </span>
+                <span className="class-balance-chip">
+                  <strong>|z| &gt; 2 outliers</strong>
+                  <span>{linearResidualStats.standardizedOutliers}</span>
+                </span>
+              </div>
+            )}
             {largestResiduals.length > 0 && <div className="top-residuals">
               <div className="top-residuals-title">Largest errors at epoch {snapshot.epoch}</div>
               <div className="comparison-scroll">

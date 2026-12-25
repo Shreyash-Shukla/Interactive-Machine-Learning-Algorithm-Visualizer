@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { residualSegments, residualsFor, residualSummary, topResiduals } from "./residuals";
+import { residualDiagnostics, residualSegments, residualsFor, residualSummary, topResiduals } from "./residuals";
 
 describe("residualsFor", () => {
   it("uses actual minus prediction and follows the selected model", () => {
@@ -37,5 +37,20 @@ describe("residualsFor", () => {
     expect(ranked.map((r) => r.index)).toEqual([2, 1]);
     expect(ranked[0].lossShare).toBeCloseTo(0.9, 10);
     expect(ranked[1].lossShare).toBeCloseTo(0.1, 10);
+  });
+
+  it("computes residual bias, SD, and |z| > 2 standardized outlier count", () => {
+    const empty = residualDiagnostics([], { slope: 1, intercept: 0 });
+    expect(empty).toEqual({ mean: 0, std: 0, standardizedOutliers: 0 });
+
+    // Nine zero-error points and one large outlier -> outlier z-score exceeds 2
+    const points = [
+      ...Array.from({ length: 9 }, (_, i) => ({ x: i, y: i })),
+      { x: 9, y: 19 },
+    ];
+    const diag = residualDiagnostics(points, { slope: 1, intercept: 0 });
+    expect(diag.mean).toBeCloseTo(1, 10);
+    expect(diag.std).toBeCloseTo(3, 10);
+    expect(diag.standardizedOutliers).toBe(1);
   });
 });
