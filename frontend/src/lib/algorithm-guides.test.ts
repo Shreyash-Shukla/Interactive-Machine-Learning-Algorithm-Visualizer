@@ -13,6 +13,7 @@ describe("algorithmGuides", () => {
       "naive-bayes",
       "decision-tree",
       "polynomial",
+      "dbscan",
     ];
     for (const id of expected) {
       const guide = algorithmGuides[id];

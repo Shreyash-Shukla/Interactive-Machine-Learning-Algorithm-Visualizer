@@ -48,6 +48,8 @@ import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
 import { fitPolynomial, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
+import { DbscanChart } from "./components/DbscanChart";
+import { runDbscan } from "./lib/dbscan";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { algorithmGuides } from "./lib/algorithm-guides";
@@ -76,9 +78,9 @@ const examples = examplesJson as Example[];
 const clusterExamples = clusterExamplesJson as ClusterExample[];
 const classificationExamples = classificationExamplesJson as ClassificationExample[];
 const logisticExamples = logisticExamplesJson as LogisticExample[];
-type Algorithm = "linear" | "polynomial" | "logistic" | "kmeans" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
+type Algorithm = "linear" | "polynomial" | "logistic" | "kmeans" | "dbscan" | "knn" | "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
 const algorithmNames: Record<Algorithm, string> = {
-  linear: "Linear regression", polynomial: "Polynomial regression", logistic: "Logistic regression", kmeans: "K-Means clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
+  linear: "Linear regression", polynomial: "Polynomial regression", logistic: "Logistic regression", kmeans: "K-Means clustering", dbscan: "DBSCAN clustering", knn: "KNN regression", "knn-class": "KNN classification", centroid: "Nearest centroid", "naive-bayes": "Naive Bayes", "decision-tree": "Decision tree",
 };
 const format = (value: number | null, digits = 2) =>
   value === null
@@ -113,6 +115,8 @@ function App() {
   const [neighbors, setNeighbors] = useState(3);
   const [treeDepth, setTreeDepth] = useState(3);
   const [polyDegree, setPolyDegree] = useState(2);
+  const [dbscanEps, setDbscanEps] = useState(0.35);
+  const [dbscanMinPts, setDbscanMinPts] = useState(3);
   const [linearInput, setLinearInput] = useState("");
   const [knnInput, setKnnInput] = useState("");
   const [classInputX, setClassInputX] = useState("");
@@ -140,8 +144,8 @@ function App() {
   const logisticExample = logisticExamples.find((item) => item.id === exampleId) ?? logisticExamples[0];
   const isClassification = algorithm === "knn-class" || algorithm === "centroid" || algorithm === "naive-bayes" || algorithm === "decision-tree";
   const usesLabeledData = isClassification || algorithm === "logistic";
-  const example = algorithm === "kmeans" ? clusterExample : algorithm === "logistic" ? logisticExample : isClassification ? classificationExample : linearExample;
-  const activeExamples = algorithm === "kmeans" ? clusterExamples : algorithm === "logistic" ? logisticExamples : isClassification ? classificationExamples : examples;
+  const example = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExample : algorithm === "logistic" ? logisticExample : isClassification ? classificationExample : linearExample;
+  const activeExamples = algorithm === "kmeans" || algorithm === "dbscan" ? clusterExamples : algorithm === "logistic" ? logisticExamples : isClassification ? classificationExamples : examples;
   const classPoints: LabeledPoint[] = useMemo(
     () => dataset ? selectedLabeledPoints(dataset).points :
       (algorithm === "logistic" ? logisticExample : classificationExample).points.map(([x, y, label]) => ({ x, y, label })),
@@ -162,7 +166,7 @@ function App() {
           return "Logistic regression requires exactly two distinct classes.";
         return null;
       })()
-    : validateSelection(dataset, algorithm === "polynomial" ? "linear" : algorithm, algorithm === "kmeans" ? clusters : neighbors) : null;
+    : validateSelection(dataset, algorithm === "polynomial" ? "linear" : algorithm === "dbscan" ? "kmeans" : algorithm, algorithm === "kmeans" ? clusters : algorithm === "dbscan" ? 2 : neighbors) : null;
   const training: Training | null = algorithm === "linear" ? (dataset
     ? customTraining
     : (customTraining ?? linearExample.training)) : null;
@@ -181,6 +185,10 @@ function App() {
   const kmeansElbow = useMemo(
     () => (algorithm === "kmeans" && !selectionError ? computeKMeansElbow(points, [2, 3, 4, 5]) : []),
     [algorithm, selectionError, points],
+  );
+  const dbscanResult = useMemo(
+    () => (algorithm === "dbscan" && !selectionError ? runDbscan(points, dbscanEps, dbscanMinPts) : null),
+    [algorithm, selectionError, points, dbscanEps, dbscanMinPts],
   );
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
@@ -301,7 +309,7 @@ function App() {
       : []),
     [isClassification, selectionError, classPoints, classes, neighbors, treeDepth],
   );
-  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "logistic" ? logisticTraining
+  const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "dbscan" ? dbscanResult : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
       : algorithm === "knn-class" ? classResult : algorithm === "centroid" ? centroidResult
         : algorithm === "decision-tree" ? treeResult : naiveBayesResult);
@@ -370,7 +378,7 @@ function App() {
     setAlgorithm(next);
     setDataset(null);
     setExampleId(
-      next === "kmeans"
+      next === "kmeans" || next === "dbscan"
         ? clusterExamples[0].id
         : next === "logistic"
           ? logisticExamples[0].id
@@ -546,6 +554,13 @@ function App() {
       if (logisticEval?.f1 !== null && logisticEval?.f1 !== undefined) {
         metrics.push({ label: "F1", value: `${format(logisticEval.f1 * 100, 1)}%` });
       }
+    } else if (algorithm === "dbscan" && dbscanResult) {
+      headline = `ε = ${dbscanResult.eps}, MinPts = ${dbscanResult.minPts} → ${dbscanResult.clusterCount} clusters`;
+      metrics.push(
+        { label: "Core", value: String(dbscanResult.coreCount) },
+        { label: "Border", value: String(dbscanResult.borderCount) },
+        { label: "Noise", value: String(dbscanResult.noiseCount) },
+      );
     } else if (algorithm === "kmeans" && clusterSnapshot && clusterTraining) {
       headline = `Iteration ${clusterSnapshot.iteration}/${clusterTraining.total_iterations} (${clusterTraining.settings.clusters} clusters)`;
       metrics.push({ label: "Inertia", value: format(clusterSnapshot.inertia) });
@@ -580,6 +595,7 @@ function App() {
     if (!exportReady) return;
     const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
       : algorithm === "polynomial" ? { model: polyModel, degreeComparison: polySweep, query: linearX, prediction: polyPrediction }
+      : algorithm === "dbscan" ? dbscanResult
       : algorithm === "logistic" ? { training: logisticTraining, selectedSnapshot: logisticSnapshot, query: classQuery, prediction: logisticPrediction }
         : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
           : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
@@ -626,6 +642,9 @@ function App() {
         const pred = prob >= 0.5 ? displayClasses[1] : displayClasses[0];
         return [p.x, p.y, p.label, pred, prob];
       });
+    } else if (algorithm === "dbscan" && dbscanResult) {
+      headers = [xLabel, yLabel, "cluster", "role"];
+      rows = points.map((p, i) => [p.x, p.y, dbscanResult.labels[i] === -1 ? "noise" : dbscanResult.labels[i] + 1, dbscanResult.roles[i]]);
     } else if (algorithm === "kmeans" && clusterSnapshot) {
       headers = [xLabel, yLabel, "cluster"];
       rows = points.map((p, i) => [p.x, p.y, clusterSnapshot.assignments[i] + 1]);
@@ -715,6 +734,7 @@ function App() {
                 <option value="polynomial">Polynomial regression</option>
                 <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
+                <option value="dbscan">DBSCAN clustering</option>
                 <option value="knn">KNN regression</option>
                 <option value="knn-class">KNN classification</option>
                 <option value="centroid">Nearest centroid</option>
@@ -1089,6 +1109,7 @@ function App() {
                 <option value="polynomial">Polynomial regression</option>
                 <option value="logistic">Logistic regression</option>
                 <option value="kmeans">K-Means clustering</option>
+                <option value="dbscan">DBSCAN clustering</option>
                 <option value="knn">KNN regression</option>
                 <option value="knn-class">KNN classification</option>
                 <option value="centroid">Nearest centroid</option>
@@ -1141,7 +1162,7 @@ function App() {
             <div className="panel-top">
               <div className="panel-title">
                 <div>
-                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "kmeans" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : algorithm === "logistic" ? "Decision boundary" : "Class map"}</h3>
+                  <h3>{algorithm === "linear" ? "Model fit" : algorithm === "polynomial" ? "Curve fit" : algorithm === "kmeans" || algorithm === "dbscan" ? "Cluster map" : algorithm === "knn" ? "Neighbor map" : algorithm === "logistic" ? "Decision boundary" : "Class map"}</h3>
                   <span>{points.length} observations · {xLabel} {usesLabeledData ? "×" : "→"} {yLabel}</span>
                 </div>
               </div>
@@ -1168,6 +1189,8 @@ function App() {
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
+            /> : algorithm === "dbscan" && dbscanResult ? <DbscanChart
+              points={points} result={dbscanResult} xLabel={xLabel} yLabel={yLabel}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
               neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" ?
@@ -1261,6 +1284,10 @@ function App() {
               <span className="epoch-chip">
                 {logisticSnapshot ? `Epoch ${logisticSnapshot.epoch}` : "No run"}
               </span>
+            </div> : algorithm === "dbscan" && dbscanResult ? <div className="equation-strip">
+              <span>Discovered</span>
+              <strong>{dbscanResult.clusterCount} {dbscanResult.clusterCount === 1 ? "cluster" : "clusters"} · {dbscanResult.noiseCount} noise</strong>
+              <span className="epoch-chip">ε = {dbscanEps.toFixed(2)} · MinPts = {dbscanMinPts}</span>
             </div> : algorithm === "kmeans" ? <div className="equation-strip">
               <span>Current iteration</span>
               <strong>{clusterSnapshot ? `${clusterSnapshot.iteration} / ${clusterTraining?.total_iterations}` : "Train to see clusters"}</strong>
@@ -1283,6 +1310,27 @@ function App() {
               <span className="epoch-chip">{algorithm === "centroid" ? `${centroids.length} class centers` : `K = ${neighbors}`}</span>
             </div>}
           </section>
+
+          {algorithm === "dbscan" && dbscanResult && <section className="panel prediction-panel">
+            <div className="panel-title"><div><h3>Density parameters</h3><span>Adjust neighborhood radius (scaled ε) and minimum points (MinPts) to explore core, border, and noise points.</span></div></div>
+            <div className="dbscan-controls">
+              <div>
+                <label className="field-label" htmlFor="dbscan-eps">Radius ε: {dbscanEps.toFixed(2)}</label>
+                <input id="dbscan-eps" type="range" min={0.1} max={1} step={0.05} value={dbscanEps}
+                  onChange={(event) => setDbscanEps(Number(event.target.value))} />
+              </div>
+              <div>
+                <label className="field-label" htmlFor="dbscan-minpts">MinPts: {dbscanMinPts}</label>
+                <input id="dbscan-minpts" type="range" min={2} max={8} step={1} value={dbscanMinPts}
+                  onChange={(event) => setDbscanMinPts(Number(event.target.value))} />
+              </div>
+            </div>
+            <div className="dataset-summary-grid">
+              <div className="summary-stat"><span>Core points</span><strong>{dbscanResult.coreCount}</strong><small>≥ {dbscanMinPts} neighbors within ε</small></div>
+              <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
+              <div className="summary-stat"><span>Noise / outliers</span><strong>{dbscanResult.noiseCount}</strong><small>Marked with × on the map</small></div>
+            </div>
+          </section>}
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">
             <div className="panel-head-row">
@@ -2078,7 +2126,7 @@ function App() {
           </details>}
           <footer className="app-footer">
             <span>
-              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "polynomial" ? "Centered normal equations" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
+              <span className="footer-dot" /> {algorithm === "linear" ? "Batch gradient descent" : algorithm === "polynomial" ? "Centered normal equations" : algorithm === "dbscan" ? "Density-based clustering" : algorithm === "logistic" ? "Logistic gradient descent" : algorithm === "kmeans" ? "K-Means iterations" : algorithm === "knn" ? "Nearest neighbor averaging" : algorithm === "knn-class" ? "Nearest neighbor voting" : algorithm === "centroid" ? "Class mean distance" : algorithm === "decision-tree" ? "CART Gini splitting" : "Gaussian likelihood & Bayes' theorem"} · Computed from scratch
             </span>
             <span>
               {token ? "Admin session" : "Public demo"}{" "}

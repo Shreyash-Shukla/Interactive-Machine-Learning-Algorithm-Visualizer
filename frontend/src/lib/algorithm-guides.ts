@@ -80,4 +80,12 @@ export const algorithmGuides: Record<string, AlgorithmGuide> = {
     strengths: ["Captures smooth curvature with an exact closed-form fit", "Degree selector demonstrates bias–variance tradeoff clearly"],
     limitations: ["High degrees can oscillate wildly between or beyond data points", "Extrapolation grows unstable quickly"],
   },
+  dbscan: {
+    id: "dbscan",
+    summary: "Groups points into dense neighborhoods using radius ε and minimum point count MinPts, labeling isolated points as noise.",
+    formula: "Core point ⇔ |{ j : dist(i, j) ≤ ε }| ≥ MinPts",
+    intuition: "Starts at each unvisited core point and expands across reachable dense neighbors — no need to choose K upfront.",
+    strengths: ["Discovers arbitrarily shaped clusters automatically", "Explicitly flags outliers as noise instead of forcing them into clusters"],
+    limitations: ["Sensitive to ε and MinPts choices", "Struggles when clusters have very different densities"],
+  },
 };
