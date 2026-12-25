@@ -110,6 +110,7 @@ function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -455,7 +456,19 @@ function App() {
   }, [playing, speed, playback]);
 
   useEffect(() => {
-    if (!playback || loginOpen) return;
+    const onHelpKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key !== "?") return;
+      if (shouldIgnorePlaybackKey(event.target, event.key)) return;
+      event.preventDefault();
+      setShortcutsOpen((open) => !open);
+    };
+    window.addEventListener("keydown", onHelpKey);
+    return () => window.removeEventListener("keydown", onHelpKey);
+  }, []);
+
+  useEffect(() => {
+    if (!playback || loginOpen || shortcutsOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (shouldIgnorePlaybackKey(event.target, event.key)) return;
@@ -475,7 +488,7 @@ function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [playback, loginOpen, index, playing]);
+  }, [playback, loginOpen, shortcutsOpen, index, playing]);
 
   function clearRun() {
     runGeneration.current += 1;
@@ -867,6 +880,15 @@ function App() {
           <span className="header-sub">Algorithm visualizer</span>
         </div>
         <div className="header-actions">
+          <button
+            className="ghost small icon-only-theme"
+            type="button"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            onClick={() => setShortcutsOpen(true)}
+          >
+            <CircleHelp size={15} />
+          </button>
           <button
             className="ghost small icon-only-theme"
             type="button"
@@ -2752,6 +2774,28 @@ function App() {
             <div className="dialog-foot">
               <Check size={14} /> Secure, short-lived session
             </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <Dialog.Root open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="dialog-overlay" />
+          <Dialog.Content className="dialog-content">
+            <Dialog.Title>Keyboard shortcuts &amp; tips</Dialog.Title>
+            <Dialog.Description>
+              Speed up playback inspection and interactive querying across ML Lab.
+            </Dialog.Description>
+            <dl className="shortcut-list">
+              <div><dt><kbd>Space</kbd></dt><dd>Play or pause training replay</dd></div>
+              <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step backward or forward one recorded frame</dd></div>
+              <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Jump to first or final snapshot</dd></div>
+              <div><dt><kbd>R</kbd></dt><dd>Restart playback from step 0</dd></div>
+              <div><dt><kbd>?</kbd></dt><dd>Toggle this shortcuts dialog</dd></div>
+              <div><dt>Click plot</dt><dd>Query a point on prediction charts or scrub a loss curve</dd></div>
+            </dl>
+            <Dialog.Close className="dialog-close" aria-label="Close">
+              <X size={18} />
+            </Dialog.Close>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
