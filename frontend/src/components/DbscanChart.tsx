@@ -1,6 +1,6 @@
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
-import { ScatterChart } from "echarts/charts";
+import { LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
@@ -9,7 +9,7 @@ import type { DbscanResult } from "../lib/dbscan";
 import type { Point } from "../types";
 import { useChartPalette } from "./ThemeContext";
 
-echarts.use([ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -129,6 +129,87 @@ export function DbscanChart({
       aria-label={`DBSCAN cluster map finding ${result.clusterCount} clusters, ${result.coreCount} core points, ${result.borderCount} border points, and ${result.noiseCount} noise points.`}
     >
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+    </div>
+  );
+}
+
+export function KDistanceChart({
+  distances,
+  eps,
+  minPts,
+}: {
+  distances: readonly number[];
+  eps: number;
+  minPts: number;
+}) {
+  const palette = useChartPalette();
+  const maxY = Math.max(eps * 1.15, ...(distances.length ? [distances[distances.length - 1] * 1.08] : [1]));
+  const option: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    grid: { left: 52, right: 18, top: 16, bottom: 38 },
+    tooltip: {
+      trigger: "axis",
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
+      formatter: (params: unknown) => {
+        const items = params as { dataIndex: number }[];
+        if (!items.length) return "";
+        const val = distances[items[0].dataIndex];
+        return `Rank ${items[0].dataIndex + 1} / ${distances.length}<br/>${minPts - 1}-NN dist: <b>${fmt(val)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "category",
+      name: "Points sorted by distance",
+      nameLocation: "middle",
+      nameGap: 24,
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
+      data: distances.map((_, i) => i + 1),
+      axisLine: { lineStyle: { color: palette.axisLine } },
+      axisTick: { show: false },
+      axisLabel: { show: false },
+    },
+    yAxis: {
+      type: "value",
+      name: "Scaled dist",
+      nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
+      min: 0,
+      max: maxY,
+      axisLine: { lineStyle: { color: palette.axisLine } },
+      axisTick: { show: false },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v) },
+      splitLine: { lineStyle: { color: palette.splitLine } },
+    },
+    series: [
+      {
+        name: "k-distance",
+        type: "line",
+        data: [...distances],
+        showSymbol: false,
+        smooth: false,
+        lineStyle: { color: palette.primaryLine, width: 2 },
+      },
+      {
+        name: `Active ε = ${eps.toFixed(2)}`,
+        type: "line",
+        data: distances.map(() => eps),
+        showSymbol: false,
+        silent: true,
+        lineStyle: { color: "#e58d82", width: 1.6, type: "dashed" },
+      },
+    ],
+  };
+
+  return (
+    <div
+      className="top-residuals"
+      role="img"
+      aria-label={`Sorted ${minPts - 1}-nearest-neighbor distance curve with horizontal reference line at epsilon ${eps.toFixed(2)}.`}
+    >
+      <div className="top-residuals-title">k-distance graph (look for the bend to choose ε · dashed line = {eps.toFixed(2)})</div>
+      <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 175, width: "100%" }} />
     </div>
   );
 }

@@ -48,8 +48,8 @@ import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
 import { fitPolynomial, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
-import { DbscanChart } from "./components/DbscanChart";
-import { runDbscan } from "./lib/dbscan";
+import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
+import { computeKDistances, runDbscan } from "./lib/dbscan";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
@@ -201,6 +201,10 @@ function App() {
   const dbscanResult = useMemo(
     () => (algorithm === "dbscan" && !selectionError ? runDbscan(points, dbscanEps, dbscanMinPts) : null),
     [algorithm, selectionError, points, dbscanEps, dbscanMinPts],
+  );
+  const dbscanKDistances = useMemo(
+    () => (algorithm === "dbscan" && !selectionError ? computeKDistances(points, dbscanMinPts) : []),
+    [algorithm, selectionError, points, dbscanMinPts],
   );
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
@@ -1409,6 +1413,7 @@ function App() {
               <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
               <div className="summary-stat"><span>Noise / outliers</span><strong>{dbscanResult.noiseCount}</strong><small>Marked with × on the map</small></div>
             </div>
+            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} />}
           </section>}
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">

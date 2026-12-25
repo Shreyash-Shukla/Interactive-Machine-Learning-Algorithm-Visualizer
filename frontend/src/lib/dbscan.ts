@@ -106,3 +106,30 @@ export function runDbscan(points: readonly Point[], eps = 0.35, minPts = 3): Dbs
     clusterSizes,
   };
 }
+
+/**
+ * Compute sorted distances to each point's (minPts − 1)-th nearest neighbor in scaled space.
+ * The "elbow" in this curve helps pick a good DBSCAN neighborhood radius ε.
+ */
+export function computeKDistances(points: readonly Point[], minPts: number): number[] {
+  const n = points.length;
+  if (n < 2 || minPts < 2) return [];
+  const k = Math.min(n - 1, minPts - 1);
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n;
+  const scaleX = Math.max(...points.map((p) => Math.abs(p.x - meanX))) || 1;
+  const scaleY = Math.max(...points.map((p) => Math.abs(p.y - meanY))) || 1;
+  const scaled = points.map((p) => [(p.x - meanX) / scaleX, (p.y - meanY) / scaleY] as const);
+
+  const kthDistances: number[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const dists: number[] = [];
+    for (let j = 0; j < n; j += 1) {
+      if (i === j) continue;
+      dists.push(Math.hypot(scaled[j][0] - scaled[i][0], scaled[j][1] - scaled[i][1]));
+    }
+    dists.sort((a, b) => a - b);
+    kthDistances.push(dists[k - 1]);
+  }
+  return kthDistances.sort((a, b) => a - b);
+}

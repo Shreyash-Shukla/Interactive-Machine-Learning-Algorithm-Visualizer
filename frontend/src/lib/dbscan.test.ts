@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runDbscan } from "./dbscan";
+import { computeKDistances, runDbscan } from "./dbscan";
 
 describe("runDbscan", () => {
   it("identifies dense clusters and flags isolated outliers as noise", () => {
@@ -23,5 +23,18 @@ describe("runDbscan", () => {
     const res = runDbscan(sparse, 0.05, 3);
     expect(res.clusterCount).toBe(0);
     expect(res.noiseCount).toBe(3);
+  });
+
+  it("computes ascending sorted k-distances for picking epsilon", () => {
+    const pts = [
+      { x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.2, y: 0 },
+      { x: 5, y: 5 },
+    ];
+    const kd = computeKDistances(pts, 3);
+    expect(kd).toHaveLength(4);
+    for (let i = 1; i < kd.length; i += 1) {
+      expect(kd[i]).toBeGreaterThanOrEqual(kd[i - 1]);
+    }
+    expect(kd[3]).toBeGreaterThan(kd[0]);
   });
 });
