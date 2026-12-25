@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateClassifier } from "./classifier-eval";
+import { evaluateClassifier, sweepHyperparameter } from "./classifier-eval";
 import type { Classifier } from "./decision-regions";
 
 describe("evaluateClassifier", () => {
@@ -65,5 +65,15 @@ describe("evaluateClassifier", () => {
 
     expect(evaluateClassifier([{ x: 0, y: 0, label: "A" }, { x: 1, y: 1, label: "B" }], ["A", "B"], "centroid")).toBeNull();
     expect(evaluateClassifier(wellSeparated.slice(0, 4), ["A", "B"], "knn-class", 5)).toBeNull();
+  });
+
+  it("sweeps CV accuracy across candidate K and tree depth settings", () => {
+    const knnSweep = sweepHyperparameter(wellSeparated, ["A", "B"], "knn-class", [1, 3, 5, 7]);
+    expect(knnSweep.map((item) => item.value)).toEqual([1, 3, 5]);
+    expect(knnSweep.map((item) => item.accuracy)).toEqual([1, 1, 0]);
+
+    const treeSweep = sweepHyperparameter(wellSeparated, ["A", "B"], "decision-tree", [1, 2, 3]);
+    expect(treeSweep.map((item) => item.value)).toEqual([1, 2, 3]);
+    expect(treeSweep.every((item) => item.accuracy === 1)).toBe(true);
   });
 });

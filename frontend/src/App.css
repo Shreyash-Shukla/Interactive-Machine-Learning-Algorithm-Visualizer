@@ -334,6 +334,18 @@
 .confusion-table thead th { color: var(--muted); font-weight: 500; }
 .confusion-table td.is-diagonal { color: var(--text); font-weight: 650; background: rgba(124, 181, 239, 0.08); }
 .confusion-table td.is-zero { color: #66666d; }
+.sweep-panel { margin-top: 12px; padding: 17px 19px 14px; }
+.sweep-wrap { margin-top: 8px; }
+.sweep-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.sweep-pills button {
+  padding: 4px 10px; border-radius: 4px; border: 1px solid var(--line);
+  background: var(--raised); color: var(--muted); font-size: 11px;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.sweep-pills button:hover { color: var(--text); border-color: #6b6b73; }
+.sweep-pills button.is-active {
+  border-color: var(--accent); color: var(--text); background: rgba(124, 181, 239, 0.14);
+}
 .tree-details { margin-top: 12px; padding: 17px 19px 15px; }
 .tree-rules-wrap { margin-top: 14px; overflow-x: auto; }
 .tree-node { font-size: 13px; }

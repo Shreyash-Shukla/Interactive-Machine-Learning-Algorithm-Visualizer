@@ -34,12 +34,13 @@ import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./co
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
+import { HyperparameterChart } from "./components/HyperparameterChart";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
-import { evaluateClassifier } from "./lib/classifier-eval";
+import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -211,6 +212,17 @@ function App() {
       ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
       : null),
     [isClassification, selectionError, classPoints, classes, algorithm, treeParam],
+  );
+  const hyperparameterSweep = useMemo(
+    () => ((algorithm === "knn-class" || algorithm === "decision-tree") && !selectionError
+      ? sweepHyperparameter(
+          classPoints,
+          classes.slice(0, 8),
+          algorithm,
+          algorithm === "knn-class" ? [1, 3, 5, 7, 9] : [1, 2, 3, 4],
+        )
+      : null),
+    [algorithm, selectionError, classPoints, classes],
   );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult
@@ -1231,6 +1243,22 @@ function App() {
                 </tbody>
               </table>
             </div>
+          </section>}
+
+          {hyperparameterSweep && hyperparameterSweep.length > 1 && <section className="panel sweep-panel">
+            <div className="panel-title"><div>
+              <h3>{algorithm === "knn-class" ? "Accuracy across K values" : "Accuracy across tree depths"}</h3>
+              <span>Held-out cross-validation score for each setting. Click a bar or chip to switch directly.</span>
+            </div></div>
+            <HyperparameterChart
+              scores={hyperparameterSweep}
+              activeValue={treeParam}
+              paramLabel={algorithm === "knn-class" ? "K" : "depth"}
+              onSelect={(value) => {
+                if (algorithm === "knn-class") setNeighbors(value);
+                else setTreeDepth(value);
+              }}
+            />
           </section>}
 
           {(algorithm === "linear" || algorithm === "kmeans" || algorithm === "logistic") && <section className="panel playback-panel">

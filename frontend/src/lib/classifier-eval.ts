@@ -48,6 +48,35 @@ function predictWith(
     : classifyNaiveBayes(train, query).prediction;
 }
 
+export type HyperparameterScore = {
+  value: number;
+  accuracy: number;
+  correct: number;
+  evaluated: number;
+};
+
+/** Sweep held-out CV accuracy across candidate K or maxDepth values. */
+export function sweepHyperparameter(
+  points: LabeledPoint[],
+  classes: string[],
+  algorithm: "knn-class" | "decision-tree",
+  values: readonly number[],
+): HyperparameterScore[] {
+  const results: HyperparameterScore[] = [];
+  for (const value of values) {
+    const evalResult = evaluateClassifier(points, classes, algorithm, value);
+    if (evalResult) {
+      results.push({
+        value,
+        accuracy: evalResult.accuracy,
+        correct: evalResult.correct,
+        evaluated: evalResult.evaluated,
+      });
+    }
+  }
+  return results;
+}
+
 /** Evaluate a classifier using held-out leave-one-out (N <= 200) or 10-fold CV. */
 export function evaluateClassifier(
   points: LabeledPoint[],
