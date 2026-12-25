@@ -96,7 +96,10 @@ function evalPolyCv(points: Point[], degree: number): { rmse: number; mae: numbe
 }
 
 /** Compare linear, polynomial (deg 2–3), and KNN (K=3, 5) regressors by held-out CV RMSE. */
-export function compareRegressors(points: Point[]): RegressorBenchmark[] {
+export function compareRegressors(
+  points: Point[],
+  weighting: KnnWeighting = "uniform",
+): RegressorBenchmark[] {
   const rows: RegressorBenchmark[] = [];
 
   for (const [degree, algorithm, name, setting] of [
@@ -118,14 +121,14 @@ export function compareRegressors(points: Point[]): RegressorBenchmark[] {
   }
 
   for (const k of [3, 5]) {
-    const result = evaluateKnnRegression(points, k);
+    const result = evaluateKnnRegression(points, k, weighting);
     if (result) {
       rows.push({
         key: `knn-${k}`,
         algorithm: "knn",
         settingValue: k,
         name: "KNN regression",
-        setting: `K = ${k}`,
+        setting: `K = ${k}${weighting === "distance" ? " (1/d)" : ""}`,
         rmse: result.rmse,
         mae: result.mae,
         r2: result.r2,

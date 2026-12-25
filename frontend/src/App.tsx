@@ -419,8 +419,8 @@ function App() {
   );
   const isRegression = algorithm === "linear" || algorithm === "polynomial" || algorithm === "knn";
   const regressorBenchmarks = useMemo(
-    () => (isRegression && !selectionError ? compareRegressors(points) : []),
-    [isRegression, selectionError, points],
+    () => (isRegression && !selectionError ? compareRegressors(points, knnWeighting) : []),
+    [isRegression, selectionError, points, knnWeighting],
   );
   const classifierBenchmarks = useMemo(
     () => (isClassification && !selectionError

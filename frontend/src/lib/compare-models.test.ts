@@ -42,5 +42,8 @@ describe("compareClassifiers", () => {
     expect(rows.length).toBeGreaterThanOrEqual(4);
     expect(rows[0].key).toMatch(/^polynomial-/);
     expect(rows[0].rmse).toBeLessThan(1e-3);
+
+    const weighted = compareRegressors(quad, "distance");
+    expect(weighted.find((row) => row.key === "knn-3")?.setting).toBe("K = 3 (1/d)");
   });
 });
