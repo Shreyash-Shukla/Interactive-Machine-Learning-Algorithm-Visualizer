@@ -12,6 +12,7 @@ import {
   CloudUpload,
   Copy,
   Download,
+  FileSpreadsheet,
   LockKeyhole,
   LogOut,
   Eye,
@@ -28,7 +29,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
-import { logisticConfusionMetrics, logisticDecisionRegions, predictLogistic } from "./lib/logistic";
+import { logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -45,7 +46,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
-import { formatExperimentSummary } from "./lib/export-utils";
+import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -510,6 +511,44 @@ function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function downloadCsv() {
+    let headers: string[] = [];
+    let rows: (string | number)[][] = [];
+    if (algorithm === "linear" && snapshot) {
+      headers = [xLabel, yLabel, "predicted", "residual"];
+      rows = points.map((p) => {
+        const pred = snapshot.slope * p.x + snapshot.intercept;
+        return [p.x, p.y, pred, p.y - pred];
+      });
+    } else if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
+      headers = [xLabel, yLabel, "actual_label", "predicted_label", "p_positive"];
+      rows = classPoints.map((p) => {
+        const prob = sigmoid(logisticSnapshot.w1 * p.x + logisticSnapshot.w2 * p.y + logisticSnapshot.bias);
+        const pred = prob >= 0.5 ? displayClasses[1] : displayClasses[0];
+        return [p.x, p.y, p.label, pred, prob];
+      });
+    } else if (algorithm === "kmeans" && clusterSnapshot) {
+      headers = [xLabel, yLabel, "cluster"];
+      rows = points.map((p, i) => [p.x, p.y, clusterSnapshot.assignments[i] + 1]);
+    } else if (usesLabeledData) {
+      headers = [xLabel, yLabel, "label"];
+      rows = classPoints.map((p) => [p.x, p.y, p.label]);
+    } else {
+      headers = [xLabel, yLabel];
+      rows = points.map((p) => [p.x, p.y]);
+    }
+    const csv = serializeCsv(headers, rows);
+    const name = (dataset?.name ?? example.title).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 80) || "dataset";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ml-lab-${name}-${algorithm}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -916,6 +955,10 @@ function App() {
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={() => void copySummary()} aria-label="Copy experiment summary">
                 {copiedSummary ? <Check size={15} /> : <Copy size={15} />} {copiedSummary ? "Copied" : "Copy summary"}
+              </button>
+              <button className="ghost export-button" type="button" disabled={points.length === 0}
+                onClick={downloadCsv} aria-label="Export point results as CSV">
+                <FileSpreadsheet size={15} /> Export CSV
               </button>
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={downloadResults} aria-label="Download results as JSON">
