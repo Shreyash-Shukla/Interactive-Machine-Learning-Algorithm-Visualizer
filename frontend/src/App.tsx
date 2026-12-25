@@ -20,6 +20,7 @@ import {
   Moon,
   Pause,
   Play,
+  Printer,
   RotateCcw,
   SlidersHorizontal,
   Sun,
@@ -1056,6 +1057,10 @@ function App() {
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={downloadResults} aria-label="Download results as JSON">
                 <Download size={15} /> Download results
+              </button>
+              <button className="ghost export-button" type="button"
+                onClick={() => window.print()} aria-label="Print experiment report">
+                <Printer size={15} /> Print
               </button>
             </div>
           </div>

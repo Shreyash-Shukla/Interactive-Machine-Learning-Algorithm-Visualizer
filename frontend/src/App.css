@@ -587,3 +587,32 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+@media print {
+  .app-shell {
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --raised: #f4f4f6;
+    --line: #d4d4dc;
+    --text: #18181b;
+    --muted: #52525b;
+    --accent: #2d6cb5;
+    background: #ffffff;
+    color: #18181b;
+  }
+  .sidebar,
+  .header-actions,
+  .heading-actions,
+  .mobile-algorithm,
+  .mobile-dataset,
+  .playback-panel,
+  .region-controls,
+  .quick-presets,
+  .chart-reset,
+  .chart-hint,
+  .error-banner,
+  .slow-banner { display: none !important; }
+  .workspace { display: block; max-width: none; min-height: 0; }
+  .main-content { padding: 12px 0; }
+  .panel { break-inside: avoid; box-shadow: none; }
+  .app-header { padding: 0 0 10px; height: auto; }
+}
