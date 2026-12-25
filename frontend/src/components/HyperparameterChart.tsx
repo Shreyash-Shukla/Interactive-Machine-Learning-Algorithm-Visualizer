@@ -6,6 +6,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { HyperparameterScore } from "../lib/classifier-eval";
 import type { KnnSweepRow } from "../lib/knn";
+import { useChartPalette } from "./ThemeContext";
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -23,6 +24,8 @@ export function HyperparameterChart({
   paramLabel: string;
   onSelect: (value: number) => void;
 }) {
+  const palette = useChartPalette();
+  const inactiveBar = palette.splitLine;
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -30,9 +33,9 @@ export function HyperparameterChart({
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
@@ -43,18 +46,18 @@ export function HyperparameterChart({
     xAxis: {
       type: "category",
       data: scores.map((item) => `${paramLabel}=${item.value}`),
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#c3c3c8", fontSize: 11 },
+      axisLabel: { color: palette.nameText, fontSize: 11 },
     },
     yAxis: {
       type: "value",
       min: 0,
       max: 100,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => `${v}%` },
-      splitLine: { lineStyle: { color: "#303034" } },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => `${v}%` },
+      splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
       {
@@ -65,7 +68,7 @@ export function HyperparameterChart({
         data: scores.map((item) => ({
           value: Math.round(item.accuracy * 1000) / 10,
           itemStyle: {
-            color: item.value === activeValue ? "#7cb5ef" : "#424249",
+            color: item.value === activeValue ? palette.primaryLine : inactiveBar,
             borderRadius: [3, 3, 0, 0],
           },
         })),
@@ -119,6 +122,7 @@ export function KnnSweepChart({
   activeK: number;
   onSelect: (k: number) => void;
 }) {
+  const palette = useChartPalette();
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -126,9 +130,9 @@ export function KnnSweepChart({
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
@@ -139,18 +143,18 @@ export function KnnSweepChart({
     xAxis: {
       type: "category",
       data: rows.map((row) => `K=${row.k}`),
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#c3c3c8", fontSize: 11 },
+      axisLabel: { color: palette.nameText, fontSize: 11 },
     },
     yAxis: {
       type: "value",
       name: "RMSE",
-      nameTextStyle: { color: "#a7a7ad", fontSize: 10 },
-      axisLine: { lineStyle: { color: "#444449" } },
+      nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmtNum(v) },
-      splitLine: { lineStyle: { color: "#303034" } },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmtNum(v) },
+      splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
       {
@@ -161,7 +165,7 @@ export function KnnSweepChart({
         data: rows.map((row) => ({
           value: row.rmse,
           itemStyle: {
-            color: row.k === activeK ? "#7cb5ef" : "#424249",
+            color: row.k === activeK ? palette.primaryLine : palette.splitLine,
             borderRadius: [3, 3, 0, 0],
           },
         })),

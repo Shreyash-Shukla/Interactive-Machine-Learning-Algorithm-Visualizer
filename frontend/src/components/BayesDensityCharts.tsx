@@ -7,6 +7,7 @@ import type { EChartsOption } from "echarts";
 import { classificationColors } from "../lib/chartColors";
 import { gaussianCurveSamples } from "../lib/bayes-breakdown";
 import type { NaiveBayesClassStats } from "../lib/naive-bayes";
+import { useChartPalette } from "./ThemeContext";
 
 echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -33,6 +34,7 @@ function SingleDensityChart({
   values: readonly number[];
   queryValue: number | null;
 }) {
+  const palette = useChartPalette();
   const sample = gaussianCurveSamples(classes, feature, values, queryValue, 96);
   const option: EChartsOption = {
     animation: false,
@@ -40,9 +42,9 @@ function SingleDensityChart({
     grid: { left: 48, right: 16, top: 18, bottom: 42 },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = (params as { seriesName: string; value: [number, number] }[]).filter(
           (item) => item.seriesName !== "Query",
@@ -58,22 +60,22 @@ function SingleDensityChart({
       name: label,
       nameLocation: "middle",
       nameGap: 26,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       min: sample.min,
       max: sample.max,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 1) },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v, 1) },
       splitLine: { show: false },
     },
     yAxis: {
       type: "value",
       min: 0,
       max: sample.maxDensity * 1.12,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
-      splitLine: { lineStyle: { color: "#303034" } },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
       ...sample.curves.map((curve) => {
@@ -99,7 +101,7 @@ function SingleDensityChart({
               ],
               showSymbol: false,
               silent: true,
-              lineStyle: { color: "#f5f5f3", width: 1.6, type: "dashed" as const },
+              lineStyle: { color: palette.dataPoint, width: 1.6, type: "dashed" as const },
               z: 6,
             },
           ]

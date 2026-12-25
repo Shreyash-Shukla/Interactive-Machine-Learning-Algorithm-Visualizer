@@ -17,10 +17,12 @@ import {
   LogOut,
   Eye,
   EyeOff,
+  Moon,
   Pause,
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Sun,
   X,
 } from "lucide-react";
 import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
@@ -39,6 +41,8 @@ import { SigmoidChart } from "./components/SigmoidChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
+import { ThemeContext } from "./components/ThemeContext";
+import { nextTheme, type Theme } from "./lib/theme";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
@@ -116,6 +120,7 @@ function App() {
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [theme, setTheme] = useState<Theme>("dark");
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -555,7 +560,8 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <ThemeContext.Provider value={theme}>
+    <div className="app-shell" data-theme={theme}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
@@ -574,6 +580,15 @@ function App() {
           <span className="header-sub">Algorithm visualizer</span>
         </div>
         <div className="header-actions">
+          <button
+            className="ghost small icon-only-theme"
+            type="button"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            onClick={() => setTheme((prev) => nextTheme(prev))}
+          >
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
           {token ? (
             <>
               <span className="admin-pill">
@@ -1882,6 +1897,7 @@ function App() {
         </Dialog.Portal>
       </Dialog.Root>
     </div>
+    </ThemeContext.Provider>
   );
 }
 

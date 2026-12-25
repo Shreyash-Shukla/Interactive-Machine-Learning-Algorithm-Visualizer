@@ -5,6 +5,7 @@ import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { ElbowPoint } from "../lib/kmeans-elbow";
+import { useChartPalette } from "./ThemeContext";
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -18,6 +19,7 @@ export function ElbowChart({
   rows: readonly ElbowPoint[];
   activeK: number;
 }) {
+  const palette = useChartPalette();
   const active = rows.find((row) => row.k === activeK);
   const option: EChartsOption = {
     animation: false,
@@ -25,9 +27,9 @@ export function ElbowChart({
     grid: { left: 56, right: 20, top: 18, bottom: 40 },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
@@ -40,20 +42,20 @@ export function ElbowChart({
       name: "Clusters (K)",
       nameLocation: "middle",
       nameGap: 25,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       data: rows.map((row) => `K=${row.k}`),
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#c3c3c8", fontSize: 11 },
+      axisLabel: { color: palette.nameText, fontSize: 11 },
     },
     yAxis: {
       type: "value",
       name: "Inertia",
-      nameTextStyle: { color: "#a7a7ad", fontSize: 10 },
-      axisLine: { lineStyle: { color: "#444449" } },
+      nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
-      splitLine: { lineStyle: { color: "#303034" } },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
       {
@@ -62,8 +64,8 @@ export function ElbowChart({
         data: rows.map((row) => row.inertia),
         smooth: false,
         symbolSize: 8,
-        lineStyle: { color: "#85858b", width: 2 },
-        itemStyle: { color: "#c3c3c8" },
+        lineStyle: { color: palette.axisLabel, width: 2 },
+        itemStyle: { color: palette.nameText },
       },
       ...(active
         ? [
@@ -73,8 +75,8 @@ export function ElbowChart({
               data: [[`K=${active.k}`, active.inertia]],
               symbolSize: 14,
               itemStyle: {
-                color: "#7cb5ef",
-                borderColor: "#f5f5f3",
+                color: palette.primaryLine,
+                borderColor: palette.borderContrast,
                 borderWidth: 2,
               },
               z: 5,

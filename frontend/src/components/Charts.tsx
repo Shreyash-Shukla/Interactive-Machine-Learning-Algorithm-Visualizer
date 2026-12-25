@@ -15,13 +15,15 @@ import type { Point, Snapshot } from "../types";
 import { residualSegments, residualsFor } from "../lib/residuals";
 import { nearestSnapshotIndex } from "../lib/chart-query";
 import type { OlsLine } from "../lib/ols";
+import { useChartPalette } from "./ThemeContext";
+import type { ChartPalette } from "../lib/theme";
 
-const axis = {
-  axisLine: { lineStyle: { color: "#444449" } },
+const axisStyle = (palette: ChartPalette) => ({
+  axisLine: { lineStyle: { color: palette.axisLine } },
   axisTick: { show: false },
-  axisLabel: { color: "#a7a7ad", fontSize: 11 },
-  splitLine: { lineStyle: { color: "#303034" } },
-};
+  axisLabel: { color: palette.axisLabel, fontSize: 11 },
+  splitLine: { lineStyle: { color: palette.splitLine } },
+});
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 2,
@@ -54,6 +56,8 @@ export function RegressionChart({
   olsReference?: OlsLine | null;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
+  const palette = useChartPalette();
+  const axis = axisStyle(palette);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);
@@ -101,7 +105,7 @@ export function RegressionChart({
     legend: {
       top: 2,
       left: 8,
-      textStyle: { color: "#c3c3c8", fontSize: 12 },
+      textStyle: { color: palette.legendText, fontSize: 12 },
       itemWidth: 13,
       itemHeight: 8,
       data: [
@@ -114,9 +118,9 @@ export function RegressionChart({
     grid: { left: 65, right: 26, top: 43, bottom: 55, containLabel: false },
     tooltip: {
       trigger: "item",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const p = params as { seriesName: string; value: [number, number] };
         return `${p.seriesName}<br/>${xLabel}: <b>${fmt(p.value[0])}</b><br/>${yLabel}: <b>${fmt(p.value[1])}</b>`;
@@ -127,7 +131,7 @@ export function RegressionChart({
       name: xLabel,
       nameLocation: "middle",
       nameGap: 36,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
       min: minX - xPad,
       max: maxX + xPad,
       ...axis,
@@ -138,7 +142,7 @@ export function RegressionChart({
       name: yLabel,
       nameLocation: "middle",
       nameGap: 51,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
       min: minY - yPad,
       max: maxY + yPad,
       ...axis,
@@ -166,7 +170,7 @@ export function RegressionChart({
         data: points.map((point) => [point.x, point.y]),
         symbolSize: 9,
         itemStyle: {
-          color: "#e6e6e8",
+          color: palette.dataPoint,
           opacity: 0.86,
         },
         emphasis: { scale: 1.5 },
@@ -198,7 +202,7 @@ export function RegressionChart({
               showSymbol: false,
               smooth: false,
               lineStyle: {
-                color: "#7cb5ef",
+                color: palette.primaryLine,
                 width: 2.5,
               },
               z: 3,
@@ -239,6 +243,8 @@ export function ResidualChart({ points, snapshot, xLabel }: {
   snapshot: Snapshot;
   xLabel: string;
 }) {
+  const palette = useChartPalette();
+  const axis = axisStyle(palette);
   const residuals = residualsFor(points, snapshot);
   const minX = Math.min(...points.map(({ x }) => x));
   const maxX = Math.max(...points.map(({ x }) => x));
@@ -250,9 +256,9 @@ export function ResidualChart({ points, snapshot, xLabel }: {
     grid: { left: 65, right: 26, top: 18, bottom: 49 },
     tooltip: {
       trigger: "item",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const item = params as { dataIndex: number; seriesName: string };
         if (item.seriesName !== "Residual") return "Zero error";
@@ -262,21 +268,21 @@ export function ResidualChart({ points, snapshot, xLabel }: {
     },
     xAxis: {
       type: "value", name: xLabel, nameLocation: "middle", nameGap: 34,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
       min: minX - xPad, max: maxX + xPad,
       ...axis, splitLine: { show: false },
     },
     yAxis: {
       type: "value", name: "Actual − predicted", nameLocation: "middle", nameGap: 50,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
       min: -maxError * 1.15, max: maxError * 1.15,
       ...axis,
     },
     series: [
       { name: "Zero error", type: "line", data: [[minX - xPad, 0], [maxX + xPad, 0]],
-        showSymbol: false, lineStyle: { color: "#77777d", width: 1, type: "dashed" }, silent: true },
+        showSymbol: false, lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" }, silent: true },
       { name: "Residual", type: "scatter", data: residuals.map(({ x, error }) => [x, error]),
-        symbolSize: 8, itemStyle: { color: "#7cb5ef", opacity: 0.85 } },
+        symbolSize: 8, itemStyle: { color: palette.primaryLine, opacity: 0.85 } },
     ],
   };
   return <div role="img" aria-label={`Residual plot for ${points.length} points at epoch ${snapshot.epoch}. Positive values are above the model line; negative values are below.`}>
@@ -300,6 +306,8 @@ export function LossChart({
   onSelectIndex?: (index: number) => void;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
+  const palette = useChartPalette();
+  const axis = axisStyle(palette);
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       if (!onSelectIndex || snapshots.length === 0) return;
@@ -325,9 +333,9 @@ export function LossChart({
     grid: { left: 60, right: 20, top: 18, bottom: 34 },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = (params as { seriesName: string; seriesType: string; value: [number, number] }[])
           .filter((item) => item.seriesType === "line");
@@ -357,7 +365,7 @@ export function LossChart({
         data: snapshots.map((s) => [s.epoch, s.loss]),
         showSymbol: false,
         smooth: false,
-        lineStyle: { color: "#7cb5ef", width: 2 },
+        lineStyle: { color: palette.primaryLine, width: 2 },
       },
       ...(current
         ? [
@@ -367,8 +375,8 @@ export function LossChart({
               data: [[current.epoch, current.loss]],
               symbolSize: 11,
               itemStyle: {
-                color: "#7cb5ef",
-                borderColor: "#e6e6e8",
+                color: palette.primaryLine,
+                borderColor: palette.dataPoint,
                 borderWidth: 2,
               },
               z: 5,

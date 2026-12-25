@@ -7,15 +7,23 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import { buildLossLandscape } from "../lib/loss-landscape";
 import type { Point, Snapshot } from "../types";
+import { useChartPalette } from "./ThemeContext";
+import type { Theme } from "../lib/theme";
 
 echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const fmt = (value: number, digits = 3) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
 
-function lossColor(normalized: number): string {
-  // Smooth muted slate-blue (low loss) → charcoal (high loss)
+function lossColor(normalized: number, theme: Theme): string {
   const t = Math.max(0, Math.min(1, Math.sqrt(normalized)));
+  if (theme === "light") {
+    // Pale slate-blue (low loss) → cool light gray (high loss)
+    const r = Math.round(176 + (236 - 176) * t);
+    const g = Math.round(205 + (237 - 205) * t);
+    const b = Math.round(235 + (241 - 235) * t);
+    return `rgb(${r}, ${g}, ${b})`;
+  }
   const r = Math.round(31 + (62 - 31) * (1 - t));
   const g = Math.round(32 + (98 - 32) * (1 - t));
   const b = Math.round(38 + (136 - 38) * (1 - t));
@@ -31,6 +39,8 @@ export function LossLandscapeChart({
   snapshots: readonly Snapshot[];
   currentIndex: number;
 }) {
+  const palette = useChartPalette();
+  const theme: Theme = palette.regionMixBase[0] > 200 ? "light" : "dark";
   const landscape = useMemo(
     () => buildLossLandscape(points, snapshots, 26, 20),
     [points, snapshots],
@@ -59,7 +69,7 @@ export function LossLandscapeChart({
         width: Math.max(1, br[0] - tl[0] + 0.5),
         height: Math.max(1, br[1] - tl[1] + 0.5),
       },
-      style: { fill: lossColor((loss - landscape.minLoss) / lossSpan) },
+      style: { fill: lossColor((loss - landscape.minLoss) / lossSpan, theme) },
     };
   };
 
@@ -69,9 +79,9 @@ export function LossLandscapeChart({
     grid: { left: 56, right: 20, top: 18, bottom: 44 },
     tooltip: {
       trigger: "item",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const item = params as { seriesName: string; value: [number, number] };
         return `${item.seriesName}<br/>m̃: <b>${fmt(item.value[0])}</b><br/>b̃: <b>${fmt(item.value[1])}</b>`;
@@ -82,12 +92,12 @@ export function LossLandscapeChart({
       name: "Standardized slope (m̃)",
       nameLocation: "middle",
       nameGap: 28,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       min: landscape.minM,
       max: landscape.maxM,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v, 2) },
       splitLine: { show: false },
     },
     yAxis: {
@@ -95,12 +105,12 @@ export function LossLandscapeChart({
       name: "Intercept (b̃)",
       nameLocation: "middle",
       nameGap: 40,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       min: landscape.minB,
       max: landscape.maxB,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 10, formatter: (v: number) => fmt(v, 2) },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmt(v, 2) },
       splitLine: { show: false },
     },
     series: [
@@ -119,7 +129,7 @@ export function LossLandscapeChart({
         symbol: "diamond",
         symbolSize: 14,
         data: [landscape.optimum],
-        itemStyle: { color: "#80baa7", borderColor: "#f5f5f3", borderWidth: 1.5 },
+        itemStyle: { color: "#4e9a81", borderColor: palette.borderContrast, borderWidth: 1.5 },
         z: 4,
       },
       {
@@ -128,7 +138,7 @@ export function LossLandscapeChart({
         data: pathSoFar,
         showSymbol: false,
         smooth: false,
-        lineStyle: { color: "#f5f5f3", width: 2, opacity: 0.9 },
+        lineStyle: { color: palette.dataPoint, width: 2, opacity: 0.9 },
         z: 3,
       },
       {
@@ -136,7 +146,7 @@ export function LossLandscapeChart({
         type: "scatter",
         symbolSize: 11,
         data: [[current.normalized_slope, current.normalized_intercept]],
-        itemStyle: { color: "#7cb5ef", borderColor: "#f5f5f3", borderWidth: 2 },
+        itemStyle: { color: palette.primaryLine, borderColor: palette.borderContrast, borderWidth: 2 },
         z: 5,
       },
     ],

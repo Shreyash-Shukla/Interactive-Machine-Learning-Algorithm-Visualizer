@@ -16,20 +16,28 @@ import { logisticBoundarySegment } from "../lib/logistic";
 import { treeSplitSegments, type TreeNode } from "../lib/decision-tree";
 import { formatQueryCoordinate } from "../lib/chart-query";
 import { buildCentroidLinks, buildNeighborLinks, type QueryLink } from "../lib/query-links";
+import { useChartPalette } from "./ThemeContext";
+import type { ChartPalette } from "../lib/theme";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const colors = clusterColors;
-const regionColors = classificationColors.map((color) => {
-  const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
-  return `rgb(${channels.map((channel, index) => Math.round(19 + (channel - (index === 2 ? 22 : 19)) * 0.18)).join(", ")})`;
-});
-const axis = {
-  axisLine: { lineStyle: { color: "#55555a" } },
+function regionColorsFor(palette: ChartPalette): string[] {
+  const [br, bg, bb] = palette.regionMixBase;
+  return classificationColors.map((color) => {
+    const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
+    return `rgb(${channels.map((channel, index) => {
+      const base = index === 0 ? br : index === 1 ? bg : bb;
+      return Math.round(base + (channel - base) * 0.18);
+    }).join(", ")})`;
+  });
+}
+const axisFor = (palette: ChartPalette) => ({
+  axisLine: { lineStyle: { color: palette.axisLine } },
   axisTick: { show: false },
-  axisLabel: { color: "#a7a7ad", fontSize: 11, formatter: (value: number) => fmt(value) },
-  splitLine: { lineStyle: { color: "#303034" } },
-};
+  axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (value: number) => fmt(value) },
+  splitLine: { lineStyle: { color: palette.splitLine } },
+});
 const fmt = (value: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
@@ -41,26 +49,27 @@ function bounds(values: number[]): [number, number] {
   return [min - pad, max + pad];
 }
 
-function baseOption(points: Point[], xLabel: string, yLabel: string, extraX: number[] = [], extraY: number[] = []): EChartsOption {
+function baseOption(points: Point[], xLabel: string, yLabel: string, palette: ChartPalette, extraX: number[] = [], extraY: number[] = []): EChartsOption {
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...extraX]);
   const [minY, maxY] = bounds([...points.map((point) => point.y), ...extraY]);
+  const axis = axisFor(palette);
   return {
     backgroundColor: "transparent",
     animationDuration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220,
     animationDurationUpdate: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180,
     grid: { left: 65, right: 26, top: 28, bottom: 55 },
     tooltip: {
-      trigger: "item", backgroundColor: "#27272b", borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      trigger: "item", backgroundColor: palette.tooltipBg, borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const item = params as { seriesName: string; value: [number, number] };
         return `${escapeHtml(item.seriesName)}<br/>${escapeHtml(xLabel)}: <b>${fmt(item.value[0])}</b><br/>${escapeHtml(yLabel)}: <b>${fmt(item.value[1])}</b>`;
       },
     },
     xAxis: { type: "value", name: xLabel, nameLocation: "middle", nameGap: 36,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 }, min: minX, max: maxX, ...axis, splitLine: { show: false } },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 }, min: minX, max: maxX, ...axis, splitLine: { show: false } },
     yAxis: { type: "value", name: yLabel, nameLocation: "middle", nameGap: 51,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 12 }, min: minY, max: maxY, ...axis },
+      nameTextStyle: { color: palette.nameText, fontSize: 12 }, min: minY, max: maxY, ...axis },
   };
 }
 
@@ -104,8 +113,9 @@ function pointClickCallback(points: Point[], onSelectPoint?: (x: string, y: stri
     : undefined;
 }
 
-function regionSeries(regions: DecisionRegions | null) {
+function regionSeries(regions: DecisionRegions | null, palette: ChartPalette) {
   if (!regions) return [];
+  const regionColors = regionColorsFor(palette);
   const cellWidth = regions.cells[1][0] - regions.cells[0][0];
   const cellHeight = regions.cells[regions.columns][1] - regions.cells[0][1];
   const renderRegion: CustomSeriesRenderItem = (_params, api) => {
@@ -166,13 +176,13 @@ function linkSeries(links: QueryLink[], name: string, primaryColor = "#f5f5f3", 
   }];
 }
 
-function classPointSeries(points: LabeledPoint[], classes: string[]) {
+function classPointSeries(points: LabeledPoint[], classes: string[], palette: ChartPalette) {
   return classes.map((label, index) => ({
     name: label,
     type: "scatter" as const,
     data: points.filter((point) => point.label === label).map((point) => [point.x, point.y]),
     symbolSize: points.length > 500 ? 5 : points.length > 100 ? 8 : 12,
-    itemStyle: { color: classificationColors[index], borderColor: "#131316", borderWidth: 1 },
+    itemStyle: { color: classificationColors[index], borderColor: palette.borderContrast, borderWidth: 1 },
     zlevel: 1,
     z: 4,
   }));
@@ -181,9 +191,10 @@ function classPointSeries(points: LabeledPoint[], classes: string[]) {
 export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLabel }: {
   points: Point[]; snapshot: ClusterSnapshot | null; history: ClusterSnapshot[]; clusters: number; xLabel: string; yLabel: string;
 }) {
+  const palette = useChartPalette();
   const paths = snapshot ? centroidPaths(history, snapshot.iteration) : [];
   const option: EChartsOption = {
-    ...baseOption(points, xLabel, yLabel),
+    ...baseOption(points, xLabel, yLabel, palette),
     series: snapshot
       ? [
           ...paths.map((path, group) => ({
@@ -200,11 +211,11 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
           ...snapshot.centroids.map((center, group) => ({
             name: `Center ${group + 1}`, type: "scatter" as const, data: [center],
             symbol: "diamond", symbolSize: 22,
-            itemStyle: { color: colors[group], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5,
+            itemStyle: { color: colors[group], borderColor: palette.dataPoint, borderWidth: 2 }, z: 5,
           })),
         ]
       : [{ name: "Data points", type: "scatter", data: points.map((point) => [point.x, point.y]),
-          symbolSize: 9, itemStyle: { color: "#e6e6e8", opacity: 0.86 } }],
+          symbolSize: 9, itemStyle: { color: palette.dataPoint, opacity: 0.86 } }],
   };
   return <div className="chart-wrap" role="img" aria-label={`Cluster map with ${points.length} points and ${clusters} clusters. ${snapshot ? `Selected iteration ${snapshot.iteration}.` : "No clustering result."}`}>
     <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
@@ -215,6 +226,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurv
   points: Point[]; query: number | null; prediction: number | null; neighbors: Neighbor[];
   k?: number; showCurve?: boolean; xLabel: string; yLabel: string; onSelectX?: (x: string) => void;
 }) {
+  const palette = useChartPalette();
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(onSelectX
     ? ([x]) => {
         const formattedX = formatQueryCoordinate(x, points.map((point) => point.x));
@@ -228,7 +240,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurv
     ? buildNeighborLinks({ x: query, y: prediction }, neighbors.map(({ point }) => point))
     : [];
   const option: EChartsOption = {
-    ...baseOption(points, xLabel, yLabel, query === null ? [] : [query], prediction === null ? [] : [prediction]),
+    ...baseOption(points, xLabel, yLabel, palette, query === null ? [] : [query], prediction === null ? [] : [prediction]),
     series: [
       ...(curve.length ? [{
         name: `KNN curve (K=${k})`,
@@ -240,14 +252,14 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, showCurv
         lineStyle: { color: colors[0], width: 2, opacity: 0.78 },
         z: 1,
       }] : []),
-      ...linkSeries(links, "Neighbor distances", colors[0]),
+      ...linkSeries(links, "Neighbor distances", colors[0], palette.axisLabel),
       { name: "Other points", type: "scatter", data: points.filter((_, index) => !chosen.has(index)).map((point) => [point.x, point.y]),
-        symbolSize: 9, itemStyle: { color: "#e6e6e8", opacity: 0.65 } },
+        symbolSize: 9, itemStyle: { color: palette.dataPoint, opacity: 0.65 } },
       { name: "Nearest neighbors", type: "scatter", data: neighbors.map(({ point }) => [point.x, point.y]),
-        symbolSize: 14, itemStyle: { color: colors[0], borderColor: "#f5f5f3", borderWidth: 1 } },
+        symbolSize: 14, itemStyle: { color: colors[0], borderColor: palette.borderContrast, borderWidth: 1 } },
       ...(query === null || prediction === null ? [] : [{ name: "Predicted point", type: "scatter" as const,
         data: [[query, prediction]], symbol: "diamond", symbolSize: 22,
-        itemStyle: { color: colors[1], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5 }]),
+        itemStyle: { color: colors[1], borderColor: palette.borderContrast, borderWidth: 2 }, z: 5 }]),
     ],
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
@@ -260,6 +272,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
   neighbors: ClassNeighbor[]; centroids?: ClassCentroid[]; showCentroidLinks?: boolean; splitTree?: TreeNode | null; regions: DecisionRegions | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
+  const palette = useChartPalette();
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
   const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
@@ -271,12 +284,12 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
         ? buildCentroidLinks(query, centroids, prediction)
         : []
     : [];
-  const winningColor = prediction ? classificationColors[classes.indexOf(prediction)] ?? "#f5f5f3" : "#f5f5f3";
+  const winningColor = prediction ? classificationColors[classes.indexOf(prediction)] ?? palette.dataPoint : palette.dataPoint;
   const option: EChartsOption = {
-    ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
+    ...baseOption(points, xLabel, yLabel, palette, query ? [query.x] : [], query ? [query.y] : []),
     series: [
-      ...regionSeries(regions),
-      ...linkSeries(links, neighbors.length ? "Neighbor distances" : "Center distances", winningColor),
+      ...regionSeries(regions, palette),
+      ...linkSeries(links, neighbors.length ? "Neighbor distances" : "Center distances", winningColor, palette.axisLabel),
       ...splitSegments.map((segment, index) => ({
         name: `Split ${index + 1}`,
         type: "line" as const,
@@ -285,7 +298,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
         showSymbol: false,
         smooth: false,
         lineStyle: {
-          color: "#f5f5f3",
+          color: palette.dataPoint,
           width: segment.depth === 0 ? 2 : 1.5,
           opacity: Math.max(0.45, 0.9 - segment.depth * 0.15),
           type: "dashed" as const,
@@ -293,21 +306,21 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
         zlevel: 1,
         z: 3,
       })),
-      ...classPointSeries(points, classes),
+      ...classPointSeries(points, classes, palette),
       ...centroids.map((center) => ({
         name: `${center.label} center (${center.count})`, type: "scatter" as const,
         data: [[center.x, center.y]], symbol: "diamond", symbolSize: 20,
-        itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 5,
+        itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: palette.borderContrast, borderWidth: 2 }, z: 5,
       })),
       ...(neighbors.length ? [{
         name: "Selected neighbors", type: "scatter" as const,
         data: neighbors.map(({ point }) => [point.x, point.y]), symbolSize: 18,
-        itemStyle: { color: "transparent", borderColor: "#f5f5f3", borderWidth: 2 }, z: 6,
+        itemStyle: { color: "transparent", borderColor: palette.dataPoint, borderWidth: 2 }, z: 6,
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
         symbol: centroids.length || splitTree ? "triangle" : "diamond", symbolSize: 24,
-        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, z: 7,
+        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: palette.borderContrast, borderWidth: 2 }, z: 7,
       }] : []),
     ],
   };
@@ -321,24 +334,25 @@ export function LogisticChart({ points, classes, snapshot, regions, query, predi
   query: Point | null; prediction: string | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
+  const palette = useChartPalette();
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
   const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
   const boundary = snapshot ? logisticBoundarySegment(snapshot, minX, maxX, minY, maxY) : [];
   const option: EChartsOption = {
-    ...baseOption(points, xLabel, yLabel, query ? [query.x] : [], query ? [query.y] : []),
+    ...baseOption(points, xLabel, yLabel, palette, query ? [query.x] : [], query ? [query.y] : []),
     series: [
-      ...regionSeries(regions),
-      ...classPointSeries(points, classes),
+      ...regionSeries(regions, palette),
+      ...classPointSeries(points, classes, palette),
       ...(boundary.length === 2 ? [{
         name: "50% boundary", type: "line" as const, data: boundary,
         showSymbol: false, smooth: false,
-        lineStyle: { color: "#f5f5f3", width: 2.2, type: "dashed" as const }, zlevel: 1, z: 5,
+        lineStyle: { color: palette.dataPoint, width: 2.2, type: "dashed" as const }, zlevel: 1, z: 5,
       }] : []),
       ...(query && prediction ? [{
         name: `Predicted: ${prediction}`, type: "scatter" as const, data: [[query.x, query.y]],
         symbol: "triangle", symbolSize: 24,
-        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: "#f5f5f3", borderWidth: 2 }, zlevel: 1, z: 7,
+        itemStyle: { color: classificationColors[classes.indexOf(prediction)], borderColor: palette.borderContrast, borderWidth: 2 }, zlevel: 1, z: 7,
       }] : []),
     ],
   };

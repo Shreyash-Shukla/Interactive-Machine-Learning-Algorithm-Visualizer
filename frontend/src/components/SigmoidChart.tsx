@@ -7,6 +7,7 @@ import type { EChartsOption } from "echarts";
 import { classificationColors } from "../lib/chartColors";
 import { sigmoidCurveData } from "../lib/logistic";
 import type { LabeledPoint, LogisticSnapshot } from "../types";
+import { useChartPalette } from "./ThemeContext";
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
@@ -29,6 +30,7 @@ export function SigmoidChart({
   classes: [string, string];
   queryLogit: number | null;
 }) {
+  const palette = useChartPalette();
   const data = sigmoidCurveData(snapshot, points, classes, queryLogit, 84);
   const option: EChartsOption = {
     animation: false,
@@ -36,9 +38,9 @@ export function SigmoidChart({
     grid: { left: 56, right: 20, top: 18, bottom: 44 },
     tooltip: {
       trigger: "item",
-      backgroundColor: "#27272b",
-      borderColor: "#55555a",
-      textStyle: { color: "#f5f5f3" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const p = params as { seriesName: string; value: [number, number] };
         return `${escapeHtml(p.seriesName)}<br/>logit z: <b>${fmt(p.value[0], 3)}</b><br/>P(${escapeHtml(classes[1])}): <b>${fmt(p.value[1] * 100, 1)}%</b>`;
@@ -49,12 +51,12 @@ export function SigmoidChart({
       name: "Logit (z = w₁x + w₂y + b)",
       nameLocation: "middle",
       nameGap: 28,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       min: data.minZ,
       max: data.maxZ,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 11, formatter: (v: number) => fmt(v, 1) },
+      axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (v: number) => fmt(v, 1) },
       splitLine: { show: false },
     },
     yAxis: {
@@ -62,13 +64,13 @@ export function SigmoidChart({
       name: `P(${classes[1]})`,
       nameLocation: "middle",
       nameGap: 40,
-      nameTextStyle: { color: "#c3c3c8", fontSize: 11 },
+      nameTextStyle: { color: palette.nameText, fontSize: 11 },
       min: -0.08,
       max: 1.08,
-      axisLine: { lineStyle: { color: "#444449" } },
+      axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
-      axisLabel: { color: "#a7a7ad", fontSize: 11, formatter: (v: number) => (v >= 0 && v <= 1 ? `${Math.round(v * 100)}%` : "") },
-      splitLine: { lineStyle: { color: "#303034" } },
+      axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (v: number) => (v >= 0 && v <= 1 ? `${Math.round(v * 100)}%` : "") },
+      splitLine: { lineStyle: { color: palette.splitLine } },
     },
     series: [
       {
@@ -80,7 +82,7 @@ export function SigmoidChart({
         ],
         showSymbol: false,
         silent: true,
-        lineStyle: { color: "#66666d", width: 1, type: "dashed" },
+        lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" },
       },
       {
         name: "z = 0 boundary",
@@ -91,7 +93,7 @@ export function SigmoidChart({
         ],
         showSymbol: false,
         silent: true,
-        lineStyle: { color: "#66666d", width: 1, type: "dashed" },
+        lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" },
       },
       {
         name: "Sigmoid curve",
@@ -99,7 +101,7 @@ export function SigmoidChart({
         data: data.curve,
         showSymbol: false,
         smooth: true,
-        lineStyle: { color: "#7cb5ef", width: 2.2 },
+        lineStyle: { color: palette.primaryLine, width: 2.2 },
         z: 3,
       },
       {
