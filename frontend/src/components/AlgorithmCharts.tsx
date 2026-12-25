@@ -339,23 +339,23 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
   </div>;
 }
 
-export function LogisticChart({ points, classes, snapshot, regions, misclassified = [], query, prediction, xLabel, yLabel, onSelectPoint }: {
+export function LogisticChart({ points, classes, snapshot, regions, misclassified = [], threshold = 0.5, query, prediction, xLabel, yLabel, onSelectPoint }: {
   points: LabeledPoint[]; classes: string[]; snapshot: LogisticSnapshot | null; regions: DecisionRegions | null; misclassified?: LabeledPoint[];
-  query: Point | null; prediction: string | null; xLabel: string; yLabel: string;
+  threshold?: number; query: Point | null; prediction: string | null; xLabel: string; yLabel: string;
   onSelectPoint?: (x: string, y: string) => void;
 }) {
   const palette = useChartPalette();
   const { chartRef, ready, onChartReady, onClick } = useChartGridClick(pointClickCallback(points, onSelectPoint));
   const [minX, maxX] = bounds([...points.map((point) => point.x), ...(query ? [query.x] : [])]);
   const [minY, maxY] = bounds([...points.map((point) => point.y), ...(query ? [query.y] : [])]);
-  const boundary = snapshot ? logisticBoundarySegment(snapshot, minX, maxX, minY, maxY) : [];
+  const boundary = snapshot ? logisticBoundarySegment(snapshot, minX, maxX, minY, maxY, threshold) : [];
   const option: EChartsOption = {
     ...baseOption(points, xLabel, yLabel, palette, query ? [query.x] : [], query ? [query.y] : []),
     series: [
       ...regionSeries(regions, palette),
       ...classPointSeries(points, classes, palette),
       ...(boundary.length === 2 ? [{
-        name: "50% boundary", type: "line" as const, data: boundary,
+        name: `${Math.round(threshold * 100)}% boundary`, type: "line" as const, data: boundary,
         showSymbol: false, smooth: false,
         lineStyle: { color: palette.dataPoint, width: 2.2, type: "dashed" as const }, zlevel: 1, z: 5,
       }] : []),

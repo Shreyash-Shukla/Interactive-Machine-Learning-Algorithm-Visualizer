@@ -35,15 +35,18 @@ export function predictLogistic(
   };
 }
 
-/** Intersect w1*x + w2*y + bias = 0 with the visible bounding box [minX, maxX] × [minY, maxY]. */
+/** Intersect w1*x + w2*y + bias = logit(threshold) with the visible bounding box [minX, maxX] × [minY, maxY]. */
 export function logisticBoundarySegment(
   snapshot: LogisticSnapshot,
   minX: number,
   maxX: number,
   minY: number,
   maxY: number,
+  threshold = 0.5,
 ): [number, number][] {
-  const { w1, w2, bias } = snapshot;
+  const { w1, w2 } = snapshot;
+  const clamped = Math.min(1 - 1e-6, Math.max(1e-6, threshold));
+  const bias = snapshot.bias - Math.log(clamped / (1 - clamped));
   if (w1 === 0 && w2 === 0) return [];
   const eps = 1e-12 * Math.max(1, Math.abs(w1), Math.abs(w2));
   const intersections: [number, number][] = [];

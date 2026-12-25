@@ -1457,6 +1457,7 @@ function App() {
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" || algorithm === "perceptron" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot}
                 regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []}
+                threshold={algorithm === "logistic" ? logisticThreshold : 0.5}
                 query={(algorithm === "perceptron" ? perceptronPrediction : logisticPrediction) ? classQuery : null}
                 prediction={perceptronPrediction?.prediction ?? logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError && (algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot) ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :

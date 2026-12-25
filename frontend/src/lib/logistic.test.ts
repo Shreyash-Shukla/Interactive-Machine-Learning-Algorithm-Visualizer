@@ -50,6 +50,11 @@ describe("logistic regression helpers", () => {
 
     // Zero weights at epoch 0 return no boundary line
     expect(logisticBoundarySegment({ ...sampleSnapshot, w1: 0, w2: 0, bias: 0 }, 0, 10, 0, 10)).toEqual([]);
+
+    // Raising threshold above 0.5 shifts the x + y = 10 + logit(t) boundary toward higher values
+    const highThreshold = logisticBoundarySegment(sampleSnapshot, 0, 15, 0, 15, 0.7310585786); // logit ≈ +1
+    expect(highThreshold[0][0] + highThreshold[0][1]).toBeCloseTo(11, 3);
+    expect(highThreshold[1][0] + highThreshold[1][1]).toBeCloseTo(11, 3);
   });
 
   it("builds sampled decision regions and rejects invalid query coordinates", () => {
