@@ -2063,6 +2063,33 @@ function App() {
               yLabel={yLabel}
               query={classQuery}
             />
+            <div className="top-residuals">
+              <div className="top-residuals-title">Learned Gaussian parameters</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Naive Bayes learned class parameters">
+                  <thead>
+                    <tr>
+                      <th scope="col">Class</th>
+                      <th scope="col">Count</th>
+                      <th scope="col">Prior</th>
+                      <th scope="col">{xLabel} (μ ± σ)</th>
+                      <th scope="col">{yLabel} (μ ± σ)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {naiveBayesModel.classes.map((cls) => (
+                      <tr key={cls.label}>
+                        <th scope="row">{cls.label}</th>
+                        <td>{cls.count}</td>
+                        <td>{format(cls.prior * 100, 1)}%</td>
+                        <td>{format(cls.meanX, 3)} ± {format(Math.sqrt(cls.varianceX), 3)}</td>
+                        <td>{format(cls.meanY, 3)} ± {format(Math.sqrt(cls.varianceY), 3)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>}
 
           {naiveBayesResult && <section className="panel bayes-details">
