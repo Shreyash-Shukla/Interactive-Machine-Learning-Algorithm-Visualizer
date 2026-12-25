@@ -36,6 +36,8 @@ import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
+import { ElbowChart } from "./components/ElbowChart";
+import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -155,6 +157,10 @@ function App() {
   const logisticSnapshot = logisticTraining?.snapshots[index] ?? null;
   const clusterStats = useMemo(() => clusterSnapshot ? summarizeClusters(points, clusterSnapshot) : [], [points, clusterSnapshot]);
   const silhouette = useMemo(() => clusterSnapshot ? computeSilhouette(points, clusterSnapshot) : null, [points, clusterSnapshot]);
+  const kmeansElbow = useMemo(
+    () => (algorithm === "kmeans" && !selectionError ? computeKMeansElbow(points, [2, 3, 4, 5]) : []),
+    [algorithm, selectionError, points],
+  );
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
   const excluded = dataset ? usesLabeledData ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
@@ -1618,6 +1624,12 @@ function App() {
               <strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
+          </section>}
+          {algorithm === "kmeans" && kmeansElbow.length > 1 && <section className="panel residual-panel">
+            <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>
+              <span>Final inertia across candidate cluster counts using scaled Euclidean distance · look for the bend where extra clusters add less gain.</span>
+            </div></div>
+            <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} />
           </section>}
           {datasetSummary && <section className="panel dataset-summary-panel">
             <div className="panel-title">
