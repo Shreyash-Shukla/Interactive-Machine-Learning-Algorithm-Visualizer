@@ -370,6 +370,12 @@
 .quick-presets button:hover { color: var(--text); border-color: var(--accent); }
 .dbscan-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 14px; }
 .dbscan-controls input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.threshold-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-top: 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.threshold-row label strong { color: var(--text); }
+.threshold-row input[type="range"] { flex: 1; min-width: 140px; max-width: 280px; accent-color: var(--accent); cursor: pointer; }
 .neighbor-details, .centroid-details { margin-top: 12px; padding: 17px 19px 13px; }
 .centroid-identity { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .centroid-identity i { width: 9px; height: 9px; border-radius: 50%; flex: none; }

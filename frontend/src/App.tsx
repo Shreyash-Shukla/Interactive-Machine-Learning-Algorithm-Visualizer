@@ -134,6 +134,7 @@ function App() {
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
+  const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -263,15 +264,15 @@ function App() {
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
   const logisticEval = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
-      ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
+      ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
       : null),
-    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses],
+    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
   );
   const logisticRoc = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
-      ? computeRocCurve(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
+      ? computeRocCurve(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
       : null),
-    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses],
+    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
   );
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
   const datasetSummary = useMemo(
@@ -1978,12 +1979,20 @@ function App() {
             <div className="eval-head">
               <div className="panel-title"><div>
                 <h3>Training confusion matrix</h3>
-                <span>At epoch {logisticSnapshot.epoch} · positive class: {displayClasses[1]} (threshold P ≥ 0.50)</span>
+                <span>At epoch {logisticSnapshot.epoch} · positive class: {displayClasses[1]} (threshold P ≥ {logisticThreshold.toFixed(2)})</span>
               </div></div>
               <div className="eval-score" aria-live="polite">
                 <span>F1 score</span>
                 <strong>{logisticEval.f1 === null ? "—" : `${format(logisticEval.f1 * 100, 1)}%`}</strong>
               </div>
+            </div>
+            <div className="threshold-row">
+              <label htmlFor="logistic-threshold">Decision threshold: <strong>{logisticThreshold.toFixed(2)}</strong></label>
+              <input id="logistic-threshold" type="range" min={0.1} max={0.9} step={0.05} value={logisticThreshold}
+                onChange={(event) => setLogisticThreshold(Number(event.target.value))} />
+              {logisticThreshold !== 0.5 && (
+                <button type="button" className="inline-degree-btn" onClick={() => setLogisticThreshold(0.5)}>Reset 0.50</button>
+              )}
             </div>
             <div className="dataset-summary-grid">
               <div className="summary-stat"><span>Precision</span><strong>{logisticEval.precision === null ? "—" : `${format(logisticEval.precision * 100, 1)}%`}</strong><small>{logisticEval.tp} / {logisticEval.tp + logisticEval.fp} predicted {displayClasses[1]}</small></div>
@@ -2004,14 +2013,14 @@ function App() {
             <div className="eval-head">
               <div className="panel-title"><div>
                 <h3>ROC curve</h3>
-                <span>Epoch {logisticSnapshot.epoch} · green dot marks threshold P = 0.50 · dashed line is random guessing</span>
+                <span>Epoch {logisticSnapshot.epoch} · green dot marks threshold P = {logisticThreshold.toFixed(2)} · dashed line is random guessing</span>
               </div></div>
               <div className="eval-score" aria-live="polite">
                 <span>AUC</span>
                 <strong>{format(logisticRoc.auc, 3)}</strong>
               </div>
             </div>
-            <RocChart roc={logisticRoc} />
+            <RocChart roc={logisticRoc} threshold={logisticThreshold} />
           </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">

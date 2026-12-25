@@ -12,7 +12,7 @@ echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRen
 const fmt = (value: number, digits = 3) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
 
-export function RocChart({ roc }: { roc: RocResult }) {
+export function RocChart({ roc, threshold = 0.5 }: { roc: RocResult; threshold?: number }) {
   const palette = useChartPalette();
   const option: EChartsOption = {
     animation: false,
@@ -77,7 +77,7 @@ export function RocChart({ roc }: { roc: RocResult }) {
         z: 3,
       },
       {
-        name: "Threshold P = 0.50",
+        name: `Threshold P = ${threshold.toFixed(2)}`,
         type: "scatter",
         data: [roc.operatingPoint],
         symbolSize: 11,

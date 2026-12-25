@@ -136,11 +136,12 @@ export type LogisticConfusionMetrics = {
   matrix: [[number, number], [number, number]];
 };
 
-/** Compute epoch-synced binary confusion matrix, precision, recall, and F1 at P >= 0.50. */
+/** Compute epoch-synced binary confusion matrix, precision, recall, and F1 at a given threshold. */
 export function logisticConfusionMetrics(
   snapshot: LogisticSnapshot,
   points: readonly LabeledPoint[],
   classes: [string, string],
+  threshold = 0.5,
 ): LogisticConfusionMetrics {
   let tp = 0;
   let fp = 0;
@@ -150,7 +151,7 @@ export function logisticConfusionMetrics(
 
   for (const point of points) {
     const logit = snapshot.w1 * point.x + snapshot.w2 * point.y + snapshot.bias;
-    const predPos = sigmoid(logit) >= 0.5;
+    const predPos = sigmoid(logit) >= threshold;
     const actualPos = point.label === posLabel;
     if (actualPos && predPos) tp += 1;
     else if (!actualPos && predPos) fp += 1;
@@ -190,6 +191,7 @@ export function computeRocCurve(
   snapshot: LogisticSnapshot,
   points: readonly LabeledPoint[],
   classes: [string, string],
+  operatingThreshold = 0.5,
 ): RocResult | null {
   const posLabel = classes[1];
   const scored = points.map((p) => ({
@@ -225,7 +227,7 @@ export function computeRocCurve(
   let opTp = 0;
   let opFp = 0;
   for (const s of scored) {
-    if (s.prob >= 0.5) {
+    if (s.prob >= operatingThreshold) {
       if (s.actualPos) opTp += 1;
       else opFp += 1;
     }

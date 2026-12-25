@@ -110,5 +110,9 @@ describe("logistic regression helpers", () => {
     expect(roc!.operatingPoint).toEqual([0, 1]);
     expect(roc!.points[0]).toEqual([0, 0]);
     expect(roc!.points.at(-1)).toEqual([1, 1]);
+
+    const strict = logisticConfusionMetrics(sampleSnapshot, separable, ["No", "Yes"], 0.999999);
+    expect(strict.fp).toBe(0);
+    expect(strict.tp).toBeLessThanOrEqual(2);
   });
 });
