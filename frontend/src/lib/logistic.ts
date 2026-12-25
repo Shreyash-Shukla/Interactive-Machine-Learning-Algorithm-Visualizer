@@ -179,6 +179,65 @@ export function logisticConfusionMetrics(
   };
 }
 
+export type RocResult = {
+  points: [number, number][];
+  auc: number;
+  operatingPoint: [number, number];
+};
+
+/** Compute empirical ROC curve and trapezoidal AUC for a logistic regression snapshot. */
+export function computeRocCurve(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): RocResult | null {
+  const posLabel = classes[1];
+  const scored = points.map((p) => ({
+    prob: sigmoid(snapshot.w1 * p.x + snapshot.w2 * p.y + snapshot.bias),
+    actualPos: p.label === posLabel,
+  }));
+  const totalPos = scored.filter((s) => s.actualPos).length;
+  const totalNeg = scored.length - totalPos;
+  if (totalPos === 0 || totalNeg === 0) return null;
+
+  scored.sort((a, b) => b.prob - a.prob);
+  const curve: [number, number][] = [[0, 0]];
+  let tp = 0;
+  let fp = 0;
+  let i = 0;
+  while (i < scored.length) {
+    const threshold = scored[i].prob;
+    while (i < scored.length && scored[i].prob === threshold) {
+      if (scored[i].actualPos) tp += 1;
+      else fp += 1;
+      i += 1;
+    }
+    curve.push([fp / totalNeg, tp / totalPos]);
+  }
+
+  let auc = 0;
+  for (let idx = 1; idx < curve.length; idx += 1) {
+    const [x0, y0] = curve[idx - 1];
+    const [x1, y1] = curve[idx];
+    auc += (x1 - x0) * (y0 + y1) * 0.5;
+  }
+
+  let opTp = 0;
+  let opFp = 0;
+  for (const s of scored) {
+    if (s.prob >= 0.5) {
+      if (s.actualPos) opTp += 1;
+      else opFp += 1;
+    }
+  }
+
+  return {
+    points: curve,
+    auc,
+    operatingPoint: [opFp / totalNeg, opTp / totalPos],
+  };
+}
+
 /** Sample decision regions across the chart plane for the active logistic regression snapshot. */
 export function logisticDecisionRegions(
   points: LabeledPoint[],

@@ -31,13 +31,14 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
-import { logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
+import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
 import { BayesDensityCharts } from "./components/BayesDensityCharts";
 import { SigmoidChart } from "./components/SigmoidChart";
+import { RocChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
@@ -228,6 +229,12 @@ function App() {
   const logisticEval = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
       ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
+      : null),
+    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses],
+  );
+  const logisticRoc = useMemo(
+    () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
+      ? computeRocCurve(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
       : null),
     [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses],
   );
@@ -1738,6 +1745,19 @@ function App() {
                 </tbody>
               </table>
             </div>
+          </section>}
+          {algorithm === "logistic" && logisticSnapshot && logisticRoc && <section className="panel sigmoid-panel">
+            <div className="eval-head">
+              <div className="panel-title"><div>
+                <h3>ROC curve</h3>
+                <span>Epoch {logisticSnapshot.epoch} · green dot marks threshold P = 0.50 · dashed line is random guessing</span>
+              </div></div>
+              <div className="eval-score" aria-live="polite">
+                <span>AUC</span>
+                <strong>{format(logisticRoc.auc, 3)}</strong>
+              </div>
+            </div>
+            <RocChart roc={logisticRoc} />
           </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">

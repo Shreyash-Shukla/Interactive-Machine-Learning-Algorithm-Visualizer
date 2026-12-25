@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
+import { computeRocCurve, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -95,5 +95,20 @@ describe("logistic regression helpers", () => {
     expect(m.precision).toBeCloseTo(2 / 3, 10);
     expect(m.recall).toBeCloseTo(2 / 3, 10);
     expect(m.f1).toBeCloseTo(2 / 3, 10);
+  });
+
+  it("computes ROC curve and exact AUC of 1.0 for perfectly separable classes", () => {
+    const separable = [
+      { x: 1, y: 1, label: "No" },
+      { x: 2, y: 2, label: "No" },
+      { x: 8, y: 8, label: "Yes" },
+      { x: 9, y: 9, label: "Yes" },
+    ];
+    const roc = computeRocCurve(sampleSnapshot, separable, ["No", "Yes"]);
+    expect(roc).not.toBeNull();
+    expect(roc!.auc).toBeCloseTo(1, 10);
+    expect(roc!.operatingPoint).toEqual([0, 1]);
+    expect(roc!.points[0]).toEqual([0, 0]);
+    expect(roc!.points.at(-1)).toEqual([1, 1]);
   });
 });
