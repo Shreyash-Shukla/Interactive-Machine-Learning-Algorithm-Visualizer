@@ -28,7 +28,7 @@ import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
 import { logisticDecisionRegions, predictLogistic } from "./lib/logistic";
-import { fitDecisionTree, predictDecisionTree, summarizeTree } from "./lib/decision-tree";
+import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
@@ -177,6 +177,13 @@ function App() {
     [algorithm, selectionError, classPoints, treeDepth],
   );
   const treeSummary = useMemo(() => (decisionTree ? summarizeTree(decisionTree) : null), [decisionTree]);
+  const treeImportance = useMemo(() => (decisionTree ? featureImportance(decisionTree) : null), [decisionTree]);
+  const activeTreeDirections = useMemo(
+    () => (decisionTree && algorithm === "decision-tree" && !selectionError && classX !== null && classY !== null
+      ? traceTreePath(decisionTree, { x: classX, y: classY })
+      : undefined),
+    [decisionTree, algorithm, selectionError, classX, classY],
+  );
   const centroidResult = algorithm === "centroid" && !selectionError && classQuery
     ? classifyCentroid(classPoints, classQuery) : null;
   const naiveBayesResult = algorithm === "naive-bayes" && !selectionError && classQuery
@@ -1139,9 +1146,21 @@ function App() {
 
           {decisionTree && treeSummary && <section className="panel tree-details">
             <div className="panel-title"><div><h3>Learned decision rules</h3>
-              <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max</span>
+              <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}</span>
             </div></div>
-            <TreeRules tree={decisionTree} classes={classes.slice(0, 8)} xLabel={xLabel} yLabel={yLabel} />
+            {treeImportance && (treeImportance.xSplits + treeImportance.ySplits > 0) && <div className="importance-bars" aria-label="Gini feature importance">
+              <div className="importance-row">
+                <span className="importance-label">{xLabel}</span>
+                <div className="importance-track"><div className="importance-fill" style={{ width: `${treeImportance.x * 100}%` }} /></div>
+                <span className="importance-val">{format(treeImportance.x * 100, 1)}% ({treeImportance.xSplits} {treeImportance.xSplits === 1 ? "split" : "splits"})</span>
+              </div>
+              <div className="importance-row">
+                <span className="importance-label">{yLabel}</span>
+                <div className="importance-track"><div className="importance-fill" style={{ width: `${treeImportance.y * 100}%` }} /></div>
+                <span className="importance-val">{format(treeImportance.y * 100, 1)}% ({treeImportance.ySplits} {treeImportance.ySplits === 1 ? "split" : "splits"})</span>
+              </div>
+            </div>}
+            <TreeRules tree={decisionTree} classes={classes.slice(0, 8)} xLabel={xLabel} yLabel={yLabel} activeDirections={activeTreeDirections} />
           </section>}
 
           {classifierEval && <section className="panel eval-panel">

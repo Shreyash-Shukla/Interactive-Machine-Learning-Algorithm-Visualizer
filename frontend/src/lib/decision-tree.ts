@@ -240,3 +240,54 @@ export function summarizeTree(tree: TreeNode): { leaves: number; splits: number;
     maxDepth: Math.max(left.maxDepth, right.maxDepth),
   };
 }
+
+/** Return the exact sequence of branch directions ("L" | "R") for a query point. */
+export function traceTreePath(tree: TreeNode, query: Point): ("L" | "R")[] {
+  const dirs: ("L" | "R")[] = [];
+  let node = tree;
+  while (node.kind === "split") {
+    const value = node.feature === "x" ? query.x : query.y;
+    if (value <= node.threshold) {
+      dirs.push("L");
+      node = node.left;
+    } else {
+      dirs.push("R");
+      node = node.right;
+    }
+  }
+  return dirs;
+}
+
+export type FeatureImportance = {
+  x: number;
+  y: number;
+  xSplits: number;
+  ySplits: number;
+};
+
+/** Compute normalized sample-weighted Gini importance for X and Y across all tree splits. */
+export function featureImportance(tree: TreeNode): FeatureImportance {
+  let xGain = 0;
+  let yGain = 0;
+  let xSplits = 0;
+  let ySplits = 0;
+
+  function walk(node: TreeNode) {
+    if (node.kind === "leaf") return;
+    const weighted = node.giniGain * node.total;
+    if (node.feature === "x") {
+      xGain += weighted;
+      xSplits += 1;
+    } else {
+      yGain += weighted;
+      ySplits += 1;
+    }
+    walk(node.left);
+    walk(node.right);
+  }
+
+  walk(tree);
+  const total = xGain + yGain;
+  if (total <= 0) return { x: 0, y: 0, xSplits, ySplits };
+  return { x: xGain / total, y: yGain / total, xSplits, ySplits };
+}

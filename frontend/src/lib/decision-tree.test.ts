@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  featureImportance,
   fitDecisionTree,
   giniImpurity,
   predictDecisionTree,
   summarizeTree,
+  traceTreePath,
   treeSplitSegments,
 } from "./decision-tree";
 
@@ -77,5 +79,25 @@ describe("Decision Tree classifier", () => {
     expect(() => fitDecisionTree(twoClass.slice(0, 2), 2)).toThrow(/two to eight/);
     const tree = fitDecisionTree(twoClass, 2);
     expect(() => predictDecisionTree(tree, { x: NaN, y: 1 })).toThrow(/finite/);
+  });
+
+  it("traces branch directions and computes weighted Gini feature importance", () => {
+    const threeRegions = [
+      { x: 1, y: 1, label: "A" },
+      { x: 1.5, y: 2, label: "A" },
+      { x: 5, y: 1, label: "B" },
+      { x: 6, y: 2, label: "B" },
+      { x: 5, y: 8, label: "C" },
+      { x: 6, y: 9, label: "C" },
+    ];
+    const tree = fitDecisionTree(threeRegions, 3);
+    expect(traceTreePath(tree, { x: 1.2, y: 1.5 })).toEqual(["L"]);
+    expect(traceTreePath(tree, { x: 5.5, y: 8.5 })).toEqual(["R", "R"]);
+    const importance = featureImportance(tree);
+    expect(importance.xSplits).toBe(1);
+    expect(importance.ySplits).toBe(1);
+    expect(importance.x + importance.y).toBeCloseTo(1, 10);
+    expect(importance.x).toBeGreaterThan(0);
+    expect(importance.y).toBeGreaterThan(0);
   });
 });

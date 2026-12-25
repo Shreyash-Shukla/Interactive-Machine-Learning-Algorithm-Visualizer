@@ -10,26 +10,36 @@ function TreeBranch({
   xLabel,
   yLabel,
   branchLabel,
+  nodePath,
+  activePathKey,
 }: {
   node: TreeNode;
   classes: string[];
   xLabel: string;
   yLabel: string;
   branchLabel?: string;
+  nodePath: string;
+  activePathKey: string | null;
 }) {
+  const isOnActivePath =
+    activePathKey !== null &&
+    (activePathKey === nodePath || activePathKey.startsWith(`${nodePath}-`));
+
   if (node.kind === "leaf") {
     const color = classificationColors[classes.indexOf(node.prediction) % classificationColors.length];
     const winningCount = node.counts.find((c) => c.label === node.prediction)?.count ?? 0;
     const purity = node.total > 0 ? Math.round((winningCount / node.total) * 100) : 0;
+    const isMatchedLeaf = activePathKey === nodePath;
     return (
-      <div className="tree-node tree-leaf">
-        {branchLabel && <span className="tree-branch-tag">{branchLabel}</span>}
+      <div className={`tree-node tree-leaf${isMatchedLeaf ? " is-active-leaf" : ""}`}>
+        {branchLabel && <span className={`tree-branch-tag${isOnActivePath ? " is-active" : ""}`}>{branchLabel}</span>}
         <span className="tree-leaf-result">
           <i style={{ backgroundColor: color }} />
           <strong>{node.prediction}</strong>
           <small>
             {winningCount}/{node.total} ({purity}% · Gini {formatValue(node.impurity, 3)})
           </small>
+          {isMatchedLeaf && <span className="closest-badge">Match</span>}
         </span>
       </div>
     );
@@ -39,8 +49,8 @@ function TreeBranch({
   const threshold = formatValue(node.threshold, 3);
   return (
     <div className="tree-node tree-split">
-      <div className="tree-split-head">
-        {branchLabel && <span className="tree-branch-tag">{branchLabel}</span>}
+      <div className={`tree-split-head${isOnActivePath ? " is-active-split" : ""}`}>
+        {branchLabel && <span className={`tree-branch-tag${isOnActivePath ? " is-active" : ""}`}>{branchLabel}</span>}
         <strong>
           Split on {featureName}
         </strong>
@@ -55,6 +65,8 @@ function TreeBranch({
           xLabel={xLabel}
           yLabel={yLabel}
           branchLabel={`${featureName} ≤ ${threshold}`}
+          nodePath={`${nodePath}-L`}
+          activePathKey={activePathKey}
         />
         <TreeBranch
           node={node.right}
@@ -62,6 +74,8 @@ function TreeBranch({
           xLabel={xLabel}
           yLabel={yLabel}
           branchLabel={`${featureName} > ${threshold}`}
+          nodePath={`${nodePath}-R`}
+          activePathKey={activePathKey}
         />
       </div>
     </div>
@@ -73,15 +87,25 @@ export function TreeRules({
   classes,
   xLabel,
   yLabel,
+  activeDirections,
 }: {
   tree: TreeNode;
   classes: string[];
   xLabel: string;
   yLabel: string;
+  activeDirections?: ("L" | "R")[];
 }) {
+  const activePathKey = activeDirections ? ["root", ...activeDirections].join("-") : null;
   return (
     <div className="tree-rules-wrap">
-      <TreeBranch node={tree} classes={classes} xLabel={xLabel} yLabel={yLabel} />
+      <TreeBranch
+        node={tree}
+        classes={classes}
+        xLabel={xLabel}
+        yLabel={yLabel}
+        nodePath="root"
+        activePathKey={activePathKey}
+      />
     </div>
   );
 }
