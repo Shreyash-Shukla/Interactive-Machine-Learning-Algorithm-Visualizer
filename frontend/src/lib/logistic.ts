@@ -184,6 +184,28 @@ export function logisticConfusionMetrics(
   };
 }
 
+/** Find the threshold in [0.10, 0.90] (step 0.05) that maximizes F1, tie-breaking closest to 0.50. */
+export function findBestF1Threshold(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): { threshold: number; f1: number } | null {
+  let best: { threshold: number; f1: number } | null = null;
+  for (let step = 10; step <= 90; step += 5) {
+    const threshold = step / 100;
+    const { f1 } = logisticConfusionMetrics(snapshot, points, classes, threshold);
+    if (f1 === null) continue;
+    if (
+      !best ||
+      f1 > best.f1 + 1e-9 ||
+      (Math.abs(f1 - best.f1) <= 1e-9 && Math.abs(threshold - 0.5) < Math.abs(best.threshold - 0.5))
+    ) {
+      best = { threshold, f1 };
+    }
+  }
+  return best;
+}
+
 export type RocResult = {
   points: [number, number][];
   auc: number;

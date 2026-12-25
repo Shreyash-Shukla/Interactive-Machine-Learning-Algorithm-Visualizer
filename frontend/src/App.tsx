@@ -33,7 +33,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
-import { computeRocCurve, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
+import { computeRocCurve, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -2578,6 +2578,15 @@ function App() {
               <label htmlFor="logistic-threshold">Decision threshold: <strong>{logisticThreshold.toFixed(2)}</strong></label>
               <input id="logistic-threshold" type="range" min={0.1} max={0.9} step={0.05} value={logisticThreshold}
                 onChange={(event) => setLogisticThreshold(Number(event.target.value))} />
+              {(() => {
+                const best = findBestF1Threshold(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]]);
+                if (!best || Math.abs(best.threshold - logisticThreshold) < 0.001) return null;
+                return (
+                  <button type="button" className="inline-degree-btn" onClick={() => setLogisticThreshold(best.threshold)}>
+                    Best F1 ({best.threshold.toFixed(2)})
+                  </button>
+                );
+              })()}
               {logisticThreshold !== 0.5 && (
                 <button type="button" className="inline-degree-btn" onClick={() => setLogisticThreshold(0.5)}>Reset 0.50</button>
               )}
