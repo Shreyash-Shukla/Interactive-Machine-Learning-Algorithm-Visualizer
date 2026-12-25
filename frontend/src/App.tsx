@@ -2235,7 +2235,7 @@ function App() {
                 </div>
               </div>
               <div className="eval-score" aria-live="polite">
-                <span>Accuracy</span>
+                <span>Accuracy{classifierEval.macroF1 !== null ? ` · Macro F1 ${format(classifierEval.macroF1 * 100, 1)}%` : ""}</span>
                 <strong>{format(classifierEval.accuracy * 100, 1)}%</strong>
               </div>
             </div>
@@ -2245,7 +2245,7 @@ function App() {
                 return <span className="class-balance-chip" key={item.label}>
                   <i style={{ backgroundColor: color }} />
                   <strong>{item.label}</strong>
-                  <span>{item.correct}/{item.total} ({item.accuracy === null ? "—" : `${format(item.accuracy * 100, 0)}%`})</span>
+                  <span>{item.correct}/{item.total} ({item.accuracy === null ? "—" : `${format(item.accuracy * 100, 0)}%`}) · F1 {item.f1 === null ? "—" : `${format(item.f1 * 100, 0)}%`}</span>
                 </span>;
               })}
             </div>

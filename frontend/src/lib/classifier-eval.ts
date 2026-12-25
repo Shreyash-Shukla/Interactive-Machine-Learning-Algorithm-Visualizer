@@ -10,6 +10,9 @@ export type PerClassEval = {
   total: number;
   correct: number;
   accuracy: number | null;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
 };
 
 export type ClassifierEvaluation = {
@@ -19,6 +22,7 @@ export type ClassifierEvaluation = {
   skipped: number;
   correct: number;
   accuracy: number;
+  macroF1: number | null;
   matrix: number[][];
   perClass: PerClassEval[];
 };
@@ -170,6 +174,30 @@ export function evaluateClassifier(
 
   if (evaluated === 0) return null;
 
+  const perClass: PerClassEval[] = classes.map((label, idx) => {
+    const tp = matrix[idx][idx];
+    const actualTotal = perClassTotals[idx];
+    const predictedTotal = matrix.reduce((sum, row) => sum + row[idx], 0);
+    const precision = predictedTotal > 0 ? tp / predictedTotal : null;
+    const recall = actualTotal > 0 ? tp / actualTotal : null;
+    const f1 = precision !== null && recall !== null && precision + recall > 0
+      ? (2 * precision * recall) / (precision + recall)
+      : precision === 0 || recall === 0
+        ? 0
+        : null;
+    return {
+      label,
+      total: actualTotal,
+      correct: perClassCorrect[idx],
+      accuracy: recall,
+      precision,
+      recall,
+      f1,
+    };
+  });
+  const validF1 = perClass.map((item) => item.f1).filter((v): v is number => v !== null);
+  const macroF1 = validF1.length > 0 ? validF1.reduce((sum, v) => sum + v, 0) / validF1.length : null;
+
   return {
     method,
     classes,
@@ -177,12 +205,8 @@ export function evaluateClassifier(
     skipped,
     correct,
     accuracy: correct / evaluated,
+    macroF1,
     matrix,
-    perClass: classes.map((label, idx) => ({
-      label,
-      total: perClassTotals[idx],
-      correct: perClassCorrect[idx],
-      accuracy: perClassTotals[idx] > 0 ? perClassCorrect[idx] / perClassTotals[idx] : null,
-    })),
+    perClass,
   };
 }

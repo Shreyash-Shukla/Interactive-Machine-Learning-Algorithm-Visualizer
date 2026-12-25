@@ -26,9 +26,10 @@ describe("evaluateClassifier", () => {
         [3, 0],
         [0, 3],
       ]);
+      expect(result?.macroF1).toBe(1);
       expect(result?.perClass).toEqual([
-        { label: "A", total: 3, correct: 3, accuracy: 1 },
-        { label: "B", total: 3, correct: 3, accuracy: 1 },
+        { label: "A", total: 3, correct: 3, accuracy: 1, precision: 1, recall: 1, f1: 1 },
+        { label: "B", total: 3, correct: 3, accuracy: 1, precision: 1, recall: 1, f1: 1 },
       ]);
     },
   );
@@ -50,6 +51,13 @@ describe("evaluateClassifier", () => {
       [2, 1],
       [0, 3],
     ]);
+    expect(result?.perClass[0].precision).toBeCloseTo(1, 6);
+    expect(result?.perClass[0].recall).toBeCloseTo(2 / 3, 6);
+    expect(result?.perClass[0].f1).toBeCloseTo(0.8, 6);
+    expect(result?.perClass[1].precision).toBeCloseTo(0.75, 6);
+    expect(result?.perClass[1].recall).toBeCloseTo(1, 6);
+    expect(result?.perClass[1].f1).toBeCloseTo(6 / 7, 6);
+    expect(result?.macroF1).toBeCloseTo((0.8 + 6 / 7) / 2, 6);
   });
 
   it("switches to 10-fold CV above 200 points and handles insufficient folds gracefully", () => {
