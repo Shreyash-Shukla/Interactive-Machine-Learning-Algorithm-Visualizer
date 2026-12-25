@@ -328,6 +328,15 @@
 .sigmoid-panel { margin-top: 12px; padding: 17px 19px 10px; min-width: 0; }
 .panel-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .panel-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.panel-title-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.overfit-chip {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 560; line-height: 1.4;
+  color: #f6c477; background: rgba(246, 196, 119, 0.14); border: 1px solid rgba(246, 196, 119, 0.35);
+}
+.app-shell[data-theme="light"] .overfit-chip {
+  color: #8a4b08; background: rgba(217, 119, 6, 0.12); border-color: rgba(180, 83, 9, 0.3);
+}
 .segmented-toggle {
   display: inline-flex; padding: 2px; border: 1px solid var(--line);
   border-radius: 5px; background: var(--ground); flex: none;

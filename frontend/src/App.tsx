@@ -1975,10 +1975,26 @@ function App() {
             <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
           </section>}
 
-          {decisionTree && treeSummary && <section className="panel tree-details">
+          {decisionTree && treeSummary && (() => {
+            const activeTreeScore = hyperparameterSweep?.find((item) => item.value === treeDepth) ?? null;
+            const treeGap = activeTreeScore ? activeTreeScore.trainAccuracy - activeTreeScore.accuracy : 0;
+            const showOverfitWarning = activeTreeScore !== null && treeGap >= 0.15;
+            return (
+          <section className="panel tree-details">
             <div className="panel-head-row">
-              <div className="panel-title"><div><h3>Learned decision rules</h3>
-                <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}</span>
+              <div className="panel-title"><div>
+                <div className="panel-title-inline">
+                  <h3>Learned decision rules</h3>
+                  {showOverfitWarning && (
+                    <span
+                      className="overfit-chip"
+                      title={`Train accuracy (${format(activeTreeScore.trainAccuracy * 100, 1)}%) exceeds CV accuracy (${format(activeTreeScore.accuracy * 100, 1)}%) by ${format(treeGap * 100, 1)} pts. Try a smaller max depth.`}
+                    >
+                      Possible overfitting (+{format(treeGap * 100, 1)}% gap)
+                    </span>
+                  )}
+                </div>
+                <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}{showOverfitWarning ? " · try lowering max depth" : ""}</span>
               </div></div>
               <button
                 type="button"
@@ -2018,7 +2034,9 @@ function App() {
               </div>
             </div>}
             <TreeRules tree={decisionTree} classes={classes.slice(0, 8)} xLabel={xLabel} yLabel={yLabel} activeDirections={activeTreeDirections} />
-          </section>}
+          </section>
+            );
+          })()}
 
           {classifierEval && <section className="panel eval-panel">
             <div className="eval-head">
