@@ -49,7 +49,7 @@ import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
-import { fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
+import { adjustedR2, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan } from "./lib/dbscan";
 import { trainPerceptron } from "./lib/perceptron";
@@ -1533,7 +1533,7 @@ function App() {
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
             {algorithm === "polynomial" ? <div className="equation-strip">
               <span>Polynomial fit</span>
-              <strong>{polyModel ? `R² = ${format(polyModel.r2, 3)} · RMSE = ${format(polyModel.rmse)}` : "Need more points for this degree"}</strong>
+              <strong>{polyModel ? `R² = ${format(polyModel.r2, 3)}${adjustedR2(polyModel.r2, points.length, polyModel.degree) !== null ? ` · Adj R² = ${format(adjustedR2(polyModel.r2, points.length, polyModel.degree)!, 3)}` : ""} · RMSE = ${format(polyModel.rmse)}` : "Need more points for this degree"}</strong>
               <span className="epoch-chip">Degree {polyDegree}{polyAlpha > 0 ? ` · Ridge λ=${polyAlpha}` : ""}</span>
             </div> : algorithm === "linear" ? <div className="equation-strip">
               <span>Current model</span>

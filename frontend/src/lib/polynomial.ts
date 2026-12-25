@@ -204,3 +204,12 @@ export function formatPolynomialEquation(model: PolynomialModel, digits = 3): st
   });
   return `ŷ(z) = ${terms.join(" ") || "0"}`;
 }
+
+/**
+ * Compute Adjusted R² penalizing polynomial degree p for sample count n.
+ * Returns null when n <= p + 1 or R² is unavailable.
+ */
+export function adjustedR2(r2: number | null, n: number, degree: number): number | null {
+  if (r2 === null || !Number.isFinite(r2) || n <= degree + 1) return null;
+  return 1 - ((1 - r2) * (n - 1)) / (n - degree - 1);
+}

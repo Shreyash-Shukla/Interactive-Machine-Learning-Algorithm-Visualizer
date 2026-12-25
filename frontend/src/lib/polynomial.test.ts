@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustedR2,
   fitPolynomial,
   formatPolynomialEquation,
   polynomialCurvePoints,
@@ -59,5 +60,13 @@ describe("polynomial regression", () => {
     const eq = formatPolynomialEquation(model, 2);
     expect(eq).toMatch(/^ŷ\(z\) = /);
     expect(eq).toContain("z²");
+  });
+
+  it("computes adjusted R² penalizing extra polynomial terms", () => {
+    expect(adjustedR2(null, 10, 2)).toBeNull();
+    expect(adjustedR2(0.9, 3, 2)).toBeNull();
+    expect(adjustedR2(0.9, 10, 2)).toBeCloseTo(1 - (0.1 * 9) / 7, 10);
+    expect(adjustedR2(0.9, 10, 4)!).toBeLessThan(adjustedR2(0.9, 10, 1)!);
+    expect(adjustedR2(1, 10, 2)).toBeCloseTo(1, 10);
   });
 });
