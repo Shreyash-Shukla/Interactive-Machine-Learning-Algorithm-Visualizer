@@ -14,6 +14,7 @@ import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
 import { residualSegments, residualsFor } from "../lib/residuals";
 import { nearestSnapshotIndex } from "../lib/chart-query";
+import type { OlsLine } from "../lib/ols";
 
 const axis = {
   axisLine: { lineStyle: { color: "#444449" } },
@@ -43,12 +44,14 @@ export function RegressionChart({
   xLabel,
   yLabel,
   showResiduals = false,
+  olsReference = null,
 }: {
   points: Point[];
   snapshot: Snapshot | null;
   xLabel: string;
   yLabel: string;
   showResiduals?: boolean;
+  olsReference?: OlsLine | null;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +66,13 @@ export function RegressionChart({
         [maxX + xPad, snapshot.slope * (maxX + xPad) + snapshot.intercept],
       ]
     : [];
-  const visibleY = [...ys, ...ends.map((point) => point[1])];
+  const olsEnds: [number, number][] = olsReference
+    ? [
+        [minX - xPad, olsReference.slope * (minX - xPad) + olsReference.intercept],
+        [maxX + xPad, olsReference.slope * (maxX + xPad) + olsReference.intercept],
+      ]
+    : [];
+  const visibleY = [...ys, ...ends.map((point) => point[1]), ...olsEnds.map((point) => point[1])];
   const minY = Math.min(...visibleY);
   const maxY = Math.max(...visibleY);
   const yPad = (maxY - minY || 1) * 0.12;
@@ -95,11 +104,12 @@ export function RegressionChart({
       textStyle: { color: "#c3c3c8", fontSize: 12 },
       itemWidth: 13,
       itemHeight: 8,
-      data: snapshot
-        ? showResiduals
-          ? ["Data points", "Regression line", "Residuals"]
-          : ["Data points", "Regression line"]
-        : ["Data points"],
+      data: [
+        "Data points",
+        ...(snapshot ? ["Regression line"] : []),
+        ...(snapshot && showResiduals ? ["Residuals"] : []),
+        ...(olsReference ? ["OLS optimum"] : []),
+      ],
     },
     grid: { left: 65, right: 26, top: 43, bottom: 55, containLabel: false },
     tooltip: {
@@ -162,6 +172,23 @@ export function RegressionChart({
         emphasis: { scale: 1.5 },
         z: 2,
       },
+      ...(olsReference
+        ? [
+            {
+              name: "OLS optimum",
+              type: "line" as const,
+              data: olsEnds,
+              showSymbol: false,
+              smooth: false,
+              lineStyle: {
+                color: "#80baa7",
+                width: 1.8,
+                type: "dashed" as const,
+              },
+              z: 2,
+            },
+          ]
+        : []),
       ...(snapshot
         ? [
             {

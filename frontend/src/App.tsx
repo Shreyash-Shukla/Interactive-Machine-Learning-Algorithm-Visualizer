@@ -39,6 +39,7 @@ import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier } from "./lib/classifier-eval";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
+import { computeOlsReference } from "./lib/ols";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -101,6 +102,7 @@ function App() {
   const [dragging, setDragging] = useState(false);
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const [showResiduals, setShowResiduals] = useState(true);
+  const [showOlsReference, setShowOlsReference] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
   const linearExample = examples.find((item) => item.id === exampleId) ?? examples[0];
@@ -187,6 +189,10 @@ function App() {
   const datasetSummary = useMemo(
     () => (selectionError ? null : summarizeDataset(usesLabeledData ? classPoints : points)),
     [selectionError, usesLabeledData, classPoints, points],
+  );
+  const olsReference = useMemo(
+    () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
+    [algorithm, selectionError, points],
   );
   const classifierEval = useMemo(
     () => (isClassification && !selectionError
@@ -888,6 +894,7 @@ function App() {
               xLabel={xLabel}
               yLabel={yLabel}
               showResiduals={showResiduals}
+              olsReference={showOlsReference ? olsReference : null}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
               xLabel={xLabel} yLabel={yLabel}
@@ -931,11 +938,17 @@ function App() {
               {knnInput && <button type="button" onClick={() => setKnnInput("")}>Clear query</button>}
             </div>}
             {algorithm === "linear" && snapshot && <div className="region-controls">
-              <span>Vertical lines show prediction errors (RMSE {format(Math.sqrt(snapshot.mse))}) at epoch {snapshot.epoch}.</span>
+              <span>
+                Vertical lines show prediction errors (RMSE {format(Math.sqrt(snapshot.mse))}) at epoch {snapshot.epoch}.
+                {showOlsReference && olsReference ? ` Δ MSE vs OLS: +${format(Math.max(0, snapshot.mse - olsReference.mse), 4)}.` : ""}
+              </span>
               <div className="region-actions">
                 <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
                   {showResiduals ? "Hide residuals" : "Show residuals"}
                 </button>
+                {olsReference && <button type="button" onClick={() => setShowOlsReference((shown) => !shown)}>
+                  {showOlsReference ? "Hide OLS optimum" : "Show OLS optimum"}
+                </button>}
               </div>
             </div>}
             {algorithm === "kmeans" && clusterSnapshot && <div className="cluster-path-note">Dashed paths show where centers moved through iteration {clusterSnapshot.iteration}.</div>}
