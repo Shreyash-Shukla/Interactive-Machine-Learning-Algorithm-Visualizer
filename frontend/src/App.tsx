@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   FileSpreadsheet,
+  Link2,
   LockKeyhole,
   LogOut,
   Eye,
@@ -147,6 +148,7 @@ function App() {
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
   const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -606,6 +608,23 @@ function App() {
     if (algorithm === "linear" || algorithm === "polynomial") setLinearInput(fx);
     else if (algorithm === "knn") setKnnInput(fx);
     else { setClassInputX(fx); setClassInputY(fy); }
+  }
+
+  async function copyShareLink() {
+    const shareUrl = `${window.location.origin}${window.location.pathname}${buildUrlSearch({
+      algorithm,
+      exampleId,
+      k: neighbors,
+      depth: treeDepth,
+      degree: polyDegree,
+    })}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      setError("Could not copy share link in this browser.");
+    }
   }
 
   async function copySummary() {
@@ -1171,6 +1190,11 @@ function App() {
             </div>
             <div className="heading-actions">
               <span className="mode-badge"><span /> {dataset ? "Custom data" : "Example data"}</span>
+              <button className="ghost export-button" type="button" disabled={!!dataset}
+                title={dataset ? "Shareable links work for built-in example datasets" : "Copy link to this experiment"}
+                onClick={() => void copyShareLink()} aria-label="Copy shareable link">
+                {copiedLink ? <Check size={15} /> : <Link2 size={15} />} {copiedLink ? "Link copied" : "Copy link"}
+              </button>
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={() => void copySummary()} aria-label="Copy experiment summary">
                 {copiedSummary ? <Check size={15} /> : <Copy size={15} />} {copiedSummary ? "Copied" : "Copy summary"}
