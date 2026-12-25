@@ -52,6 +52,7 @@ import { DbscanChart } from "./components/DbscanChart";
 import { runDbscan } from "./lib/dbscan";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
+import { buildUrlSearch, readUrlState } from "./lib/url-state";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
@@ -94,8 +95,14 @@ const formatOptimizer = (value: number) =>
   Math.abs(value) < 1e-10 ? "≈ 0" : Math.abs(value) < 1e-4 ? value.toExponential(2) : format(value, 4);
 
 function App() {
-  const [algorithm, setAlgorithm] = useState<Algorithm>("linear");
-  const [exampleId, setExampleId] = useState(examples[0].id);
+  const initialUrl = useMemo(
+    () => (typeof window === "undefined"
+      ? {}
+      : readUrlState(window.location.search, Object.keys(algorithmNames))),
+    [],
+  );
+  const [algorithm, setAlgorithm] = useState<Algorithm>((initialUrl.algorithm as Algorithm) ?? "linear");
+  const [exampleId, setExampleId] = useState(initialUrl.exampleId ?? examples[0].id);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -112,9 +119,9 @@ function App() {
   const [logisticEpochs, setLogisticEpochs] = useState(300);
   const [clusters, setClusters] = useState(3);
   const [maxIterations, setMaxIterations] = useState(20);
-  const [neighbors, setNeighbors] = useState(3);
-  const [treeDepth, setTreeDepth] = useState(3);
-  const [polyDegree, setPolyDegree] = useState(2);
+  const [neighbors, setNeighbors] = useState(initialUrl.k ?? 3);
+  const [treeDepth, setTreeDepth] = useState(initialUrl.depth ?? 3);
+  const [polyDegree, setPolyDegree] = useState(initialUrl.degree ?? 2);
   const [dbscanEps, setDbscanEps] = useState(0.35);
   const [dbscanMinPts, setDbscanMinPts] = useState(3);
   const [linearInput, setLinearInput] = useState("");
@@ -323,6 +330,20 @@ function App() {
   useEffect(() => {
     saveTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || dataset) return;
+    const nextSearch = buildUrlSearch({
+      algorithm,
+      exampleId,
+      k: neighbors,
+      depth: treeDepth,
+      degree: polyDegree,
+    });
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
+    }
+  }, [algorithm, exampleId, neighbors, treeDepth, polyDegree, dataset]);
 
   useEffect(() => {
     if (!playing || !playback) return;
