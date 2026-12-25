@@ -2519,6 +2519,19 @@ function App() {
                 <div className="metric"><span>Epoch</span><strong>{perceptronSnapshot.epoch}</strong><small>of {perceptronTraining.total_epochs} ({perceptronTraining.converged ? "converged" : "stopped"})</small></div>
                 <div className="metric"><span>Learning rate</span><strong>{perceptronTraining.learningRate}</strong><small>Standardized coords</small></div>
               </div>
+              {(() => {
+                const bestSnap = perceptronTraining.snapshots.reduce((best, s) => (s.accuracy > best.accuracy ? s : best));
+                const weightNorm = Math.hypot(perceptronSnapshot.normalized_w1, perceptronSnapshot.normalized_w2);
+                const totalMistakes = perceptronTraining.snapshots.reduce((sum, s) => sum + s.mistakes, 0);
+                return (
+                  <div className="convergence-strip" aria-label="Perceptron training summary">
+                    <span className="class-balance-chip"><strong>Status</strong><span>{perceptronTraining.converged ? "Linearly separated" : "Not separated"}</span></span>
+                    <span className="class-balance-chip"><strong>Best accuracy</strong><span>{format(bestSnap.accuracy * 100, 1)}% (ep {bestSnap.epoch})</span></span>
+                    <span className="class-balance-chip"><strong>Weight norm ‖w‖</strong><span>{format(weightNorm, 3)}</span></span>
+                    <span className="class-balance-chip"><strong>Sum mistakes</strong><span>{totalMistakes}</span></span>
+                  </div>
+                );
+              })()}
             </section>
             <section className="panel loss-panel">
               <div className="panel-head-row">
