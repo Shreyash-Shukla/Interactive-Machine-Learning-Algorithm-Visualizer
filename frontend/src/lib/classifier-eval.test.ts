@@ -86,4 +86,24 @@ describe("evaluateClassifier", () => {
     expect(errors).toHaveLength(2);
     expect(errors.every((p) => p.label === "B")).toBe(true);
   });
+
+  it("threads inverse-distance weighting into KNN CV evaluation and sweeps", () => {
+    // Tight pair of A at 0 and 0.05, surrounded by farther B points at ±1, ±1.1
+    const weightedPoints = [
+      { x: 0, y: 0, label: "A" },
+      { x: 0.05, y: 0, label: "A" },
+      { x: 1.0, y: 0, label: "B" },
+      { x: 1.1, y: 0, label: "B" },
+      { x: -1.0, y: 0, label: "B" },
+      { x: -1.1, y: 0, label: "B" },
+    ];
+    // Under K=3 LOO, every point sees 1 very close same-class neighbor and 2 farther opposite-class neighbors.
+    const uniform = evaluateClassifier(weightedPoints, ["A", "B"], "knn-class", 3, "uniform");
+    const distance = evaluateClassifier(weightedPoints, ["A", "B"], "knn-class", 3, "distance");
+    expect(uniform?.accuracy).toBe(0);
+    expect(distance?.accuracy).toBe(1);
+
+    const distSweep = sweepHyperparameter(weightedPoints, ["A", "B"], "knn-class", [3], "distance");
+    expect(distSweep[0]?.accuracy).toBe(1);
+  });
 });

@@ -387,9 +387,9 @@ function App() {
   );
   const classifierEval = useMemo(
     () => (isClassification && !selectionError
-      ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
+      ? evaluateClassifier(classPoints, classes.slice(0, 8), algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam, knnWeighting)
       : null),
-    [isClassification, selectionError, classPoints, classes, algorithm, treeParam],
+    [isClassification, selectionError, classPoints, classes, algorithm, treeParam, knnWeighting],
   );
   const hyperparameterSweep = useMemo(
     () => ((algorithm === "knn-class" || algorithm === "decision-tree") && !selectionError
@@ -398,9 +398,10 @@ function App() {
           classes.slice(0, 8),
           algorithm,
           algorithm === "knn-class" ? [1, 3, 5, 7, 9] : [1, 2, 3, 4],
+          knnWeighting,
         )
       : null),
-    [algorithm, selectionError, classPoints, classes],
+    [algorithm, selectionError, classPoints, classes, knnWeighting],
   );
   const isRegression = algorithm === "linear" || algorithm === "polynomial" || algorithm === "knn";
   const regressorBenchmarks = useMemo(
@@ -409,9 +410,9 @@ function App() {
   );
   const classifierBenchmarks = useMemo(
     () => (isClassification && !selectionError
-      ? compareClassifiers(classPoints, classes.slice(0, 8), neighbors, treeDepth)
+      ? compareClassifiers(classPoints, classes.slice(0, 8), neighbors, treeDepth, knnWeighting)
       : []),
-    [isClassification, selectionError, classPoints, classes, neighbors, treeDepth],
+    [isClassification, selectionError, classPoints, classes, neighbors, treeDepth, knnWeighting],
   );
   const exportReady = Boolean(algorithm === "linear" ? training : algorithm === "polynomial" ? polyModel : algorithm === "dbscan" ? dbscanResult : algorithm === "perceptron" ? perceptronTraining : algorithm === "logistic" ? logisticTraining
     : algorithm === "kmeans" ? clusterTraining : algorithm === "knn" ? knnResult

@@ -16,6 +16,9 @@ describe("compareClassifiers", () => {
     expect(rows.every((row) => row.accuracy === 1)).toBe(true);
     expect(rows.find((row) => row.id === "knn-class")?.setting).toBe("K = 3");
     expect(rows.find((row) => row.id === "decision-tree")?.setting).toBe("Depth 2");
+
+    const weightedRows = compareClassifiers(points, ["A", "B"], 3, 2, "distance");
+    expect(weightedRows.find((row) => row.id === "knn-class")?.setting).toBe("K = 3 (1/d)");
   });
 
   it("returns an empty list for datasets too small to evaluate", () => {

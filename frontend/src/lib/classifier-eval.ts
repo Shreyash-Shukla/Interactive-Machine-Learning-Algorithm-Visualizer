@@ -1,6 +1,6 @@
 import type { LabeledPoint } from "../types";
 import type { Classifier } from "./decision-regions";
-import { classifyKnn } from "./knn-classification";
+import { classifyKnn, type KnnWeighting } from "./knn-classification";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
 import { classifyCentroid } from "./nearest-centroid";
 import { fitDecisionTree, predictDecisionTree, type TreeNode } from "./decision-tree";
@@ -33,9 +33,10 @@ function predictWith(
   k: number,
   nbModel: ReturnType<typeof fitNaiveBayes> | null,
   treeModel: TreeNode | null,
+  weighting: KnnWeighting = "uniform",
 ): string {
   if (algorithm === "knn-class") {
-    return classifyKnn(train, query, k).prediction;
+    return classifyKnn(train, query, k, weighting).prediction;
   }
   if (algorithm === "centroid") {
     return classifyCentroid(train, query).prediction;
@@ -62,16 +63,17 @@ export function sweepHyperparameter(
   classes: string[],
   algorithm: "knn-class" | "decision-tree",
   values: readonly number[],
+  weighting: KnnWeighting = "uniform",
 ): HyperparameterScore[] {
   const results: HyperparameterScore[] = [];
   for (const value of values) {
-    const evalResult = evaluateClassifier(points, classes, algorithm, value);
+    const evalResult = evaluateClassifier(points, classes, algorithm, value, weighting);
     if (evalResult) {
       let trainCorrect = 0;
       const treeModel = algorithm === "decision-tree" ? fitDecisionTree(points, value) : null;
       for (const point of points) {
         const predicted = algorithm === "knn-class"
-          ? classifyKnn(points, point, value).prediction
+          ? classifyKnn(points, point, value, weighting).prediction
           : predictDecisionTree(treeModel!, point).prediction;
         if (predicted === point.label) trainCorrect += 1;
       }
@@ -101,6 +103,7 @@ export function evaluateClassifier(
   classes: string[],
   algorithm: Classifier,
   k = 3,
+  weighting: KnnWeighting = "uniform",
 ): ClassifierEvaluation | null {
   if (points.length < 3 || classes.length < 2 || classes.length > 8) return null;
 
@@ -149,7 +152,7 @@ export function evaluateClassifier(
         skipped += 1;
         continue;
       }
-      const predicted = predictWith(trainPoints, point, algorithm, k, nbModel, treeModel);
+      const predicted = predictWith(trainPoints, point, algorithm, k, nbModel, treeModel, weighting);
       const predIdx = classIndex.get(predicted);
       if (predIdx === undefined) {
         skipped += 1;

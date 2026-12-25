@@ -1,6 +1,7 @@
 import type { LabeledPoint, Point } from "../types";
 import { evaluateClassifier } from "./classifier-eval";
 import type { Classifier } from "./decision-regions";
+import type { KnnWeighting } from "./knn-classification";
 import { evaluateKnnRegression } from "./knn";
 import { fitPolynomial, predictPolynomial } from "./polynomial";
 
@@ -26,6 +27,7 @@ export function compareClassifiers(
   classes: string[],
   activeK = 3,
   activeDepth = 3,
+  weighting: KnnWeighting = "uniform",
 ): ClassifierBenchmark[] {
   const rows: ClassifierBenchmark[] = [];
   for (const spec of CLASSIFIER_SPECS) {
@@ -33,11 +35,11 @@ export function compareClassifiers(
       spec.id === "knn-class" ? activeK : spec.id === "decision-tree" ? activeDepth : spec.param;
     const setting =
       spec.id === "knn-class"
-        ? `K = ${activeK}`
+        ? `K = ${activeK}${weighting === "distance" ? " (1/d)" : ""}`
         : spec.id === "decision-tree"
           ? `Depth ${activeDepth}`
           : spec.setting;
-    const result = evaluateClassifier(points, classes, spec.id, param);
+    const result = evaluateClassifier(points, classes, spec.id, param, weighting);
     if (!result) continue;
     rows.push({
       id: spec.id,
