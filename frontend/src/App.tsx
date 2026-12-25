@@ -301,6 +301,12 @@ function App() {
     ? predictDecisionTree(decisionTree, classQuery) : null;
   const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
+  const perceptronPrediction = algorithm === "perceptron" && !selectionError && perceptronSnapshot && classQuery && displayClasses.length === 2
+    ? (() => {
+        const score = perceptronSnapshot.w1 * classQuery.x + perceptronSnapshot.w2 * classQuery.y + perceptronSnapshot.bias;
+        return { score, prediction: score >= 0 ? displayClasses[1] : displayClasses[0] };
+      })()
+    : null;
   const misclassifiedPoints = useMemo(() => {
     if (selectionError || !usesLabeledData || classPoints.length === 0) return [];
     if (algorithm === "perceptron" && perceptronSnapshot && displayClasses.length === 2) {
@@ -701,6 +707,12 @@ function App() {
         { label: "MAE", value: format(polyModel.mae) },
         { label: "R²", value: format(polyModel.r2, 3) },
       );
+    } else if (algorithm === "perceptron" && perceptronSnapshot && perceptronTraining) {
+      headline = `Epoch ${perceptronSnapshot.epoch}/${perceptronTraining.total_epochs}: ${perceptronSnapshot.mistakes} mistakes`;
+      metrics.push(
+        { label: "Accuracy", value: `${format(perceptronSnapshot.accuracy * 100, 1)}%` },
+        { label: "Converged", value: perceptronTraining.converged ? "Yes" : "No" },
+      );
     } else if (algorithm === "logistic" && logisticSnapshot && logisticTraining) {
       headline = `Epoch ${logisticSnapshot.epoch}/${logisticTraining.total_epochs}: ${format(logisticSnapshot.w1, 3)}x + ${format(logisticSnapshot.w2, 3)}y + ${format(logisticSnapshot.bias, 3)} = 0`;
       metrics.push(
@@ -752,6 +764,7 @@ function App() {
     const result = algorithm === "linear" ? { training, selectedSnapshot: snapshot, comparisonRun: comparisonTraining }
       : algorithm === "polynomial" ? { model: polyModel, degreeComparison: polySweep, query: linearX, prediction: polyPrediction }
       : algorithm === "dbscan" ? dbscanResult
+      : algorithm === "perceptron" ? { training: perceptronTraining, selectedSnapshot: perceptronSnapshot, query: classQuery, prediction: perceptronPrediction }
       : algorithm === "logistic" ? { training: logisticTraining, selectedSnapshot: logisticSnapshot, query: classQuery, prediction: logisticPrediction }
         : algorithm === "kmeans" ? { training: clusterTraining, selectedSnapshot: clusterSnapshot }
           : algorithm === "knn" ? { query: knnX, k: neighbors, ...knnResult }
@@ -790,6 +803,13 @@ function App() {
       rows = points.map((p) => {
         const pred = predictPolynomial(polyModel, p.x);
         return [p.x, p.y, pred, p.y - pred];
+      });
+    } else if (algorithm === "perceptron" && perceptronSnapshot && displayClasses.length === 2) {
+      headers = [xLabel, yLabel, "actual_label", "predicted_label", "score"];
+      rows = classPoints.map((p) => {
+        const score = perceptronSnapshot.w1 * p.x + perceptronSnapshot.w2 * p.y + perceptronSnapshot.bias;
+        const pred = score >= 0 ? displayClasses[1] : displayClasses[0];
+        return [p.x, p.y, p.label, pred, score];
       });
     } else if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
       headers = [xLabel, yLabel, "actual_label", "predicted_label", "p_positive"];
@@ -1391,8 +1411,9 @@ function App() {
               neighbors={knnResult?.neighbors ?? []} k={neighbors} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" || algorithm === "perceptron" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot}
-                regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []} query={logisticPrediction ? classQuery : null}
-                prediction={logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
+                regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []}
+                query={(algorithm === "perceptron" ? perceptronPrediction : logisticPrediction) ? classQuery : null}
+                prediction={perceptronPrediction?.prediction ?? logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
                 onSelectPoint={!selectionError && (algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot) ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
@@ -1696,9 +1717,9 @@ function App() {
             <p className="side-hint">KNN averages nearby Y values. It does not train over epochs.</p>
           </section>}
 
-          {(isClassification || (algorithm === "logistic" && logisticSnapshot)) && <section className="panel prediction-panel">
+          {(isClassification || (algorithm === "logistic" && logisticSnapshot) || (algorithm === "perceptron" && perceptronSnapshot)) && <section className="panel prediction-panel">
             <div className="panel-head-row">
-              <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "decision-tree" ? "Axis-aligned splits chosen by Gini impurity route each point to a leaf." : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
+              <div className="panel-title"><div><h3>Classify a new point</h3><span>{algorithm === "centroid" ? "Each class is represented by the mean of its labeled points." : algorithm === "naive-bayes" ? "Gaussian distributions and Bayes' Theorem calculate class probabilities." : algorithm === "decision-tree" ? "Axis-aligned splits chosen by Gini impurity route each point to a leaf." : algorithm === "perceptron" ? `Evaluated using the Perceptron boundary at epoch ${perceptronSnapshot?.epoch ?? 0}.` : algorithm === "logistic" ? `Evaluated using the sigmoid boundary at epoch ${logisticSnapshot?.epoch ?? 0}.` : "Nearby labeled examples vote for the predicted category."}</span></div></div>
               <div className="quick-presets">
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
@@ -1728,7 +1749,7 @@ function App() {
                 <input id="class-query-y" type="number" inputMode="decimal" value={classInputY}
                   onChange={(event) => setClassInputY(event.target.value)} placeholder="Enter second feature" /></div>
               <div className="prediction-result" aria-live="polite"><span>Predicted class</span>
-                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? logisticPrediction?.prediction ?? "—"}</strong></div>
+                <strong>{classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? perceptronPrediction?.prediction ?? logisticPrediction?.prediction ?? "—"}</strong></div>
             </div>
             {((classInputX && classX === null) || (classInputY && classY === null)) &&
               <p className="field-error">Enter finite feature values within ±1e12.</p>}
@@ -1736,6 +1757,9 @@ function App() {
             {classResult && <p className="side-hint">Neighbor votes: {classResult.votes.map((vote) => `${vote.label} ${vote.count}`).join(" · ")}. Ties go to the class of the closest neighbor.</p>}
             {naiveBayesResult && <p className="side-hint">Posterior probabilities: {naiveBayesResult.posteriors.map((p) => `${p.label} ${format(p.probability * 100, 1)}%`).join(" · ")}.</p>}
             {treeResult && <p className="side-hint">Decision path: {treeResult.path.map((step) => `${step.feature === "x" ? xLabel : yLabel} ${step.operator} ${format(step.threshold, 3)}`).join(" → ")} → {treeResult.prediction} ({treeResult.leafCounts.map((c) => `${c.label} ${c.count}`).join(", ")}).</p>}
+            {perceptronPrediction && displayClasses.length === 2 && <p className="side-hint">
+              Raw score w·x + b = {format(perceptronPrediction.score, 3)} → {perceptronPrediction.score >= 0 ? `≥ 0 (${displayClasses[1]})` : `< 0 (${displayClasses[0]})`}.
+            </p>}
             {logisticPrediction && displayClasses.length === 2 && <p className="side-hint">
               P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}.
             </p>}
