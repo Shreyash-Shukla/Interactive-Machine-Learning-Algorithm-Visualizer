@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOlsReference } from "./ols";
+import { computeOlsReference, computeScalingStats } from "./ols";
 
 describe("computeOlsReference", () => {
   it("recovers an exact linear relationship with zero MSE", () => {
@@ -37,5 +37,14 @@ describe("computeOlsReference", () => {
         { x: 5, y: 9 },
       ]),
     ).toBeNull();
+  });
+
+  it("computes population mean and std matching backend standardization", () => {
+    const stats = computeScalingStats([
+      { x: 2, y: 10 },
+      { x: 4, y: 20 },
+    ]);
+    expect(stats).toEqual({ meanX: 3, stdX: 1, meanY: 15, stdY: 5 });
+    expect(computeScalingStats([])).toBeNull();
   });
 });

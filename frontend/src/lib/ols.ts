@@ -39,3 +39,21 @@ export function computeOlsReference(points: readonly Point[]): OlsLine | null {
 
   return { slope, intercept, mse };
 }
+
+export type ScalingStats = {
+  meanX: number;
+  stdX: number;
+  meanY: number;
+  stdY: number;
+};
+
+/** Compute population mean and standard deviation for X and Y matching backend standardization. */
+export function computeScalingStats(points: readonly Point[]): ScalingStats | null {
+  if (points.length === 0) return null;
+  const n = points.length;
+  const meanX = points.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / n;
+  const stdX = Math.sqrt(points.reduce((s, p) => s + (p.x - meanX) ** 2, 0) / n);
+  const stdY = Math.sqrt(points.reduce((s, p) => s + (p.y - meanY) ** 2, 0) / n);
+  return { meanX, stdX, meanY, stdY };
+}

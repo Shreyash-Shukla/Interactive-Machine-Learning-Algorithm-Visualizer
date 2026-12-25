@@ -68,7 +68,7 @@ import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
-import { computeOlsReference } from "./lib/ols";
+import { computeOlsReference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -341,6 +341,10 @@ function App() {
   );
   const olsReference = useMemo(
     () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
+    [algorithm, selectionError, points],
+  );
+  const scalingStats = useMemo(
+    () => (algorithm === "linear" && !selectionError ? computeScalingStats(points) : null),
     [algorithm, selectionError, points],
   );
   const convergence = useMemo(
@@ -2007,6 +2011,9 @@ function App() {
               <span className="class-balance-chip"><strong>MSE drop</strong><span>{format(convergence.reductionPct, 1)}% ({format(convergence.initialLoss)} → {format(convergence.finalLoss)})</span></span>
               {convergence.epoch95 !== null && <span className="class-balance-chip"><strong>95% gain by</strong><span>Epoch {convergence.epoch95}</span></span>}
             </div>}
+            {scalingStats && scalingStats.stdX > 0 && <p className="optimizer-note">
+              Original units: <strong>m = m̃·(σᵧ/σₓ) = {format(snapshot.slope, 3)}</strong> · <strong>b = μᵧ + b̃·σᵧ − m·μₓ = {format(snapshot.intercept, 3)}</strong> (μₓ={format(scalingStats.meanX)}, σₓ={format(scalingStats.stdX)}, μᵧ={format(scalingStats.meanY)}, σᵧ={format(scalingStats.stdY)}).
+            </p>}
           </section>}
           {algorithm === "linear" && <div className="bottom-grid">
             <section className="panel metrics-panel">
