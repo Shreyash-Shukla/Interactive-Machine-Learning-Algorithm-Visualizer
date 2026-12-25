@@ -162,6 +162,7 @@ function App() {
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
+  const [copiedClusters, setCopiedClusters] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2761,10 +2762,38 @@ function App() {
               <div className="panel-title"><div><h3>Inside each cluster</h3>
                 <span>At iteration {clusterSnapshot.iteration} · spread and silhouette use scaled axes{points.length > 300 ? " (silhouette skipped above 300 points)" : ""}.</span>
               </div></div>
-              {silhouette && <div className="eval-score" aria-live="polite">
-                <span>Silhouette · {silhouette.label}</span>
-                <strong>{format(silhouette.mean, 3)}</strong>
-              </div>}
+              <div className="panel-head-actions">
+                <button
+                  type="button"
+                  className="ghost export-button"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["cluster", `center_${xLabel}`, `center_${yLabel}`, "points", "rms_spread", "drift", "silhouette"],
+                      clusterStats.map(({ group, count, rmsSpread }) => [
+                        group + 1,
+                        clusterSnapshot.centroids[group][0],
+                        clusterSnapshot.centroids[group][1],
+                        count,
+                        rmsSpread === null ? "" : rmsSpread.toFixed(4),
+                        centroidDrifts[group] === null || centroidDrifts[group] === undefined ? "" : centroidDrifts[group].toFixed(4),
+                        silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "" : silhouette.perCluster[group].toFixed(4),
+                      ]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedClusters(true);
+                        window.setTimeout(() => setCopiedClusters(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy cluster summary in this browser."));
+                  }}
+                >
+                  {copiedClusters ? <Check size={14} /> : <Copy size={14} />} {copiedClusters ? "Copied" : "Copy clusters"}
+                </button>
+                {silhouette && <div className="eval-score" aria-live="polite">
+                  <span>Silhouette · {silhouette.label}</span>
+                  <strong>{format(silhouette.mean, 3)}</strong>
+                </div>}
+              </div>
             </div>
             {clusterSnapshot.assignments.length > 0 && <div className="cluster-share-wrap" aria-label="Cluster membership balance">
               <div className="cluster-share-bar">
