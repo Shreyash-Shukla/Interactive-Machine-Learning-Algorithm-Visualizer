@@ -6,6 +6,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { HyperparameterScore } from "../lib/classifier-eval";
 import type { KnnSweepRow } from "../lib/knn";
+import type { PolynomialDegreeScore } from "../lib/polynomial";
 import { useChartPalette } from "./ThemeContext";
 
 echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
@@ -221,6 +222,110 @@ export function KnnSweepChart({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+export function PolynomialSweepChart({
+  rows,
+  activeDegree,
+  onSelect,
+}: {
+  rows: readonly PolynomialDegreeScore[];
+  activeDegree: number;
+  onSelect: (degree: number) => void;
+}) {
+  const palette = useChartPalette();
+  const inactiveBar = palette.splitLine;
+  const option: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    legend: {
+      top: 0,
+      left: 0,
+      textStyle: { color: palette.legendText, fontSize: 11 },
+      itemWidth: 10,
+      itemHeight: 8,
+    },
+    grid: { left: 56, right: 16, top: 32, bottom: 34 },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
+      formatter: (params: unknown) => {
+        const items = params as { dataIndex: number }[];
+        if (!items.length) return "";
+        const row = rows[items[0].dataIndex];
+        return `Degree <b>${row.degree}</b><br/>Train RMSE: <b>${fmtNum(row.trainRmse)}</b><br/>CV RMSE: <b>${row.cvRmse === null ? "Not defined" : fmtNum(row.cvRmse)}</b>`;
+      },
+    },
+    xAxis: {
+      type: "category",
+      data: rows.map((row) => `Degree ${row.degree}`),
+      axisLine: { lineStyle: { color: palette.axisLine } },
+      axisTick: { show: false },
+      axisLabel: { color: palette.nameText, fontSize: 11 },
+    },
+    yAxis: {
+      type: "value",
+      name: "RMSE",
+      nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
+      axisLine: { lineStyle: { color: palette.axisLine } },
+      axisTick: { show: false },
+      axisLabel: { color: palette.axisLabel, fontSize: 10, formatter: (v: number) => fmtNum(v) },
+      splitLine: { lineStyle: { color: palette.splitLine } },
+    },
+    series: [
+      {
+        name: "Train RMSE",
+        type: "bar",
+        barMaxWidth: 24,
+        cursor: "pointer",
+        itemStyle: { color: "#4e9a81", borderRadius: [3, 3, 0, 0] },
+        data: rows.map((row) => ({
+          value: row.trainRmse,
+          itemStyle: { opacity: row.degree === activeDegree ? 0.92 : 0.42 },
+        })),
+      },
+      {
+        name: "Held-out CV RMSE",
+        type: "bar",
+        barMaxWidth: 24,
+        cursor: "pointer",
+        data: rows.map((row) => ({
+          value: row.cvRmse,
+          itemStyle: {
+            color: row.degree === activeDegree ? palette.primaryLine : inactiveBar,
+            borderRadius: [3, 3, 0, 0],
+          },
+        })),
+      },
+    ],
+  };
+
+  const onEvents = {
+    click: (params: { dataIndex?: number }) => {
+      if (typeof params.dataIndex === "number" && rows[params.dataIndex]) {
+        onSelect(rows[params.dataIndex].degree);
+      }
+    },
+  };
+
+  return (
+    <div
+      className="sweep-wrap"
+      role="group"
+      aria-label="Polynomial regression train versus cross-validation RMSE across degrees."
+    >
+      <ReactEChartsCore
+        echarts={echarts}
+        option={option}
+        onEvents={onEvents}
+        notMerge
+        style={{ height: 185, width: "100%" }}
+      />
     </div>
   );
 }

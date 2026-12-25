@@ -44,7 +44,7 @@ import { HistogramCharts } from "./components/HistogramCharts";
 import { DataTablePanel } from "./components/DataTablePanel";
 import { SigmoidChart } from "./components/SigmoidChart";
 import { RocChart } from "./components/RocChart";
-import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
+import { HyperparameterChart, KnnSweepChart, PolynomialSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
@@ -1641,7 +1641,10 @@ function App() {
                 <strong>{polyPrediction !== null && Number.isFinite(polyPrediction) ? format(polyPrediction) : "—"}</strong>
               </div>
             </div>
-            {polySweep.length > 0 && <div className="comparison-scroll"><table className="comparison-table" aria-label="Polynomial degree comparison">
+            {polySweep.length > 0 && (
+              <>
+                <PolynomialSweepChart rows={polySweep} activeDegree={polyDegree} onSelect={setPolyDegree} />
+                <div className="comparison-scroll"><table className="comparison-table" aria-label="Polynomial degree comparison">
               <thead><tr><th scope="col">Degree</th><th scope="col">Train RMSE</th><th scope="col">CV RMSE</th></tr></thead>
               <tbody>{polySweep.map((row) => (
                 <tr key={row.degree}>
@@ -1654,7 +1657,9 @@ function App() {
                   <td>{row.cvRmse === null ? "—" : format(row.cvRmse)}</td>
                 </tr>
               ))}</tbody>
-            </table></div>}
+            </table></div>
+              </>
+            )}
             {polyModel && polyModel.scaledCoeffs.length > 1 && (() => {
               const terms = polyModel.scaledCoeffs.slice(1);
               const maxMag = Math.max(1e-9, ...terms.map((c) => Math.abs(c)));
