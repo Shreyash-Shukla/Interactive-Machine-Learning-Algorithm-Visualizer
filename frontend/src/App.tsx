@@ -275,12 +275,12 @@ function App() {
       : classes.slice(0, 8);
   const treeParam = algorithm === "decision-tree" ? treeDepth : neighbors;
   const regions = useMemo(() => isClassification && showDecisionRegions && !selectionError
-    ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam)
+    ? decisionRegions(classPoints, classes, algorithm as "knn-class" | "centroid" | "naive-bayes" | "decision-tree", treeParam, knnWeighting)
     : algorithm === "logistic" && showDecisionRegions && !selectionError && logisticSnapshot
       ? logisticDecisionRegions(classPoints, logisticSnapshot)
       : algorithm === "perceptron" && showDecisionRegions && !selectionError && perceptronSnapshot
         ? logisticDecisionRegions(classPoints, perceptronSnapshot)
-        : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, logisticSnapshot, perceptronSnapshot]);
+        : null, [isClassification, showDecisionRegions, selectionError, classPoints, classes, algorithm, treeParam, knnWeighting, logisticSnapshot, perceptronSnapshot]);
   const naiveBayesModel = useMemo(
     () => (algorithm === "naive-bayes" && !selectionError && classPoints.length >= 2 ? fitNaiveBayes(classPoints) : null),
     [algorithm, selectionError, classPoints],

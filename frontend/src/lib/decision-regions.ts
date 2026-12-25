@@ -1,5 +1,5 @@
 import type { LabeledPoint } from "../types";
-import { classifyKnn } from "./knn-classification";
+import { classifyKnn, type KnnWeighting } from "./knn-classification";
 import { classifyCentroid } from "./nearest-centroid";
 import { fitNaiveBayes, predictNaiveBayes } from "./naive-bayes";
 import { fitDecisionTree, predictDecisionTree } from "./decision-tree";
@@ -7,7 +7,13 @@ import { fitDecisionTree, predictDecisionTree } from "./decision-tree";
 export type Classifier = "knn-class" | "centroid" | "naive-bayes" | "decision-tree";
 export type DecisionRegions = { cells: [number, number, number][]; columns: number; rows: number };
 
-export function decisionRegions(points: LabeledPoint[], classes: string[], algorithm: Classifier, param: number): DecisionRegions {
+export function decisionRegions(
+  points: LabeledPoint[],
+  classes: string[],
+  algorithm: Classifier,
+  param: number,
+  weighting: KnnWeighting = "uniform",
+): DecisionRegions {
   const columns = points.length > 1000 ? 12 : points.length > 100 ? 20 : 28;
   const rows = points.length > 1000 ? 9 : points.length > 100 ? 15 : 20;
   const xs = points.map((point) => point.x);
@@ -29,7 +35,7 @@ export function decisionRegions(points: LabeledPoint[], classes: string[], algor
         x: minX + (col + 0.5) * (maxX - minX) / columns,
         y: minY + (row + 0.5) * (maxY - minY) / rows,
       };
-      const prediction = algorithm === "knn-class" ? classifyKnn(points, query, param).prediction
+      const prediction = algorithm === "knn-class" ? classifyKnn(points, query, param, weighting).prediction
         : algorithm === "centroid" ? classifyCentroid(points, query).prediction
           : algorithm === "decision-tree" ? predictDecisionTree(treeModel!, query).prediction
             : predictNaiveBayes(nbModel!, query).prediction;
