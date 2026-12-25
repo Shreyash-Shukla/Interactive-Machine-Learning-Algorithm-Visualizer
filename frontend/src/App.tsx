@@ -1554,6 +1554,27 @@ function App() {
                 </tr>
               ))}</tbody>
             </table></div>}
+            {polyModel && polyModel.scaledCoeffs.length > 1 && (() => {
+              const terms = polyModel.scaledCoeffs.slice(1);
+              const maxMag = Math.max(1e-9, ...terms.map((c) => Math.abs(c)));
+              const labels = ["z (w₁)", "z² (w₂)", "z³ (w₃)", "z⁴ (w₄)"];
+              return (
+                <div className="top-residuals">
+                  <div className="top-residuals-title">Standardized term weights {polyAlpha > 0 ? `(shrunk by Ridge λ = ${polyAlpha})` : "(unregularized)"}</div>
+                  <div className="importance-bars" aria-label="Polynomial coefficient magnitudes">
+                    {terms.map((coef, i) => (
+                      <div className="importance-row" key={labels[i]}>
+                        <span className="importance-label">{labels[i]}</span>
+                        <div className="importance-track">
+                          <div className="importance-fill" style={{ width: `${(Math.abs(coef) / maxMag) * 100}%`, backgroundColor: coef < 0 ? "#e58d82" : "var(--accent)" }} />
+                        </div>
+                        <span className="importance-val">{coef > 0 ? "+" : ""}{format(coef, 3)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </section>}
           {algorithm === "polynomial" && polyModel && polyResiduals.length > 0 && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
