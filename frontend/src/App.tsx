@@ -47,6 +47,7 @@ import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, sweepHyperparameter } from "./lib/classifier-eval";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
+import { topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -232,6 +233,10 @@ function App() {
   const olsReference = useMemo(
     () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
     [algorithm, selectionError, points],
+  );
+  const largestResiduals = useMemo(
+    () => (algorithm === "linear" && snapshot ? topResiduals(points, snapshot, 5) : []),
+    [algorithm, points, snapshot],
   );
   const classifierEval = useMemo(
     () => (isClassification && !selectionError
@@ -1614,6 +1619,33 @@ function App() {
               <span>Actual minus predicted at epoch {snapshot.epoch} · RMSE {format(Math.sqrt(snapshot.mse))}. Points near zero have smaller errors.</span>
             </div></div>
             <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
+            {largestResiduals.length > 0 && <div className="top-residuals">
+              <div className="top-residuals-title">Largest errors at epoch {snapshot.epoch}</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Largest regression residuals">
+                  <thead>
+                    <tr>
+                      <th scope="col">{xLabel}</th>
+                      <th scope="col">Actual</th>
+                      <th scope="col">Predicted</th>
+                      <th scope="col">Residual</th>
+                      <th scope="col">Share of MSE</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {largestResiduals.map((item) => (
+                      <tr key={item.index}>
+                        <th scope="row">{format(item.x)}</th>
+                        <td>{format(item.actual)}</td>
+                        <td>{format(item.predicted)}</td>
+                        <td>{item.error > 0 ? "+" : ""}{format(item.error)}</td>
+                        <td>{format(item.lossShare * 100, 1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>}
           </section>}
           {algorithm === "logistic" && <div className="bottom-grid">
             <section className="panel metrics-panel">

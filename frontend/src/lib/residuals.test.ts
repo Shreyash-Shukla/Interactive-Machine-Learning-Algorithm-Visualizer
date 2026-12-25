@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { residualSegments, residualsFor, residualSummary } from "./residuals";
+import { residualSegments, residualsFor, residualSummary, topResiduals } from "./residuals";
 
 describe("residualsFor", () => {
   it("uses actual minus prediction and follows the selected model", () => {
@@ -25,5 +25,17 @@ describe("residualsFor", () => {
       rmse: 0,
       maxAbsError: 0,
     });
+  });
+
+  it("ranks the largest absolute residuals and computes MSE share", () => {
+    const points = [
+      { x: 0, y: 0 }, // err 0
+      { x: 1, y: 2 }, // err 1 -> sq 1
+      { x: 2, y: 5 }, // err 3 -> sq 9
+    ];
+    const ranked = topResiduals(points, { slope: 1, intercept: 0 }, 2);
+    expect(ranked.map((r) => r.index)).toEqual([2, 1]);
+    expect(ranked[0].lossShare).toBeCloseTo(0.9, 10);
+    expect(ranked[1].lossShare).toBeCloseTo(0.1, 10);
   });
 });
