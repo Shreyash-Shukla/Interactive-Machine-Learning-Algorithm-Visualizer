@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { logisticBoundarySegment, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
+import { logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -76,5 +76,24 @@ describe("logistic regression helpers", () => {
     expect(data.queryPoint).toEqual([0, 0.5]);
     expect(data.minZ).toBeLessThan(-6);
     expect(data.maxZ).toBeGreaterThan(6);
+  });
+
+  it("computes binary confusion matrix, precision, recall, and F1", () => {
+    const pts = [
+      { x: 1, y: 1, label: "No" },  // TN
+      { x: 2, y: 2, label: "No" },  // TN
+      { x: 6, y: 6, label: "No" },  // FP
+      { x: 2, y: 1, label: "Yes" }, // FN
+      { x: 7, y: 7, label: "Yes" }, // TP
+      { x: 8, y: 8, label: "Yes" }, // TP
+    ];
+    const m = logisticConfusionMetrics(sampleSnapshot, pts, ["No", "Yes"]);
+    expect(m.matrix).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
+    expect(m.precision).toBeCloseTo(2 / 3, 10);
+    expect(m.recall).toBeCloseTo(2 / 3, 10);
+    expect(m.f1).toBeCloseTo(2 / 3, 10);
   });
 });

@@ -125,6 +125,60 @@ export function sigmoidCurveData(
   return { minZ, maxZ, curve, negPoints, posPoints, queryPoint };
 }
 
+export type LogisticConfusionMetrics = {
+  tp: number;
+  fp: number;
+  fn: number;
+  tn: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  matrix: [[number, number], [number, number]];
+};
+
+/** Compute epoch-synced binary confusion matrix, precision, recall, and F1 at P >= 0.50. */
+export function logisticConfusionMetrics(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): LogisticConfusionMetrics {
+  let tp = 0;
+  let fp = 0;
+  let fn = 0;
+  let tn = 0;
+  const posLabel = classes[1];
+
+  for (const point of points) {
+    const logit = snapshot.w1 * point.x + snapshot.w2 * point.y + snapshot.bias;
+    const predPos = sigmoid(logit) >= 0.5;
+    const actualPos = point.label === posLabel;
+    if (actualPos && predPos) tp += 1;
+    else if (!actualPos && predPos) fp += 1;
+    else if (actualPos && !predPos) fn += 1;
+    else tn += 1;
+  }
+
+  const precision = tp + fp > 0 ? tp / (tp + fp) : null;
+  const recall = tp + fn > 0 ? tp / (tp + fn) : null;
+  const f1 = precision !== null && recall !== null && precision + recall > 0
+    ? (2 * precision * recall) / (precision + recall)
+    : null;
+
+  return {
+    tp,
+    fp,
+    fn,
+    tn,
+    precision,
+    recall,
+    f1,
+    matrix: [
+      [tn, fp],
+      [fn, tp],
+    ],
+  };
+}
+
 /** Sample decision regions across the chart plane for the active logistic regression snapshot. */
 export function logisticDecisionRegions(
   points: LabeledPoint[],

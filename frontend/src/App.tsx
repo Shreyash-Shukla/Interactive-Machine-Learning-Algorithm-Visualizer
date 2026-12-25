@@ -27,7 +27,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn } from "./lib/knn-classification";
 import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes } from "./lib/naive-bayes";
-import { logisticDecisionRegions, predictLogistic } from "./lib/logistic";
+import { logisticConfusionMetrics, logisticDecisionRegions, predictLogistic } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, predictDecisionTree, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -208,6 +208,12 @@ function App() {
     ? predictDecisionTree(decisionTree, classQuery) : null;
   const logisticPrediction = algorithm === "logistic" && !selectionError && logisticSnapshot && classQuery && displayClasses.length === 2
     ? predictLogistic(logisticSnapshot, classQuery, [displayClasses[0], displayClasses[1]]) : null;
+  const logisticEval = useMemo(
+    () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
+      ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
+      : null),
+    [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses],
+  );
   const bayesEvidence = naiveBayesResult && classQuery ? bayesBreakdown(naiveBayesResult, classQuery) : [];
   const datasetSummary = useMemo(
     () => (selectionError ? null : summarizeDataset(usesLabeledData ? classPoints : points)),
@@ -1547,6 +1553,32 @@ function App() {
               classes={[displayClasses[0], displayClasses[1]]}
               queryLogit={logisticPrediction?.logit ?? null}
             />
+          </section>}
+          {algorithm === "logistic" && logisticSnapshot && logisticEval && displayClasses.length === 2 && <section className="panel eval-panel">
+            <div className="eval-head">
+              <div className="panel-title"><div>
+                <h3>Training confusion matrix</h3>
+                <span>At epoch {logisticSnapshot.epoch} · positive class: {displayClasses[1]} (threshold P ≥ 0.50)</span>
+              </div></div>
+              <div className="eval-score" aria-live="polite">
+                <span>F1 score</span>
+                <strong>{logisticEval.f1 === null ? "—" : `${format(logisticEval.f1 * 100, 1)}%`}</strong>
+              </div>
+            </div>
+            <div className="dataset-summary-grid">
+              <div className="summary-stat"><span>Precision</span><strong>{logisticEval.precision === null ? "—" : `${format(logisticEval.precision * 100, 1)}%`}</strong><small>{logisticEval.tp} / {logisticEval.tp + logisticEval.fp} predicted {displayClasses[1]}</small></div>
+              <div className="summary-stat"><span>Recall</span><strong>{logisticEval.recall === null ? "—" : `${format(logisticEval.recall * 100, 1)}%`}</strong><small>{logisticEval.tp} / {logisticEval.tp + logisticEval.fn} actual {displayClasses[1]}</small></div>
+              <div className="summary-stat"><span>F1 score</span><strong>{logisticEval.f1 === null ? "—" : `${format(logisticEval.f1 * 100, 1)}%`}</strong><small>Harmonic mean of precision &amp; recall</small></div>
+            </div>
+            <div className="comparison-scroll">
+              <table className="confusion-table" aria-label="Logistic regression confusion matrix">
+                <thead><tr><th scope="col">Actual \ Predicted</th><th scope="col">{displayClasses[0]}</th><th scope="col">{displayClasses[1]}</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">{displayClasses[0]}</th><td className="is-diagonal">{logisticEval.tn}</td><td className={logisticEval.fp === 0 ? "is-zero" : ""}>{logisticEval.fp}</td></tr>
+                  <tr><th scope="row">{displayClasses[1]}</th><td className={logisticEval.fn === 0 ? "is-zero" : ""}>{logisticEval.fn}</td><td className="is-diagonal">{logisticEval.tp}</td></tr>
+                </tbody>
+              </table>
+            </div>
           </section>}
           {algorithm === "kmeans" && <div className="bottom-grid">
             <section className="panel metrics-panel">
