@@ -125,10 +125,10 @@ function App() {
   const [clusters, setClusters] = useState(3);
   const [maxIterations, setMaxIterations] = useState(20);
   const [neighbors, setNeighbors] = useState(initialUrl.k ?? 3);
-  const [knnWeighting, setKnnWeighting] = useState<KnnWeighting>("uniform");
+  const [knnWeighting, setKnnWeighting] = useState<KnnWeighting>(initialUrl.weight ?? "uniform");
   const [treeDepth, setTreeDepth] = useState(initialUrl.depth ?? 3);
   const [polyDegree, setPolyDegree] = useState(initialUrl.degree ?? 2);
-  const [polyAlpha, setPolyAlpha] = useState(0);
+  const [polyAlpha, setPolyAlpha] = useState(initialUrl.alpha ?? 0);
   const [dbscanEps, setDbscanEps] = useState(0.35);
   const [dbscanMinPts, setDbscanMinPts] = useState(3);
   const [perceptronLr, setPerceptronLr] = useState(0.2);
@@ -445,13 +445,15 @@ function App() {
       algorithm,
       exampleId,
       k: neighbors,
+      weight: knnWeighting,
       depth: treeDepth,
       degree: polyDegree,
+      alpha: polyAlpha,
     });
     if (window.location.search !== nextSearch) {
       window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
     }
-  }, [algorithm, exampleId, neighbors, treeDepth, polyDegree, dataset]);
+  }, [algorithm, exampleId, neighbors, knnWeighting, treeDepth, polyDegree, polyAlpha, dataset]);
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -715,8 +717,10 @@ function App() {
       algorithm,
       exampleId,
       k: neighbors,
+      weight: knnWeighting,
       depth: treeDepth,
       degree: polyDegree,
+      alpha: polyAlpha,
     })}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
