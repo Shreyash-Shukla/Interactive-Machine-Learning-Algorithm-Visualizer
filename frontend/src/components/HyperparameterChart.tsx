@@ -1,14 +1,14 @@
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { BarChart } from "echarts/charts";
-import { GridComponent, TooltipComponent } from "echarts/components";
+import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
 import type { HyperparameterScore } from "../lib/classifier-eval";
 import type { KnnSweepRow } from "../lib/knn";
 import { useChartPalette } from "./ThemeContext";
 
-echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 const fmtPct = (value: number) => `${Math.round(value * 1000) / 10}%`;
 const fmtNum = (value: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
@@ -29,7 +29,14 @@ export function HyperparameterChart({
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
-    grid: { left: 48, right: 16, top: 20, bottom: 38 },
+    legend: {
+      top: 0,
+      left: 0,
+      textStyle: { color: palette.legendText, fontSize: 11 },
+      itemWidth: 10,
+      itemHeight: 8,
+    },
+    grid: { left: 48, right: 16, top: 32, bottom: 38 },
     tooltip: {
       trigger: "axis",
       axisPointer: { type: "shadow" },
@@ -40,7 +47,8 @@ export function HyperparameterChart({
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
         const item = scores[items[0].dataIndex];
-        return `${paramLabel} = <b>${item.value}</b><br/>CV accuracy: <b>${fmtPct(item.accuracy)}</b> (${item.correct}/${item.evaluated})`;
+        const gap = (item.trainAccuracy - item.accuracy) * 100;
+        return `${paramLabel} = <b>${item.value}</b><br/>Train accuracy: <b>${fmtPct(item.trainAccuracy)}</b><br/>CV accuracy: <b>${fmtPct(item.accuracy)}</b> (${item.correct}/${item.evaluated})<br/>Gap (train − CV): <b>${gap >= 0 ? "+" : ""}${Math.round(gap * 10) / 10}%</b>`;
       },
     },
     xAxis: {
@@ -61,9 +69,20 @@ export function HyperparameterChart({
     },
     series: [
       {
-        name: "CV accuracy",
+        name: "Train",
         type: "bar",
-        barMaxWidth: 46,
+        barMaxWidth: 24,
+        cursor: "pointer",
+        itemStyle: { color: "#4e9a81", borderRadius: [3, 3, 0, 0] },
+        data: scores.map((item) => ({
+          value: Math.round(item.trainAccuracy * 1000) / 10,
+          itemStyle: { opacity: item.value === activeValue ? 0.92 : 0.42 },
+        })),
+      },
+      {
+        name: "Held-out CV",
+        type: "bar",
+        barMaxWidth: 24,
         cursor: "pointer",
         data: scores.map((item) => ({
           value: Math.round(item.accuracy * 1000) / 10,

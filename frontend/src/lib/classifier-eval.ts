@@ -50,12 +50,13 @@ function predictWith(
 
 export type HyperparameterScore = {
   value: number;
+  trainAccuracy: number;
   accuracy: number;
   correct: number;
   evaluated: number;
 };
 
-/** Sweep held-out CV accuracy across candidate K or maxDepth values. */
+/** Sweep training and held-out CV accuracy across candidate K or maxDepth values. */
 export function sweepHyperparameter(
   points: LabeledPoint[],
   classes: string[],
@@ -66,8 +67,17 @@ export function sweepHyperparameter(
   for (const value of values) {
     const evalResult = evaluateClassifier(points, classes, algorithm, value);
     if (evalResult) {
+      let trainCorrect = 0;
+      const treeModel = algorithm === "decision-tree" ? fitDecisionTree(points, value) : null;
+      for (const point of points) {
+        const predicted = algorithm === "knn-class"
+          ? classifyKnn(points, point, value).prediction
+          : predictDecisionTree(treeModel!, point).prediction;
+        if (predicted === point.label) trainCorrect += 1;
+      }
       results.push({
         value,
+        trainAccuracy: trainCorrect / points.length,
         accuracy: evalResult.accuracy,
         correct: evalResult.correct,
         evaluated: evalResult.evaluated,

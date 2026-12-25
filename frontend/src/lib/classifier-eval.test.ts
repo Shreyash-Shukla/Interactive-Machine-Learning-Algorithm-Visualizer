@@ -71,6 +71,7 @@ describe("evaluateClassifier", () => {
     const knnSweep = sweepHyperparameter(wellSeparated, ["A", "B"], "knn-class", [1, 3, 5, 7]);
     expect(knnSweep.map((item) => item.value)).toEqual([1, 3, 5]);
     expect(knnSweep.map((item) => item.accuracy)).toEqual([1, 1, 0]);
+    expect(knnSweep.every((item) => item.trainAccuracy === 1)).toBe(true);
 
     const treeSweep = sweepHyperparameter(wellSeparated, ["A", "B"], "decision-tree", [1, 2, 3]);
     expect(treeSweep.map((item) => item.value)).toEqual([1, 2, 3]);
