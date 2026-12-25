@@ -702,6 +702,7 @@ function App() {
   return (
     <ThemeContext.Provider value={theme}>
     <div className="app-shell" data-theme={theme}>
+      <a href="#main-workspace" className="skip-link">Skip to visualization</a>
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
@@ -1100,7 +1101,7 @@ function App() {
           )}
         </aside>
 
-        <main className={`main-content ${token ? "admin-main" : ""}`}>
+        <main id="main-workspace" className={`main-content ${token ? "admin-main" : ""}`}>
           <div className="content-heading">
             <div>
             <div className="eyebrow violet">{algorithmNames[algorithm]} / {algorithm === "knn" || isClassification ? "Prediction" : "Training replay"}</div>
@@ -1989,8 +1990,8 @@ function App() {
                   <span>{logisticCurveMode === "loss" ? "Binary cross-entropy over epochs. Lower means better separation." : "Share of points classified correctly at P ≥ 0.50."}</span>
                 </div></div>
                 <div className="segmented-toggle" role="group" aria-label="Logistic training chart metric">
-                  <button type="button" className={logisticCurveMode === "loss" ? "is-active" : ""} onClick={() => setLogisticCurveMode("loss")}>Log loss</button>
-                  <button type="button" className={logisticCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setLogisticCurveMode("accuracy")}>Accuracy</button>
+                  <button type="button" aria-pressed={logisticCurveMode === "loss"} className={logisticCurveMode === "loss" ? "is-active" : ""} onClick={() => setLogisticCurveMode("loss")}>Log loss</button>
+                  <button type="button" aria-pressed={logisticCurveMode === "accuracy"} className={logisticCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setLogisticCurveMode("accuracy")}>Accuracy</button>
                 </div>
               </div>
               {logisticTraining ? <LossChart stepLabel="Epoch"
