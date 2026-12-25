@@ -481,6 +481,36 @@ function App() {
     setClassInputY("");
     setError("");
   }
+
+  function resetDefaults() {
+    setLearningRate(0.05);
+    setEpochs(500);
+    setLogisticLearningRate(0.25);
+    setLogisticEpochs(300);
+    setLogisticThreshold(0.5);
+    setClusters(3);
+    setMaxIterations(20);
+    setNeighbors(3);
+    setTreeDepth(3);
+    setPolyDegree(2);
+    setPolyAlpha(0);
+    setDbscanEps(0.35);
+    setDbscanMinPts(3);
+    setShowDecisionRegions(true);
+    setShowResiduals(true);
+    setShowErrorBand(false);
+    setShowOlsReference(false);
+    setShowKnnCurve(true);
+    setShowMisclassified(false);
+    setLogisticCurveMode("loss");
+    setSpeed(1);
+    setIndex(0);
+    setPlaying(false);
+    setLinearInput("");
+    setKnnInput("");
+    setClassInputX("");
+    setClassInputY("");
+  }
   function selectAlgorithm(next: Algorithm) {
     setAlgorithm(next);
     setDataset(null);
@@ -1192,6 +1222,9 @@ function App() {
               </div>
             </div>
           )}
+          <button className="ghost small train-button" type="button" onClick={resetDefaults}>
+            <RotateCcw size={14} /> Reset defaults
+          </button>
         </aside>
 
         <main id="main-workspace" className={`main-content ${token ? "admin-main" : ""}`}>
