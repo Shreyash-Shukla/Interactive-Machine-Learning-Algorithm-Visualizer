@@ -1589,7 +1589,18 @@ function App() {
           </section>
 
           {algorithm === "dbscan" && dbscanResult && <section className="panel prediction-panel">
-            <div className="panel-title"><div><h3>Density parameters</h3><span>Adjust neighborhood radius (scaled ε) and minimum points (MinPts) to explore core, border, and noise points.</span></div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Density parameters</h3><span>Adjust neighborhood radius (scaled ε) and minimum points (MinPts) to explore core, border, and noise points.</span></div></div>
+              {(dbscanEps !== 0.35 || dbscanMinPts !== 3) && (
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => { setDbscanEps(0.35); setDbscanMinPts(3); }}
+                >
+                  Reset ε=0.35, MinPts=3
+                </button>
+              )}
+            </div>
             <div className="dbscan-controls">
               <div>
                 <label className="field-label" htmlFor="dbscan-eps">Radius ε: {dbscanEps.toFixed(2)}</label>
@@ -1607,6 +1618,21 @@ function App() {
               <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
               <div className="summary-stat"><span>Noise / outliers</span><strong>{dbscanResult.noiseCount}</strong><small>Marked with × on the map</small></div>
             </div>
+            {dbscanResult.labels.length > 0 && (() => {
+              const totalPts = dbscanResult.labels.length;
+              const noisePct = (dbscanResult.noiseCount / totalPts) * 100;
+              const largest = dbscanResult.clusterSizes.length ? Math.max(...dbscanResult.clusterSizes) : 0;
+              const avgSize = dbscanResult.clusterCount > 0
+                ? dbscanResult.clusterSizes.reduce((s, c) => s + c, 0) / dbscanResult.clusterCount
+                : 0;
+              return (
+                <div className="convergence-strip" aria-label="DBSCAN cluster statistics">
+                  <span className="class-balance-chip"><strong>Noise share</strong><span>{format(noisePct, 1)}%</span></span>
+                  <span className="class-balance-chip"><strong>Largest cluster</strong><span>{largest > 0 ? `${largest} pts` : "—"}</span></span>
+                  <span className="class-balance-chip"><strong>Avg cluster size</strong><span>{avgSize > 0 ? `${format(avgSize, 1)} pts` : "—"}</span></span>
+                </div>
+              );
+            })()}
             {dbscanResult.labels.length > 0 && (
               <div className="cluster-share-wrap" aria-label="DBSCAN cluster and noise balance">
                 <div className="cluster-share-bar">
