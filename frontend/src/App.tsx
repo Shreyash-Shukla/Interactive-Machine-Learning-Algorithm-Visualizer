@@ -140,6 +140,7 @@ function App() {
   const [dragging, setDragging] = useState(false);
   const [showDecisionRegions, setShowDecisionRegions] = useState(true);
   const [showResiduals, setShowResiduals] = useState(true);
+  const [showErrorBand, setShowErrorBand] = useState(false);
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
@@ -1223,6 +1224,7 @@ function App() {
               xLabel={xLabel}
               yLabel={yLabel}
               showResiduals={showResiduals}
+              showErrorBand={showErrorBand}
               olsReference={showOlsReference ? olsReference : null}
             /> : algorithm === "polynomial" ? <PolynomialChart
               points={points}
@@ -1297,6 +1299,9 @@ function App() {
               <div className="region-actions">
                 <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
                   {showResiduals ? "Hide residuals" : "Show residuals"}
+                </button>
+                <button type="button" onClick={() => setShowErrorBand((shown) => !shown)}>
+                  {showErrorBand ? "Hide ±1 RMSE band" : "Show ±1 RMSE band"}
                 </button>
                 {olsReference && <button type="button" onClick={() => setShowOlsReference((shown) => !shown)}>
                   {showOlsReference ? "Hide OLS optimum" : "Show OLS optimum"}

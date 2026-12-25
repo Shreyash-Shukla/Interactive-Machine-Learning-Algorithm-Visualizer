@@ -46,6 +46,7 @@ export function RegressionChart({
   xLabel,
   yLabel,
   showResiduals = false,
+  showErrorBand = false,
   olsReference = null,
 }: {
   points: Point[];
@@ -53,6 +54,7 @@ export function RegressionChart({
   xLabel: string;
   yLabel: string;
   showResiduals?: boolean;
+  showErrorBand?: boolean;
   olsReference?: OlsLine | null;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
@@ -81,6 +83,29 @@ export function RegressionChart({
   const maxY = Math.max(...visibleY);
   const yPad = (maxY - minY || 1) * 0.12;
   const residualData = snapshot && showResiduals ? residualSegments(points, snapshot) : [];
+  const rmse = snapshot ? Math.sqrt(Math.max(0, snapshot.mse)) : 0;
+  const bandData = snapshot && showErrorBand && ends.length === 2
+    ? [[ends[0][0], ends[0][1], ends[1][0], ends[1][1], rmse]]
+    : [];
+  const renderBand: CustomSeriesRenderItem = (_params, api) => {
+    const x1 = Number(api.value(0));
+    const y1 = Number(api.value(1));
+    const x2 = Number(api.value(2));
+    const y2 = Number(api.value(3));
+    const err = Number(api.value(4));
+    const p1Top = api.coord([x1, y1 + err]);
+    const p2Top = api.coord([x2, y2 + err]);
+    const p2Bot = api.coord([x2, y2 - err]);
+    const p1Bot = api.coord([x1, y1 - err]);
+    return {
+      type: "polygon",
+      shape: { points: [p1Top, p2Top, p2Bot, p1Bot] },
+      style: {
+        fill: palette.primaryLine,
+        opacity: 0.12,
+      },
+    };
+  };
   const renderResidual: CustomSeriesRenderItem = (_params, api) => {
     const x = Number(api.value(0));
     const yActual = Number(api.value(1));
@@ -111,6 +136,7 @@ export function RegressionChart({
       data: [
         "Data points",
         ...(snapshot ? ["Regression line"] : []),
+        ...(snapshot && showErrorBand ? ["±1 RMSE band"] : []),
         ...(snapshot && showResiduals ? ["Residuals"] : []),
         ...(olsReference ? ["OLS optimum"] : []),
       ],
@@ -149,6 +175,21 @@ export function RegressionChart({
     },
     dataZoom: [{ type: "inside", xAxisIndex: 0, filterMode: "none" }],
     series: [
+      ...(snapshot && showErrorBand
+        ? [
+            {
+              name: "±1 RMSE band",
+              type: "custom" as const,
+              silent: true,
+              clip: true,
+              animation: false,
+              itemStyle: { color: palette.primaryLine, opacity: 0.25 },
+              data: bandData,
+              renderItem: renderBand,
+              z: 0,
+            },
+          ]
+        : []),
       ...(snapshot && showResiduals
         ? [
             {
