@@ -42,6 +42,7 @@ import { RocChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
+import { SilhouettePlot } from "./components/SilhouettePlot";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { algorithmGuides } from "./lib/algorithm-guides";
@@ -1797,6 +1798,7 @@ function App() {
               <strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
+            {silhouette && <SilhouettePlot silhouette={silhouette} />}
           </section>}
           {algorithm === "kmeans" && kmeansElbow.length > 1 && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>

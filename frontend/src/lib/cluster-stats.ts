@@ -2,10 +2,13 @@ import type { ClusterSnapshot, Point } from "../types";
 
 export type ClusterStats = { group: number; count: number; rmsSpread: number | null };
 
+export type SilhouetteSample = { group: number; score: number };
+
 export type SilhouetteSummary = {
   mean: number;
   perCluster: (number | null)[];
   label: string;
+  samples: SilhouetteSample[];
 };
 
 const MAX_SILHOUETTE_POINTS = 300;
@@ -66,6 +69,7 @@ export function computeSilhouette(points: Point[], snapshot: ClusterSnapshot): S
 
   const clusterSums = Array.from({ length: k }, () => 0);
   const clusterCounts = Array.from({ length: k }, () => 0);
+  const samples: SilhouetteSample[] = [];
   let totalScore = 0;
 
   for (let i = 0; i < points.length; i += 1) {
@@ -96,12 +100,15 @@ export function computeSilhouette(points: Point[], snapshot: ClusterSnapshot): S
     totalScore += score;
     clusterSums[ownGroup] += score;
     clusterCounts[ownGroup] += 1;
+    samples.push({ group: ownGroup, score });
   }
 
+  samples.sort((a, b) => a.group - b.group || b.score - a.score);
   const mean = totalScore / points.length;
   return {
     mean,
     perCluster: clusterCounts.map((count, g) => (count > 0 ? clusterSums[g] / count : null)),
     label: describeSilhouette(mean),
+    samples,
   };
 }

@@ -22,6 +22,9 @@ describe("summarizeClusters", () => {
     expect(separated!.mean).toBeGreaterThan(0.95);
     expect(separated!.label).toBe("Strong separation");
     expect(separated!.perCluster[0]).toBeGreaterThan(0.95);
+    expect(separated!.samples).toHaveLength(4);
+    expect(separated!.samples[0].group).toBe(0);
+    expect(separated!.samples[3].group).toBe(1);
     expect(describeSilhouette(0.1)).toBe("Overlapping clusters");
     expect(describeSilhouette(0.35)).toBe("Weak separation");
     expect(describeSilhouette(0.6)).toBe("Reasonable structure");
