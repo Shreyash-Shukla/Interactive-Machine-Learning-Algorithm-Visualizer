@@ -38,6 +38,7 @@ import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown } from "./lib/bayes-breakdown";
 import { describeCorrelation, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier } from "./lib/classifier-eval";
+import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -216,6 +217,29 @@ function App() {
     );
     return () => window.clearInterval(timer);
   }, [playing, speed, playback]);
+
+  useEffect(() => {
+    if (!playback || loginOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (shouldIgnorePlaybackKey(event.target, event.key)) return;
+      const action = playbackShortcutAction(event.key, index, playback.snapshots.length);
+      if (!action) return;
+      event.preventDefault();
+      if (action.type === "toggle-play") {
+        if (!playing && index >= playback.snapshots.length - 1) setIndex(0);
+        setPlaying((prev) => !prev);
+      } else if (action.type === "step") {
+        setPlaying(false);
+        setIndex(action.index);
+      } else {
+        setIndex(0);
+        setPlaying(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [playback, loginOpen, index, playing]);
 
   function clearRun() {
     runGeneration.current += 1;
@@ -1255,6 +1279,12 @@ function App() {
                   <ChevronDown size={14} />
                 </div>
               </div>
+            </div>
+            <div className="playback-hints" aria-label="Playback keyboard shortcuts">
+              <span><kbd>Space</kbd> Play / pause</span>
+              <span><kbd>←</kbd> <kbd>→</kbd> Step</span>
+              <span><kbd>Home</kbd> <kbd>End</kbd> Jump</span>
+              <span><kbd>R</kbd> Restart</span>
             </div>
           </section>}
 
