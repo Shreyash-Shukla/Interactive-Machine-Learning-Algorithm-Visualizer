@@ -18,3 +18,21 @@ export function formatQueryCoordinate(value: number, axisValues: number[]): stri
   const normalized = Object.is(rounded, -0) ? 0 : rounded;
   return String(normalized);
 }
+
+/** Find the index of the recorded snapshot whose epoch/iteration is closest to targetStep. */
+export function nearestSnapshotIndex(
+  snapshots: readonly { epoch: number }[],
+  targetStep: number,
+): number | null {
+  if (snapshots.length === 0 || !Number.isFinite(targetStep)) return null;
+  let bestIndex = 0;
+  let bestDiff = Math.abs(snapshots[0].epoch - targetStep);
+  for (let i = 1; i < snapshots.length; i += 1) {
+    const diff = Math.abs(snapshots[i].epoch - targetStep);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestIndex = i;
+    }
+  }
+  return bestIndex;
+}

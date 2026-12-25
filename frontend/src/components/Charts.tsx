@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
@@ -13,6 +13,7 @@ import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
 import { residualSegments, residualsFor } from "../lib/residuals";
+import { nearestSnapshotIndex } from "../lib/chart-query";
 
 const axis = {
   axisLine: { lineStyle: { color: "#444449" } },
@@ -262,13 +263,35 @@ export function LossChart({
   comparisonSnapshots,
   stepLabel = "Epoch",
   valueLabel = "MSE",
+  onSelectIndex,
 }: {
   snapshots: { epoch: number; loss: number }[];
   current: { epoch: number; loss: number } | null;
   comparisonSnapshots?: { epoch: number; loss: number }[];
   stepLabel?: string;
   valueLabel?: string;
+  onSelectIndex?: (index: number) => void;
 }) {
+  const ref = useRef<ReactEChartsCore>(null);
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (!onSelectIndex || snapshots.length === 0) return;
+      const chart = ref.current?.getEchartsInstance();
+      if (!chart) return;
+      const rect = chart.getDom().getBoundingClientRect();
+      const px = [event.clientX - rect.left, event.clientY - rect.top];
+      try {
+        if (!chart.containPixel("grid", px)) return;
+        const coord = chart.convertFromPixel("grid", px) as [number, number] | undefined;
+        if (!coord || !Number.isFinite(coord[0])) return;
+        const target = nearestSnapshotIndex(snapshots, coord[0]);
+        if (target !== null) onSelectIndex(target);
+      } catch {
+        // Chart grid may not be ready yet.
+      }
+    },
+    [onSelectIndex, snapshots],
+  );
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -328,13 +351,20 @@ export function LossChart({
     ],
   };
   return (
-    <div role="img" aria-label={`${valueLabel} over ${snapshots.length} recorded ${stepLabel.toLowerCase()} states. ${current ? `Selected ${stepLabel.toLowerCase()} ${current.epoch}: ${fmt(current.loss)}.` : "No state selected."}`}>
+    <div
+      className={onSelectIndex ? "loss-chart-wrap interactive" : "loss-chart-wrap"}
+      onClick={handleClick}
+      role="img"
+      aria-label={`${valueLabel} over ${snapshots.length} recorded ${stepLabel.toLowerCase()} states. ${current ? `Selected ${stepLabel.toLowerCase()} ${current.epoch}: ${fmt(current.loss)}.` : "No state selected."}${onSelectIndex ? " Click anywhere on the curve to jump to that step." : ""}`}
+    >
     <ReactEChartsCore
+      ref={ref}
       echarts={echarts}
       option={option}
       notMerge
       style={{ height: 178, width: "100%" }}
     />
+    {onSelectIndex && <p className="chart-hint">Click the curve to jump to a recorded {stepLabel.toLowerCase()}.</p>}
     </div>
   );
 }

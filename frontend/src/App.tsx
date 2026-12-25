@@ -1321,7 +1321,8 @@ function App() {
               </div>
               {training ? (
                 <LossChart snapshots={training.snapshots} current={snapshot}
-                  comparisonSnapshots={comparisonTraining?.training.snapshots} />
+                  comparisonSnapshots={comparisonTraining?.training.snapshots}
+                  onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
               ) : (
                 <div className="empty-loss">
                   Train the model to see loss over time.
@@ -1365,7 +1366,8 @@ function App() {
               <div className="panel-title"><div><h3>Training log loss</h3><span>Binary cross-entropy over epochs. Lower means better separation.</span></div></div>
               {logisticTraining ? <LossChart stepLabel="Epoch" valueLabel="Log loss"
                 snapshots={logisticTraining.snapshots.map((item) => ({ epoch: item.epoch, loss: item.loss }))}
-                current={logisticSnapshot ? { epoch: logisticSnapshot.epoch, loss: logisticSnapshot.loss } : null} /> :
+                current={logisticSnapshot ? { epoch: logisticSnapshot.epoch, loss: logisticSnapshot.loss } : null}
+                onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} /> :
                 <div className="empty-loss">Train the model to see log loss over time.</div>}
             </section>
           </div>}
@@ -1383,7 +1385,8 @@ function App() {
               <div className="panel-title"><div><h3>Inertia over time</h3><span>Lower values mean points are closer to their centers.</span></div></div>
               {clusterTraining ? <LossChart stepLabel="Iteration" valueLabel="Inertia"
                 snapshots={clusterTraining.snapshots.map((item) => ({ epoch: item.iteration, loss: item.inertia }))}
-                current={clusterSnapshot ? { epoch: clusterSnapshot.iteration, loss: clusterSnapshot.inertia } : null} /> :
+                current={clusterSnapshot ? { epoch: clusterSnapshot.iteration, loss: clusterSnapshot.inertia } : null}
+                onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} /> :
                 <div className="empty-loss">Train the model to see inertia over time.</div>}
             </section>
           </div>}

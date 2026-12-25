@@ -123,6 +123,8 @@
 .live-indicator { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .chart-wrap { height: clamp(288px, 34vw, 365px); position: relative; }
 .chart-wrap.interactive { cursor: crosshair; }
+.loss-chart-wrap.interactive { cursor: pointer; }
+.chart-hint { margin: 2px 0 0; color: var(--muted); font-size: 11px; text-align: right; }
 .chart-reset {
   position: absolute; z-index: 2; right: 20px; bottom: 8px;
   display: inline-flex; align-items: center; gap: 6px;
