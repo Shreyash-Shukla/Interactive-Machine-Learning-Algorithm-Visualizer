@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCentroidDrifts, computeSilhouette, describeSilhouette, summarizeClusters } from "./cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, describeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./cluster-stats";
 
 describe("summarizeClusters", () => {
   it("counts assignments and measures root mean square scaled distance", () => {
@@ -48,5 +48,16 @@ describe("summarizeClusters", () => {
     expect(drifts[0]).toBeCloseTo(1, 10);
     expect(drifts[1]).toBeCloseTo(1, 10);
     expect(computeCentroidDrifts([], { centroids: [[0, 0]] }, { centroids: [[1, 1]] })).toEqual([null]);
+  });
+
+  it("computes pairwise scaled distances between K-Means centroids", () => {
+    const pts = [{ x: 0, y: 0 }, { x: 10, y: 20 }];
+    // scale = (5, 10)
+    const pair = kmeansCentroidMatrix(pts, [[0, 0], [5, 0], [10, 20]]);
+    expect(pair).not.toBeNull();
+    expect(pair!.matrix[0][0]).toBe(0);
+    expect(pair!.matrix[0][1]).toBeCloseTo(1, 10);
+    expect(pair!.closestPair).toEqual({ a: 0, b: 1, distance: 1 });
+    expect(kmeansCentroidMatrix(pts, [[0, 0]])).toBeNull();
   });
 });

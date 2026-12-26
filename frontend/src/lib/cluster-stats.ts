@@ -127,3 +127,30 @@ export function computeSilhouette(points: Point[], snapshot: ClusterSnapshot): S
     samples,
   };
 }
+
+export type CentroidPairMatrix = {
+  matrix: number[][];
+  closestPair: { a: number; b: number; distance: number } | null;
+};
+
+/** Compute pairwise scaled Euclidean distances between K-Means cluster centers. */
+export function kmeansCentroidMatrix(
+  points: Point[],
+  centroids: readonly [number, number][],
+): CentroidPairMatrix | null {
+  if (!points.length || centroids.length < 2) return null;
+  const scale = computeAxisScales(points);
+  const matrix = centroids.map((a) =>
+    centroids.map((b) => Math.hypot((a[0] - b[0]) / scale[0], (a[1] - b[1]) / scale[1])),
+  );
+  let closestPair: CentroidPairMatrix["closestPair"] = null;
+  for (let i = 0; i < centroids.length; i += 1) {
+    for (let j = i + 1; j < centroids.length; j += 1) {
+      const distance = matrix[i][j];
+      if (!closestPair || distance < closestPair.distance) {
+        closestPair = { a: i, b: j, distance };
+      }
+    }
+  }
+  return { matrix, closestPair };
+}

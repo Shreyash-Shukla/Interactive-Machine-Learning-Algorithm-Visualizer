@@ -61,7 +61,7 @@ import { summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
-import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
 import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
@@ -3548,6 +3548,43 @@ function App() {
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
             {silhouette && <SilhouettePlot silhouette={silhouette} />}
+            {(() => {
+              const pair = kmeansCentroidMatrix(points, clusterSnapshot.centroids);
+              if (!pair) return null;
+              return (
+                <div className="top-residuals">
+                  <div className="panel-head-row" style={{ alignItems: "center" }}>
+                    <div className="top-residuals-title" style={{ margin: 0 }}>Pairwise scaled center distances</div>
+                    {pair.closestPair && (
+                      <span className="class-balance-chip">
+                        <strong>Closest pair</strong>
+                        <span>C{pair.closestPair.a + 1} ↔ C{pair.closestPair.b + 1} ({format(pair.closestPair.distance, 3)})</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="comparison-scroll">
+                    <table className="confusion-table" aria-label="Pairwise K-Means centroid distances">
+                      <thead>
+                        <tr>
+                          <th scope="col">Center</th>
+                          {clusterSnapshot.centroids.map((_, idx) => <th scope="col" key={idx}>C{idx + 1}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pair.matrix.map((row, i) => (
+                          <tr key={i}>
+                            <th scope="row">C{i + 1}</th>
+                            {row.map((dist, j) => (
+                              <td key={j} className={i === j ? "is-zero" : ""}>{i === j ? "0" : format(dist, 3)}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
           </section>}
           {algorithm === "kmeans" && kmeansElbow.length > 1 && (() => {
             const withSil = kmeansElbow.filter((row): row is typeof row & { silhouette: number } => row.silhouette !== null);
