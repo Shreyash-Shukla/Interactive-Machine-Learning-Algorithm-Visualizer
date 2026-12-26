@@ -163,15 +163,17 @@ export function KDistanceChart({
   distances,
   eps,
   minPts,
+  suggestedEps = null,
   onSelectEps,
 }: {
   distances: readonly number[];
   eps: number;
   minPts: number;
+  suggestedEps?: number | null;
   onSelectEps?: (nextEps: number) => void;
 }) {
   const palette = useChartPalette();
-  const maxY = Math.max(eps * 1.15, ...(distances.length ? [distances[distances.length - 1] * 1.08] : [1]));
+  const maxY = Math.max(eps * 1.15, suggestedEps ?? 0, ...(distances.length ? [distances[distances.length - 1] * 1.08] : [1]));
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -228,6 +230,18 @@ export function KDistanceChart({
         silent: true,
         lineStyle: { color: "#e58d82", width: 1.6, type: "dashed" },
       },
+      ...(suggestedEps !== null && Math.abs(suggestedEps - eps) > 1e-6
+        ? [
+            {
+              name: `Suggested ε = ${suggestedEps.toFixed(2)}`,
+              type: "line" as const,
+              data: distances.map(() => suggestedEps),
+              showSymbol: false,
+              silent: true,
+              lineStyle: { color: "#4e9a81", width: 1.4, type: "dotted" as const },
+            },
+          ]
+        : []),
     ],
   };
 

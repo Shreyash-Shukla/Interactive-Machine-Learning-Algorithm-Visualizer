@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeKDistances, runDbscan } from "./dbscan";
+import { computeKDistances, runDbscan, suggestDbscanEps } from "./dbscan";
 
 describe("runDbscan", () => {
   it("identifies dense clusters and flags isolated outliers as noise", () => {
@@ -36,5 +36,15 @@ describe("runDbscan", () => {
       expect(kd[i]).toBeGreaterThanOrEqual(kd[i - 1]);
     }
     expect(kd[3]).toBeGreaterThan(kd[0]);
+  });
+
+  it("suggests an epsilon knee from sorted k-distances snapped to slider steps", () => {
+    expect(suggestDbscanEps([0.1, 0.2, 0.3])).toBeNull();
+    expect(suggestDbscanEps([0.2, 0.2, 0.2, 0.2])).toBeNull();
+    const bent = [0.08, 0.1, 0.12, 0.14, 0.15, 0.18, 0.55, 0.9];
+    const suggested = suggestDbscanEps(bent);
+    expect(suggested).not.toBeNull();
+    expect(suggested!).toBeGreaterThanOrEqual(0.1);
+    expect(suggested!).toBeLessThanOrEqual(0.3);
   });
 });

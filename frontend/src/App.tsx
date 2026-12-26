@@ -52,7 +52,7 @@ import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
 import { adjustedR2, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
-import { computeKDistances, runDbscan } from "./lib/dbscan";
+import { computeKDistances, runDbscan, suggestDbscanEps } from "./lib/dbscan";
 import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
@@ -239,6 +239,25 @@ function App() {
     () => (algorithm === "dbscan" && !selectionError ? computeKDistances(points, dbscanMinPts) : []),
     [algorithm, selectionError, points, dbscanMinPts],
   );
+  const dbscanSuggestedEps = useMemo(() => suggestDbscanEps(dbscanKDistances), [dbscanKDistances]);
+  const dbscanSilhouette = useMemo(() => {
+    if (algorithm !== "dbscan" || !dbscanResult || dbscanResult.clusterCount < 2) return null;
+    const clusteredPts: Point[] = [];
+    const clusteredAssignments: number[] = [];
+    for (let i = 0; i < points.length; i += 1) {
+      if (dbscanResult.labels[i] >= 0) {
+        clusteredPts.push(points[i]);
+        clusteredAssignments.push(dbscanResult.labels[i]);
+      }
+    }
+    if (clusteredPts.length < 3) return null;
+    return computeSilhouette(clusteredPts, {
+      iteration: 0,
+      centroids: Array.from({ length: dbscanResult.clusterCount }, () => [0, 0]),
+      assignments: clusteredAssignments,
+      inertia: 0,
+    });
+  }, [algorithm, dbscanResult, points]);
   const xLabel = dataset?.xColumn ?? example.xLabel;
   const yLabel = dataset?.yColumn ?? example.yLabel;
   const excluded = dataset ? usesLabeledData ? selectedLabeledPoints(dataset).excluded : selectedPoints(dataset).excluded : 0;
@@ -1649,15 +1668,27 @@ function App() {
           {algorithm === "dbscan" && dbscanResult && <section className="panel prediction-panel">
             <div className="panel-head-row">
               <div className="panel-title"><div><h3>Density parameters</h3><span>Adjust neighborhood radius (scaled ε) and minimum points (MinPts) to explore core, border, and noise points.</span></div></div>
-              {(dbscanEps !== 0.35 || dbscanMinPts !== 3) && (
-                <button
-                  type="button"
-                  className="inline-degree-btn"
-                  onClick={() => { setDbscanEps(0.35); setDbscanMinPts(3); }}
-                >
-                  Reset ε=0.35, MinPts=3
-                </button>
-              )}
+              <div className="panel-head-actions">
+                {dbscanSuggestedEps !== null && Math.abs(dbscanSuggestedEps - dbscanEps) > 1e-6 && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    title="Geometric knee from the sorted k-distance curve"
+                    onClick={() => setDbscanEps(dbscanSuggestedEps)}
+                  >
+                    Try ε hint ({dbscanSuggestedEps.toFixed(2)})
+                  </button>
+                )}
+                {(dbscanEps !== 0.35 || dbscanMinPts !== 3) && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => { setDbscanEps(0.35); setDbscanMinPts(3); }}
+                  >
+                    Reset ε=0.35, MinPts=3
+                  </button>
+                )}
+              </div>
             </div>
             <div className="dbscan-controls">
               <div>
@@ -1688,6 +1719,12 @@ function App() {
                   <span className="class-balance-chip"><strong>Noise share</strong><span>{format(noisePct, 1)}%</span></span>
                   <span className="class-balance-chip"><strong>Largest cluster</strong><span>{largest > 0 ? `${largest} pts` : "—"}</span></span>
                   <span className="class-balance-chip"><strong>Avg cluster size</strong><span>{avgSize > 0 ? `${format(avgSize, 1)} pts` : "—"}</span></span>
+                  {dbscanSilhouette && (
+                    <span className="class-balance-chip" title={`Silhouette computed across non-noise points: ${dbscanSilhouette.label}`}>
+                      <strong>Silhouette (no noise)</strong>
+                      <span>{format(dbscanSilhouette.mean, 3)}</span>
+                    </span>
+                  )}
                 </div>
               );
             })()}
@@ -1728,7 +1765,7 @@ function App() {
                 </div>
               </div>
             )}
-            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} onSelectEps={setDbscanEps} />}
+            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} suggestedEps={dbscanSuggestedEps} onSelectEps={setDbscanEps} />}
           </section>}
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">

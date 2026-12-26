@@ -133,3 +133,32 @@ export function computeKDistances(points: readonly Point[], minPts: number): num
   }
   return kthDistances.sort((a, b) => a - b);
 }
+
+/**
+ * Estimate a good DBSCAN neighborhood radius ε from the sorted k-distance curve
+ * using maximum distance below the secant line connecting first and last points,
+ * snapped to the UI slider grid [0.10, 1.00] step 0.05.
+ */
+export function suggestDbscanEps(kDistances: readonly number[]): number | null {
+  if (kDistances.length < 4) return null;
+  const n = kDistances.length;
+  const first = kDistances[0];
+  const last = kDistances[n - 1];
+  const spanY = last - first;
+  if (spanY <= 1e-6) return null;
+
+  let bestDist = -1;
+  let bestVal = first;
+  for (let i = 1; i < n - 1; i += 1) {
+    const nx = i / (n - 1);
+    const ny = (kDistances[i] - first) / spanY;
+    // Distance below the diagonal y = x in normalized coordinates
+    const dist = (nx - ny) / Math.SQRT2;
+    if (dist > bestDist) {
+      bestDist = dist;
+      bestVal = kDistances[i];
+    }
+  }
+  if (bestDist <= 0.03) return null;
+  return Number((Math.round(Math.min(1, Math.max(0.1, bestVal)) * 20) / 20).toFixed(2));
+}
