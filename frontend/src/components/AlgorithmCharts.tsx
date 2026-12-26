@@ -5,7 +5,6 @@ import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
 import { GridComponent, TooltipComponent, DataZoomComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
-import { RotateCcw } from "lucide-react";
 import type { ClusterSnapshot, LabeledPoint, LogisticSnapshot, Point } from "../types";
 import { knnCurvePoints, type Neighbor } from "../lib/knn";
 import type { ClassNeighbor } from "../lib/knn-classification";
@@ -18,6 +17,7 @@ import { treeSplitSegments, type TreeNode } from "../lib/decision-tree";
 import { formatQueryCoordinate } from "../lib/chart-query";
 import { buildCentroidLinks, buildNeighborLinks, type QueryLink } from "../lib/query-links";
 import { useChartPalette } from "./ThemeContext";
+import { ChartToolbar } from "./ChartToolbar";
 import type { ChartPalette } from "../lib/theme";
 
 echarts.use([ScatterChart, LineChart, CustomChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
@@ -78,23 +78,8 @@ function baseOption(points: Point[], xLabel: string, yLabel: string, palette: Ch
   };
 }
 
-function ResetZoomButton({ chartRef }: { chartRef: React.RefObject<ReactEChartsCore | null> }) {
-  return (
-    <button
-      className="chart-reset"
-      type="button"
-      title="Reset graph zoom"
-      aria-label="Reset graph zoom"
-      onClick={(event) => {
-        event.stopPropagation();
-        const instance = chartRef.current?.getEchartsInstance();
-        instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, start: 0, end: 100 });
-        instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 1, start: 0, end: 100 });
-      }}
-    >
-      <RotateCcw size={14} /> Reset view
-    </button>
-  );
+function ResetZoomButton({ chartRef, filename }: { chartRef: React.RefObject<ReactEChartsCore | null>; filename: string }) {
+  return <ChartToolbar chartRef={chartRef} filename={filename} resetBothAxes />;
 }
 
 function useChartGridClick(onGridClick?: (coord: [number, number]) => void) {
@@ -243,7 +228,7 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
           symbolSize: 9, itemStyle: { color: palette.dataPoint, opacity: 0.86 } }],
   };
   return <div className="chart-wrap" role="img" aria-label={`Cluster map with ${points.length} points and ${clusters} clusters. ${snapshot ? `Selected iteration ${snapshot.iteration}.` : "No clustering result."}`}>
-    <ResetZoomButton chartRef={chartRef} />
+    <ResetZoomButton chartRef={chartRef} filename="ml-lab-kmeans" />
     <ReactEChartsCore ref={chartRef} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
     {snapshot && <p className="chart-hint">Diamond = cluster center · dashed line = recorded path through iteration {snapshot.iteration}.</p>}
   </div>;
@@ -290,7 +275,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, weightin
     ],
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
-    <ResetZoomButton chartRef={chartRef} />
+    <ResetZoomButton chartRef={chartRef} filename="ml-lab-knn-regression" />
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
     <p className="chart-hint">Diamond = predicted query ({weighting === "distance" ? "1/d weighted" : "uniform mean"}) · highlighted circles = K nearest neighbors.</p>
   </div>;
@@ -359,7 +344,7 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
     ],
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features or click the chart to classify a point."}`}>
-    <ResetZoomButton chartRef={chartRef} />
+    <ResetZoomButton chartRef={chartRef} filename="ml-lab-classification" />
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
     <p className="chart-hint">
       Triangle = query{centroids.length ? " · diamond = class mean" : ""}{splitTree ? " · dashed lines = tree splits" : ""}{misclassified.length ? " · red ring = misclassified" : ""}.
@@ -400,7 +385,7 @@ export function LogisticChart({ points, classes, snapshot, regions, misclassifie
     ],
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Logistic regression boundary map with ${points.length} labeled points. ${snapshot ? `Epoch ${snapshot.epoch}, training accuracy ${Math.round(snapshot.accuracy * 100)}%.` : "No model loaded."}`}>
-    <ResetZoomButton chartRef={chartRef} />
+    <ResetZoomButton chartRef={chartRef} filename="ml-lab-decision-boundary" />
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
     <p className="chart-hint">
       Dashed line = {Math.round(threshold * 100)}% decision boundary{query && prediction ? " · triangle = query" : ""}{misclassified.length ? " · red ring = misclassified" : ""}.

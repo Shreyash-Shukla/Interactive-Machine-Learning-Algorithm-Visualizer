@@ -5,11 +5,11 @@ import { LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, TooltipComponent, DataZoomComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
-import { RotateCcw } from "lucide-react";
 import { classificationColors } from "../lib/chartColors";
 import type { DbscanResult } from "../lib/dbscan";
 import type { Point } from "../types";
 import { useChartPalette } from "./ThemeContext";
+import { ChartToolbar } from "./ChartToolbar";
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
 
@@ -140,19 +140,7 @@ export function DbscanChart({
       role="img"
       aria-label={`DBSCAN cluster map finding ${result.clusterCount} clusters, ${result.coreCount} core points, ${result.borderCount} border points, and ${result.noiseCount} noise points.`}
     >
-      <button
-        className="chart-reset"
-        type="button"
-        title="Reset graph zoom"
-        aria-label="Reset graph zoom"
-        onClick={() => {
-          const instance = chartRef.current?.getEchartsInstance();
-          instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, start: 0, end: 100 });
-          instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 1, start: 0, end: 100 });
-        }}
-      >
-        <RotateCcw size={14} /> Reset view
-      </button>
+      <ChartToolbar chartRef={chartRef} filename="ml-lab-dbscan" resetBothAxes />
       <ReactEChartsCore ref={chartRef} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
       <p className="chart-hint">Filled circle = core point · hollow ring = border point · × = noise / outlier.</p>
     </div>

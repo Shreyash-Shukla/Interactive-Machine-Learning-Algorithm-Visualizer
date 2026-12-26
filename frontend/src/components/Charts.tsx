@@ -10,13 +10,13 @@ import {
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
-import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
 import { residualSegments, residualsFor } from "../lib/residuals";
 import { computeHistogram } from "../lib/dataset-stats";
 import { nearestSnapshotIndex } from "../lib/chart-query";
 import type { OlsLine } from "../lib/ols";
 import { useChartPalette } from "./ThemeContext";
+import { ChartToolbar } from "./ChartToolbar";
 import type { ChartPalette } from "../lib/theme";
 
 const axisStyle = (palette: ChartPalette) => ({
@@ -285,19 +285,7 @@ export function RegressionChart({
   };
   return (
     <div className="chart-wrap" role="group" aria-label={`Regression plot with ${points.length} points. ${snapshot ? `Epoch ${snapshot.epoch}: slope ${fmt(snapshot.slope)}, intercept ${fmt(snapshot.intercept)}.` : "No model loaded."}`}>
-      <button
-        className="chart-reset"
-        type="button"
-        title="Reset graph zoom"
-        aria-label="Reset graph zoom"
-        onClick={() =>
-          ref.current
-            ?.getEchartsInstance()
-            .dispatchAction({ type: "dataZoom", start: 0, end: 100 })
-        }
-      >
-        <RotateCcw size={14} /> Reset view
-      </button>
+      <ChartToolbar chartRef={ref} filename="ml-lab-linear-regression" />
       <ReactEChartsCore
         echarts={echarts}
         ref={ref}

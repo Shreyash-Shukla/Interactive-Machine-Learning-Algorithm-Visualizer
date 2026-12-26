@@ -5,10 +5,10 @@ import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TooltipComponent, DataZoomComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
-import { RotateCcw } from "lucide-react";
 import { polynomialCurvePoints, predictPolynomial, type PolynomialModel } from "../lib/polynomial";
 import { formatQueryCoordinate } from "../lib/chart-query";
 import { useChartPalette } from "./ThemeContext";
+import { ChartToolbar } from "./ChartToolbar";
 
 echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
 
@@ -221,20 +221,7 @@ export function PolynomialChart({
       role="img"
       aria-label={`Polynomial regression plot with ${points.length} points.${model ? ` Degree ${model.degree}, R² ${fmt(model.r2 ?? 0)}.` : ""}`}
     >
-      <button
-        className="chart-reset"
-        type="button"
-        title="Reset graph zoom"
-        aria-label="Reset graph zoom"
-        onClick={(event) => {
-          event.stopPropagation();
-          chartRef.current
-            ?.getEchartsInstance()
-            .dispatchAction({ type: "dataZoom", start: 0, end: 100 });
-        }}
-      >
-        <RotateCcw size={14} /> Reset view
-      </button>
+      <ChartToolbar chartRef={chartRef} filename="ml-lab-polynomial-regression" />
       <ReactEChartsCore
         ref={chartRef}
         onChartReady={() => setReady(true)}
