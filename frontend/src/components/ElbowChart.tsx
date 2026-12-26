@@ -15,12 +15,17 @@ const fmt = (value: number, digits = 3) =>
 export function ElbowChart({
   rows,
   activeK,
+  mode = "inertia",
 }: {
   rows: readonly ElbowPoint[];
   activeK: number;
+  mode?: "inertia" | "silhouette";
 }) {
   const palette = useChartPalette();
+  const isSilhouette = mode === "silhouette";
+  const valueOf = (row: ElbowPoint) => (isSilhouette ? row.silhouette : row.inertia);
   const active = rows.find((row) => row.k === activeK);
+  const activeVal = active ? valueOf(active) : null;
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -50,7 +55,9 @@ export function ElbowChart({
     },
     yAxis: {
       type: "value",
-      name: "Inertia",
+      name: isSilhouette ? "Silhouette" : "Inertia",
+      min: isSilhouette ? -1 : undefined,
+      max: isSilhouette ? 1 : undefined,
       nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
       axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
@@ -59,20 +66,20 @@ export function ElbowChart({
     },
     series: [
       {
-        name: "Inertia",
+        name: isSilhouette ? "Silhouette" : "Inertia",
         type: "line",
-        data: rows.map((row) => row.inertia),
+        data: rows.map((row) => valueOf(row)),
         smooth: false,
         symbolSize: 8,
-        lineStyle: { color: palette.axisLabel, width: 2 },
+        lineStyle: { color: isSilhouette ? "#4e9a81" : palette.axisLabel, width: 2 },
         itemStyle: { color: palette.nameText },
       },
-      ...(active
+      ...(active && activeVal !== null
         ? [
             {
               name: "Active K",
               type: "scatter" as const,
-              data: [[`K=${active.k}`, active.inertia]],
+              data: [[`K=${active.k}`, activeVal]],
               symbolSize: 14,
               itemStyle: {
                 color: palette.primaryLine,
@@ -87,7 +94,7 @@ export function ElbowChart({
   };
 
   return (
-    <div role="img" aria-label={`K-Means elbow curve comparing final inertia across K values ${rows.map((r) => r.k).join(", ")}.`}>
+    <div role="img" aria-label={`K-Means ${isSilhouette ? "silhouette" : "elbow inertia"} curve comparing candidate K values ${rows.map((r) => r.k).join(", ")}.`}>
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 190, width: "100%" }} />
     </div>
   );

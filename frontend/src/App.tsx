@@ -156,6 +156,7 @@ function App() {
   const [lossLogScale, setLossLogScale] = useState(false);
   const [logisticLossLogScale, setLogisticLossLogScale] = useState(false);
   const [inertiaLogScale, setInertiaLogScale] = useState(false);
+  const [elbowMetric, setElbowMetric] = useState<"inertia" | "silhouette">("inertia");
   const [logisticThreshold, setLogisticThreshold] = useState(0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -546,6 +547,7 @@ function App() {
     setLossLogScale(false);
     setLogisticLossLogScale(false);
     setInertiaLogScale(false);
+    setElbowMetric("inertia");
     setShowDecisionRegions(true);
     setShowResiduals(true);
     setShowErrorBand(false);
@@ -3007,16 +3009,24 @@ function App() {
           <section className="panel residual-panel">
             <div className="panel-head-row">
               <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>
-                <span>Final inertia across candidate cluster counts using scaled Euclidean distance · look for the bend where extra clusters add less gain.</span>
+                <span>{elbowMetric === "inertia" ? "Final inertia across candidate cluster counts · look for the bend where extra clusters add less gain." : "Mean silhouette score across candidate cluster counts · higher means tighter, better-separated clusters."}</span>
               </div></div>
-              {bestSil && (
-                <span className="class-balance-chip" aria-live="polite">
-                  <strong>Best silhouette</strong>
-                  <span>K = {bestSil.k} ({format(bestSil.silhouette, 3)})</span>
-                </span>
-              )}
+              <div className="panel-head-actions">
+                {bestSil && (
+                  <span className="class-balance-chip" aria-live="polite">
+                    <strong>Best silhouette</strong>
+                    <span>K = {bestSil.k} ({format(bestSil.silhouette, 3)})</span>
+                  </span>
+                )}
+                {withSil.length > 1 && (
+                  <div className="segmented-toggle" role="group" aria-label="Elbow chart metric">
+                    <button type="button" aria-pressed={elbowMetric === "inertia"} className={elbowMetric === "inertia" ? "is-active" : ""} onClick={() => setElbowMetric("inertia")}>Inertia</button>
+                    <button type="button" aria-pressed={elbowMetric === "silhouette"} className={elbowMetric === "silhouette" ? "is-active" : ""} onClick={() => setElbowMetric("silhouette")}>Silhouette</button>
+                  </div>
+                )}
+              </div>
             </div>
-            <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} />
+            <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} mode={withSil.length > 1 ? elbowMetric : "inertia"} />
             <div className="convergence-strip" aria-label="Elbow candidate scores">
               {kmeansElbow.map((row) => (
                 <span className="class-balance-chip" key={row.k}>
