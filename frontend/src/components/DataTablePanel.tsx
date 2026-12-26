@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { ArrowUpDown, ChevronDown, Download, Search, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
 import { serializeCsv } from "../lib/export-utils";
+import { computePageWindow } from "../lib/pagination";
 import type { LabeledPoint, Point } from "../types";
 
 type SortKey = "index" | "x" | "y" | "label";
+const PAGE_SIZE = 25;
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(value);
@@ -22,8 +24,9 @@ export function DataTablePanel({
   const [sortKey, setSortKey] = useState<SortKey>("index");
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
 
-  const { rows: sorted, allFiltered, matchCount } = useMemo(() => {
+  const { allFiltered, matchCount } = useMemo(() => {
     const term = query.trim().toLowerCase();
     const indexed = points.map((pt, index) => ({
       index,
@@ -48,8 +51,11 @@ export function DataTablePanel({
       else diff = a.label.localeCompare(b.label);
       return ascending ? diff : -diff;
     });
-    return { rows: filtered.slice(0, 100), allFiltered: filtered, matchCount: filtered.length };
+    return { allFiltered: filtered, matchCount: filtered.length };
   }, [points, sortKey, ascending, query, hasLabels]);
+
+  const win = computePageWindow(matchCount, page, PAGE_SIZE);
+  const pageRows = allFiltered.slice(win.startIndex, win.endIndex);
 
   function exportFilteredCsv() {
     const headers = hasLabels ? ["row", xLabel, yLabel, "class"] : ["row", xLabel, yLabel];
@@ -68,6 +74,7 @@ export function DataTablePanel({
   }
 
   function toggleSort(next: SortKey) {
+    setPage(1);
     if (sortKey === next) setAscending((prev) => !prev);
     else {
       setSortKey(next);
@@ -75,11 +82,14 @@ export function DataTablePanel({
     }
   }
 
+  const ariaSortFor = (col: SortKey): "ascending" | "descending" | "none" =>
+    sortKey === col ? (ascending ? "ascending" : "descending") : "none";
+
   return (
     <details className="histogram-details">
       <summary className="histogram-summary">
         <span>
-          Inspect data points ({points.length > 100 ? `first 100 of ${points.length}` : points.length})
+          Inspect data points ({points.length})
         </span>
         <ChevronDown size={14} />
       </summary>
@@ -89,7 +99,7 @@ export function DataTablePanel({
           <input
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setPage(1); }}
             placeholder={hasLabels ? "Filter by #, X, Y, or class..." : "Filter by #, X, or Y..."}
             aria-label="Filter data table rows"
           />
@@ -98,7 +108,7 @@ export function DataTablePanel({
               type="button"
               className="table-filter-clear"
               aria-label="Clear table filter"
-              onClick={() => setQuery("")}
+              onClick={() => { setQuery(""); setPage(1); }}
             >
               <X size={13} />
             </button>
@@ -106,7 +116,7 @@ export function DataTablePanel({
         </div>
         {query.trim() && (
           <span className="table-filter-count" aria-live="polite">
-            {matchCount > 100 ? `first 100 of ${matchCount}` : `${matchCount} match${matchCount === 1 ? "" : "es"}`}
+            {matchCount} match{matchCount === 1 ? "" : "es"}
           </span>
         )}
         <button
@@ -122,23 +132,23 @@ export function DataTablePanel({
         <table className="comparison-table" aria-label="Active dataset observations">
           <thead>
             <tr>
-              <th scope="col">
+              <th scope="col" aria-sort={ariaSortFor("index")}>
                 <button type="button" className="sort-btn" onClick={() => toggleSort("index")}>
                   # <ArrowUpDown size={11} />
                 </button>
               </th>
-              <th scope="col">
+              <th scope="col" aria-sort={ariaSortFor("x")}>
                 <button type="button" className="sort-btn" onClick={() => toggleSort("x")}>
                   {xLabel} <ArrowUpDown size={11} />
                 </button>
               </th>
-              <th scope="col">
+              <th scope="col" aria-sort={ariaSortFor("y")}>
                 <button type="button" className="sort-btn" onClick={() => toggleSort("y")}>
                   {yLabel} <ArrowUpDown size={11} />
                 </button>
               </th>
               {hasLabels && (
-                <th scope="col">
+                <th scope="col" aria-sort={ariaSortFor("label")}>
                   <button type="button" className="sort-btn" onClick={() => toggleSort("label")}>
                     Class <ArrowUpDown size={11} />
                   </button>
@@ -147,13 +157,13 @@ export function DataTablePanel({
             </tr>
           </thead>
           <tbody>
-            {sorted.length === 0 ? (
+            {pageRows.length === 0 ? (
               <tr>
                 <td colSpan={hasLabels ? 4 : 3} className="table-empty-cell">
                   No rows match “{query.trim()}”.
                 </td>
               </tr>
-            ) : sorted.map((row) => (
+            ) : pageRows.map((row) => (
               <tr key={row.index}>
                 <th scope="row">{row.index + 1}</th>
                 <td>{fmt(row.x)}</td>
@@ -164,6 +174,34 @@ export function DataTablePanel({
           </tbody>
         </table>
       </div>
+      {win.totalPages > 1 && (
+        <div className="panel-head-row" style={{ marginTop: 8, alignItems: "center" }}>
+          <span className="table-filter-count" aria-live="polite">
+            Showing {win.startIndex + 1}–{win.endIndex} of {win.totalItems}
+          </span>
+          <div className="quick-presets" role="group" aria-label="Table pagination">
+            <button
+              type="button"
+              disabled={win.page <= 1}
+              aria-label="Previous page"
+              onClick={() => setPage(win.page - 1)}
+            >
+              <ChevronLeft size={13} aria-hidden="true" /> Prev
+            </button>
+            <span className="table-filter-count">
+              Page {win.page} / {win.totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={win.page >= win.totalPages}
+              aria-label="Next page"
+              onClick={() => setPage(win.page + 1)}
+            >
+              Next <ChevronRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
     </details>
   );
 }
