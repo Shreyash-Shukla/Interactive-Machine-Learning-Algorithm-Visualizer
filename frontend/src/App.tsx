@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   FileSpreadsheet,
+  FileText,
   Link2,
   LockKeyhole,
   LogOut,
@@ -67,7 +68,7 @@ import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeData
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
-import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
+import { formatExperimentMarkdown, formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference, computeScalingStats } from "./lib/ols";
@@ -159,6 +160,7 @@ function App() {
   const [elbowMetric, setElbowMetric] = useState<"inertia" | "silhouette">("inertia");
   const [logisticThreshold, setLogisticThreshold] = useState(initialUrl.threshold ?? 0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
@@ -746,8 +748,7 @@ function App() {
     }
   }
 
-  async function copySummary() {
-    if (!exportReady) return;
+  function buildSummaryInput() {
     let headline = "";
     const metrics: { label: string; value: string }[] = [];
     if (algorithm === "linear" && snapshot && training) {
@@ -799,7 +800,7 @@ function App() {
       headline = `Query (${classQuery.x}, ${classQuery.y}) → ${pred}`;
       if (classifierEval) metrics.push({ label: "CV accuracy", value: `${format(classifierEval.accuracy * 100, 1)}%` });
     }
-    const text = formatExperimentSummary({
+    return {
       algorithmName: algorithmNames[algorithm],
       datasetName: dataset?.name ?? example.title,
       pointCount: points.length,
@@ -807,13 +808,30 @@ function App() {
       yLabel,
       headline,
       metrics,
-    });
+    };
+  }
+
+  async function copySummary() {
+    if (!exportReady) return;
+    const text = formatExperimentSummary(buildSummaryInput());
     try {
       await navigator.clipboard.writeText(text);
       setCopiedSummary(true);
       window.setTimeout(() => setCopiedSummary(false), 1800);
     } catch {
       setError("Could not copy summary to clipboard in this browser.");
+    }
+  }
+
+  async function copyMarkdown() {
+    if (!exportReady) return;
+    const markdown = formatExperimentMarkdown(buildSummaryInput());
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setCopiedMarkdown(true);
+      window.setTimeout(() => setCopiedMarkdown(false), 1800);
+    } catch {
+      setError("Could not copy Markdown report in this browser.");
     }
   }
 
@@ -1344,6 +1362,10 @@ function App() {
               <button className="ghost export-button" type="button" disabled={!exportReady}
                 onClick={() => void copySummary()} aria-label="Copy experiment summary">
                 {copiedSummary ? <Check size={15} /> : <Copy size={15} />} {copiedSummary ? "Copied" : "Copy summary"}
+              </button>
+              <button className="ghost export-button" type="button" disabled={!exportReady}
+                onClick={() => void copyMarkdown()} aria-label="Copy Markdown experiment report">
+                {copiedMarkdown ? <Check size={15} /> : <FileText size={15} />} {copiedMarkdown ? "MD copied" : "Copy Markdown"}
               </button>
               <button className="ghost export-button" type="button" disabled={points.length === 0}
                 onClick={downloadCsv} aria-label="Export point results as CSV">
