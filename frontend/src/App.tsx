@@ -165,6 +165,7 @@ function App() {
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
+  const [copiedTreePath, setCopiedTreePath] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
@@ -2602,20 +2603,44 @@ function App() {
                 </div>
                 <span>{treeSummary.splits} {treeSummary.splits === 1 ? "split" : "splits"} · {treeSummary.leaves} leaves · depth {treeSummary.maxDepth} of {treeDepth} max{activeTreeDirections ? " · active query path highlighted" : ""}{showOverfitWarning ? " · try lowering max depth" : ""}</span>
               </div></div>
-              <button
-                type="button"
-                className="ghost export-button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(formatTreeRules(decisionTree, xLabel, yLabel))
-                    .then(() => {
-                      setCopiedRules(true);
-                      window.setTimeout(() => setCopiedRules(false), 1800);
-                    })
-                    .catch(() => setError("Could not copy decision rules in this browser."));
-                }}
-              >
-                {copiedRules ? <Check size={14} /> : <Copy size={14} />} {copiedRules ? "Copied" : "Copy rules"}
-              </button>
+              <div className="panel-head-actions">
+                {treeResult && (
+                  <button
+                    type="button"
+                    className="ghost export-button"
+                    onClick={() => {
+                      const conds = treeResult.path.map(
+                        (step) => `${step.feature === "x" ? xLabel : yLabel} ${step.operator} ${format(step.threshold, 3)}`,
+                      );
+                      const rule = conds.length
+                        ? `IF ${conds.join(" AND ")} THEN ${treeResult.prediction} (${format(treeResult.confidence * 100, 1)}%, n=${treeResult.total})`
+                        : `ALWAYS ${treeResult.prediction} (${format(treeResult.confidence * 100, 1)}%, n=${treeResult.total})`;
+                      void navigator.clipboard.writeText(rule)
+                        .then(() => {
+                          setCopiedTreePath(true);
+                          window.setTimeout(() => setCopiedTreePath(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy query rule in this browser."));
+                    }}
+                  >
+                    {copiedTreePath ? <Check size={14} /> : <Copy size={14} />} {copiedTreePath ? "Path copied" : "Copy path"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ghost export-button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(formatTreeRules(decisionTree, xLabel, yLabel))
+                      .then(() => {
+                        setCopiedRules(true);
+                        window.setTimeout(() => setCopiedRules(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy decision rules in this browser."));
+                  }}
+                >
+                  {copiedRules ? <Check size={14} /> : <Copy size={14} />} {copiedRules ? "Copied" : "Copy rules"}
+                </button>
+              </div>
             </div>
             {(() => {
               const purity = summarizeLeafPurity(decisionTree);
