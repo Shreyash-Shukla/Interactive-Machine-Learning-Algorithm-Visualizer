@@ -2459,18 +2459,44 @@ function App() {
             </div>
             {(() => {
               const purity = summarizeLeafPurity(decisionTree);
+              const totalLeaves = purity.pureLeaves + purity.mixedLeaves;
+              const purePct = totalLeaves > 0 ? (purity.pureLeaves / totalLeaves) * 100 : 0;
               return (
-                <div className="convergence-strip" aria-label="Leaf purity summary">
-                  <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
-                  <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
-                  <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
-                  {treeResult && (
-                    <>
-                      <span className="class-balance-chip"><strong>Active path</strong><span>{treeResult.path.length} {treeResult.path.length === 1 ? "split" : "splits"}</span></span>
-                      <span className="class-balance-chip"><strong>Active leaf</strong><span>{treeResult.prediction} ({format(treeResult.confidence * 100, 1)}% · n={treeResult.total})</span></span>
-                    </>
+                <>
+                  <div className="convergence-strip" aria-label="Leaf purity summary">
+                    <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
+                    <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
+                    <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
+                    {treeResult && (
+                      <>
+                        <span className="class-balance-chip"><strong>Active path</strong><span>{treeResult.path.length} {treeResult.path.length === 1 ? "split" : "splits"}</span></span>
+                        <span className="class-balance-chip"><strong>Active leaf</strong><span>{treeResult.prediction} ({format(treeResult.confidence * 100, 1)}% · n={treeResult.total})</span></span>
+                      </>
+                    )}
+                  </div>
+                  {totalLeaves > 0 && (
+                    <div className="cluster-share-wrap" aria-label="Leaf purity balance">
+                      <div className="cluster-share-bar">
+                        {purity.pureLeaves > 0 && (
+                          <span
+                            title={`Pure leaves: ${purity.pureLeaves} (${format(purePct, 0)}%)`}
+                            style={{ width: `${purePct}%`, backgroundColor: "#4e9a81" }}
+                          />
+                        )}
+                        {purity.mixedLeaves > 0 && (
+                          <span
+                            title={`Mixed leaves: ${purity.mixedLeaves} (${format(100 - purePct, 0)}%)`}
+                            style={{ width: `${100 - purePct}%`, backgroundColor: "#d69e2e" }}
+                          />
+                        )}
+                      </div>
+                      <div className="cluster-share-legend">
+                        <span><i style={{ backgroundColor: "#4e9a81" }} /> Pure: {purity.pureLeaves} ({format(purePct, 0)}%)</span>
+                        <span><i style={{ backgroundColor: "#d69e2e" }} /> Mixed: {purity.mixedLeaves} ({format(100 - purePct, 0)}%)</span>
+                      </div>
+                    </div>
                   )}
-                </div>
+                </>
               );
             })()}
             {treeImportance && (treeImportance.xSplits + treeImportance.ySplits > 0) && <div className="importance-bars" aria-label="Gini feature importance">
@@ -2571,6 +2597,15 @@ function App() {
                     onClick={() => setNeighbors(bestItem.value)}
                   >
                     Best CV: K = {bestItem.value} ({format(bestItem.accuracy * 100, 1)}%)
+                  </button>
+                )}
+                {algorithm === "decision-tree" && bestItem && bestItem.value !== treeParam && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => setTreeDepth(bestItem.value)}
+                  >
+                    Best CV: depth = {bestItem.value} ({format(bestItem.accuracy * 100, 1)}%)
                   </button>
                 )}
               </div>
