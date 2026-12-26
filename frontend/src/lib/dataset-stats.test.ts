@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeHistogram, describeCorrelation, describeSkewness, summarizeDataset } from "./dataset-stats";
+import { computeHistogram, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./dataset-stats";
 
 describe("summarizeDataset", () => {
   it("returns null for an empty dataset", () => {
@@ -74,7 +74,7 @@ describe("summarizeDataset", () => {
   });
 
   it("flags Tukey 1.5xIQR outliers accurately", () => {
-    const withOutlier = summarizeDataset([
+    const pts = [
       { x: 1, y: 10 },
       { x: 2, y: 11 },
       { x: 2, y: 12 },
@@ -82,12 +82,16 @@ describe("summarizeDataset", () => {
       { x: 3, y: 12 },
       { x: 4, y: 13 },
       { x: 100, y: 12 },
-    ]);
+    ];
+    const withOutlier = summarizeDataset(pts);
     expect(withOutlier?.x.outlierCount).toBe(1);
     expect(withOutlier?.y.outlierCount).toBe(0);
     expect(withOutlier!.x.skewness).toBeGreaterThan(1);
     expect(describeSkewness(withOutlier!.x.skewness)).toBe("Right-skewed");
     expect(describeSkewness(0)).toBe("Symmetric");
+
+    const outliers = findTukeyOutliers(pts, withOutlier!);
+    expect(outliers).toEqual([{ index: 6, x: 100, y: 12, axes: ["x"] }]);
   });
 
   it("bins values into equal-width histograms preserving total count", () => {

@@ -63,7 +63,7 @@ import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, fisherSeparation, posteriorUncertainty } from "./lib/bayes-breakdown";
-import { describeCorrelation, describeSkewness, summarizeDataset } from "./lib/dataset-stats";
+import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
@@ -3193,6 +3193,26 @@ function App() {
                 </span>;
               })}
             </div>}
+            {(() => {
+              const outliers = findTukeyOutliers(usesLabeledData ? classPoints : points, datasetSummary);
+              if (!outliers.length) return null;
+              return (
+                <div className="convergence-strip" aria-label="Flagged Tukey outliers">
+                  <span className="overfit-chip">
+                    {outliers.length} Tukey outlier{outliers.length === 1 ? "" : "s"}
+                  </span>
+                  {outliers.slice(0, 5).map((item) => (
+                    <span className="class-balance-chip" key={item.index}>
+                      <strong>#{item.index + 1}</strong>
+                      <span>({format(item.x)}, {format(item.y)}) · {item.axes.map((a) => (a === "x" ? xLabel : yLabel)).join(" & ")}</span>
+                    </span>
+                  ))}
+                  {outliers.length > 5 && (
+                    <span className="class-balance-chip"><strong>+{outliers.length - 5} more</strong></span>
+                  )}
+                </div>
+              );
+            })()}
             <details className="histogram-details">
               <summary className="histogram-summary">
                 <span>Feature distributions (histograms)</span>

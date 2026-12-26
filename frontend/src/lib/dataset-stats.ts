@@ -142,3 +142,29 @@ export function computeHistogram(values: readonly number[], explicitBins?: numbe
   }
   return bins;
 }
+
+export type OutlierRecord = {
+  index: number;
+  x: number;
+  y: number;
+  axes: ("x" | "y")[];
+};
+
+/** Identify points falling outside Tukey 1.5×IQR fences on either feature axis. */
+export function findTukeyOutliers(
+  points: readonly Point[],
+  summary: Pick<DatasetSummary, "x" | "y">,
+): OutlierRecord[] {
+  const xLo = summary.x.q1 - 1.5 * summary.x.iqr;
+  const xHi = summary.x.q3 + 1.5 * summary.x.iqr;
+  const yLo = summary.y.q1 - 1.5 * summary.y.iqr;
+  const yHi = summary.y.q3 + 1.5 * summary.y.iqr;
+  const results: OutlierRecord[] = [];
+  points.forEach((p, index) => {
+    const axes: ("x" | "y")[] = [];
+    if (summary.x.iqr > 0 && (p.x < xLo || p.x > xHi)) axes.push("x");
+    if (summary.y.iqr > 0 && (p.y < yLo || p.y > yHi)) axes.push("y");
+    if (axes.length > 0) results.push({ index, x: p.x, y: p.y, axes });
+  });
+  return results;
+}
