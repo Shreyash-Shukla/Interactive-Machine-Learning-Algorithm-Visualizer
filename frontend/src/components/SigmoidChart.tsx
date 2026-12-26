@@ -24,13 +24,17 @@ export function SigmoidChart({
   points,
   classes,
   queryLogit,
+  threshold = 0.5,
 }: {
   snapshot: LogisticSnapshot;
   points: readonly LabeledPoint[];
   classes: [string, string];
   queryLogit: number | null;
+  threshold?: number;
 }) {
   const palette = useChartPalette();
+  const clamped = Math.min(1 - 1e-6, Math.max(1e-6, threshold));
+  const thresholdLogit = Math.log(clamped / (1 - clamped));
   const data = sigmoidCurveData(snapshot, points, classes, queryLogit, 84);
   const option: EChartsOption = {
     animation: false,
@@ -74,27 +78,31 @@ export function SigmoidChart({
     },
     series: [
       {
-        name: "50% threshold",
+        name: `${Math.round(threshold * 100)}% threshold`,
         type: "line",
         data: [
-          [data.minZ, 0.5],
-          [data.maxZ, 0.5],
+          [data.minZ, threshold],
+          [data.maxZ, threshold],
         ],
         showSymbol: false,
         silent: true,
         lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" },
       },
-      {
-        name: "z = 0 boundary",
-        type: "line",
-        data: [
-          [0, -0.08],
-          [0, 1.08],
-        ],
-        showSymbol: false,
-        silent: true,
-        lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" },
-      },
+      ...(thresholdLogit >= data.minZ && thresholdLogit <= data.maxZ
+        ? [
+            {
+              name: `z = ${fmt(thresholdLogit, 2)} boundary`,
+              type: "line" as const,
+              data: [
+                [thresholdLogit, -0.08],
+                [thresholdLogit, 1.08],
+              ],
+              showSymbol: false,
+              silent: true,
+              lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" as const },
+            },
+          ]
+        : []),
       {
         name: "Sigmoid curve",
         type: "line",
@@ -129,8 +137,8 @@ export function SigmoidChart({
               symbol: "triangle",
               symbolSize: 18,
               itemStyle: {
-                color: data.queryPoint[1] >= 0.5 ? classificationColors[1] : classificationColors[0],
-                borderColor: "#f5f5f3",
+                color: data.queryPoint[1] >= threshold ? classificationColors[1] : classificationColors[0],
+                borderColor: palette.borderContrast,
                 borderWidth: 2,
               },
               z: 6,
@@ -143,7 +151,7 @@ export function SigmoidChart({
   return (
     <div
       role="img"
-      aria-label={`Sigmoid probability curve at epoch ${snapshot.epoch} plotting ${points.length} labeled points by logit z.`}
+      aria-label={`Sigmoid probability curve at epoch ${snapshot.epoch} plotting ${points.length} labeled points by logit z with threshold P ${threshold.toFixed(2)}.`}
     >
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 210, width: "100%" }} />
     </div>

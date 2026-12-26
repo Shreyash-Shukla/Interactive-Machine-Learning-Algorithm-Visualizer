@@ -2803,6 +2803,7 @@ function App() {
               points={classPoints}
               classes={[displayClasses[0], displayClasses[1]]}
               queryLogit={logisticPrediction?.logit ?? null}
+              threshold={logisticThreshold}
             />
           </section>}
           {algorithm === "logistic" && logisticSnapshot && logisticEval && displayClasses.length === 2 && <section className="panel eval-panel">
