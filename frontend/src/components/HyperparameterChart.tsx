@@ -13,6 +13,10 @@ echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasR
 
 const fmtPct = (value: number) => `${Math.round(value * 1000) / 10}%`;
 const fmtNum = (value: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 
 export function HyperparameterChart({
   scores,
@@ -49,7 +53,8 @@ export function HyperparameterChart({
         if (!items.length) return "";
         const item = scores[items[0].dataIndex];
         const gap = (item.trainAccuracy - item.accuracy) * 100;
-        return `${paramLabel} = <b>${item.value}</b><br/>Train accuracy: <b>${fmtPct(item.trainAccuracy)}</b><br/>CV accuracy: <b>${fmtPct(item.accuracy)}</b> (${item.correct}/${item.evaluated})<br/>Gap (train − CV): <b>${gap >= 0 ? "+" : ""}${Math.round(gap * 10) / 10}%</b>`;
+        const warn = gap >= 15 ? "<br/><i>Possible overfitting (gap ≥ 15 pts)</i>" : "";
+        return `${escapeHtml(paramLabel)} = <b>${item.value}</b><br/>Train accuracy: <b>${fmtPct(item.trainAccuracy)}</b><br/>CV accuracy: <b>${fmtPct(item.accuracy)}</b> (${item.correct}/${item.evaluated})<br/>Gap (train − CV): <b>${gap >= 0 ? "+" : ""}${Math.round(gap * 10) / 10}%</b>${warn}`;
       },
     },
     xAxis: {
