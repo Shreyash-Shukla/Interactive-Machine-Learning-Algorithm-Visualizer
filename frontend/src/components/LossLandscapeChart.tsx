@@ -51,6 +51,13 @@ export function LossLandscapeChart({
   const cellH = (landscape.maxB - landscape.minB) / landscape.rows;
   const lossSpan = landscape.maxLoss - landscape.minLoss || 1;
   const current = snapshots[Math.min(currentIndex, snapshots.length - 1)];
+  const currentStdLoss = Math.max(
+    0,
+    (current.normalized_slope - landscape.optimum[0]) ** 2
+      + (1 - landscape.optimum[0] ** 2)
+      + current.normalized_intercept ** 2,
+  );
+  const optimumStdLoss = Math.max(0, 1 - landscape.optimum[0] ** 2);
   const pathSoFar = snapshots
     .slice(0, currentIndex + 1)
     .map((s) => [s.normalized_slope, s.normalized_intercept]);
@@ -83,8 +90,16 @@ export function LossLandscapeChart({
       borderColor: palette.tooltipBorder,
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
-        const item = params as { seriesName: string; value: [number, number] };
-        return `${item.seriesName}<br/>m̃: <b>${fmt(item.value[0])}</b><br/>b̃: <b>${fmt(item.value[1])}</b>`;
+        const item = params as { seriesName: string; value: number[] };
+        const [m, b, cellLoss] = item.value;
+        const lossLine = item.seriesName === "Loss surface" && Number.isFinite(cellLoss)
+          ? `<br/>Std MSE: <b>${fmt(cellLoss, 4)}</b>`
+          : item.seriesName === "Optimum (r, 0)"
+            ? `<br/>Min std MSE: <b>${fmt(optimumStdLoss, 4)}</b>`
+            : item.seriesName.startsWith("Epoch ")
+              ? `<br/>Std MSE: <b>${fmt(currentStdLoss, 4)}</b>`
+              : "";
+        return `${item.seriesName}<br/>m̃: <b>${fmt(m)}</b><br/>b̃: <b>${fmt(b)}</b>${lossLine}`;
       },
     },
     xAxis: {
@@ -117,7 +132,6 @@ export function LossLandscapeChart({
       {
         name: "Loss surface",
         type: "custom",
-        silent: true,
         zlevel: -1,
         z: -10,
         data: landscape.cells,
