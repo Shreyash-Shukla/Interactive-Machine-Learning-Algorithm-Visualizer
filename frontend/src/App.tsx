@@ -300,6 +300,12 @@ function App() {
     () => (algorithm === "knn" && !selectionError ? evaluateKnnRegression(points, neighbors, knnWeighting) : null),
     [algorithm, selectionError, points, neighbors, knnWeighting],
   );
+  const knnAltEval = useMemo(
+    () => (algorithm === "knn" && !selectionError
+      ? evaluateKnnRegression(points, neighbors, knnWeighting === "uniform" ? "distance" : "uniform")
+      : null),
+    [algorithm, selectionError, points, neighbors, knnWeighting],
+  );
   const knnSweep = useMemo(
     () => (algorithm === "knn" && !selectionError ? sweepKnnRegression(points, [1, 3, 5, 7, 9], knnWeighting) : null),
     [algorithm, selectionError, points, knnWeighting],
@@ -2141,6 +2147,20 @@ function App() {
                 <span>{knnEval.method === "leave-one-out" ? "Leave-one-out" : "10-fold"} error across {knnEval.evaluated} points · lower RMSE is better</span>
               </div></div>
               <div className="panel-head-actions">
+                {knnAltEval && (() => {
+                  const altLabel = knnWeighting === "uniform" ? "1/d" : "uniform";
+                  const delta = knnAltEval.rmse - knnEval.rmse;
+                  return (
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      title={`Switch to ${altLabel} weighting at K=${neighbors} (CV RMSE ${format(knnAltEval.rmse)})`}
+                      onClick={() => setKnnWeighting((prev) => (prev === "uniform" ? "distance" : "uniform"))}
+                    >
+                      {altLabel}: {delta > 0 ? "+" : ""}{format(delta)} RMSE
+                    </button>
+                  );
+                })()}
                 {(() => {
                   const bestRow = knnSweep.reduce((best, r) => (r.rmse < best.rmse ? r : best), knnSweep[0]);
                   if (!bestRow || bestRow.k === neighbors) return null;
