@@ -211,7 +211,7 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
           ...snapshot.centroids.map((center, group) => ({
             name: `Center ${group + 1}`, type: "scatter" as const, data: [center],
             symbol: "diamond", symbolSize: 22,
-            itemStyle: { color: colors[group], borderColor: palette.dataPoint, borderWidth: 2 }, z: 5,
+            itemStyle: { color: colors[group], borderColor: palette.borderContrast, borderWidth: 2 }, z: 5,
           })),
         ]
       : [{ name: "Data points", type: "scatter", data: points.map((point) => [point.x, point.y]),
@@ -219,6 +219,7 @@ export function ClusterChart({ points, snapshot, history, clusters, xLabel, yLab
   };
   return <div className="chart-wrap" role="img" aria-label={`Cluster map with ${points.length} points and ${clusters} clusters. ${snapshot ? `Selected iteration ${snapshot.iteration}.` : "No clustering result."}`}>
     <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+    {snapshot && <p className="chart-hint">Diamond = cluster center · dashed line = recorded path through iteration {snapshot.iteration}.</p>}
   </div>;
 }
 
