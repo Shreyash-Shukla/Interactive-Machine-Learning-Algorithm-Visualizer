@@ -129,10 +129,10 @@ function App() {
   const [treeDepth, setTreeDepth] = useState(initialUrl.depth ?? 3);
   const [polyDegree, setPolyDegree] = useState(initialUrl.degree ?? 2);
   const [polyAlpha, setPolyAlpha] = useState(initialUrl.alpha ?? 0);
-  const [dbscanEps, setDbscanEps] = useState(0.35);
-  const [dbscanMinPts, setDbscanMinPts] = useState(3);
-  const [perceptronLr, setPerceptronLr] = useState(0.2);
-  const [perceptronMaxEpochs, setPerceptronMaxEpochs] = useState(40);
+  const [dbscanEps, setDbscanEps] = useState(initialUrl.eps ?? 0.35);
+  const [dbscanMinPts, setDbscanMinPts] = useState(initialUrl.minPts ?? 3);
+  const [perceptronLr, setPerceptronLr] = useState(initialUrl.plr ?? 0.2);
+  const [perceptronMaxEpochs, setPerceptronMaxEpochs] = useState(initialUrl.pepochs ?? 40);
   const [linearInput, setLinearInput] = useState("");
   const [knnInput, setKnnInput] = useState("");
   const [classInputX, setClassInputX] = useState("");
@@ -157,7 +157,7 @@ function App() {
   const [logisticLossLogScale, setLogisticLossLogScale] = useState(false);
   const [inertiaLogScale, setInertiaLogScale] = useState(false);
   const [elbowMetric, setElbowMetric] = useState<"inertia" | "silhouette">("inertia");
-  const [logisticThreshold, setLogisticThreshold] = useState(0.5);
+  const [logisticThreshold, setLogisticThreshold] = useState(initialUrl.threshold ?? 0.5);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
@@ -453,11 +453,16 @@ function App() {
       depth: treeDepth,
       degree: polyDegree,
       alpha: polyAlpha,
+      eps: dbscanEps,
+      minPts: dbscanMinPts,
+      plr: perceptronLr,
+      pepochs: perceptronMaxEpochs,
+      threshold: logisticThreshold,
     });
     if (window.location.search !== nextSearch) {
       window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
     }
-  }, [algorithm, exampleId, neighbors, knnWeighting, treeDepth, polyDegree, polyAlpha, dataset]);
+  }, [algorithm, exampleId, neighbors, knnWeighting, treeDepth, polyDegree, polyAlpha, dbscanEps, dbscanMinPts, perceptronLr, perceptronMaxEpochs, logisticThreshold, dataset]);
 
   useEffect(() => {
     if (!playing || !playback) return;
@@ -726,6 +731,11 @@ function App() {
       depth: treeDepth,
       degree: polyDegree,
       alpha: polyAlpha,
+      eps: dbscanEps,
+      minPts: dbscanMinPts,
+      plr: perceptronLr,
+      pepochs: perceptronMaxEpochs,
+      threshold: logisticThreshold,
     })}`;
     try {
       await navigator.clipboard.writeText(shareUrl);

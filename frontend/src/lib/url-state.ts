@@ -6,12 +6,29 @@ export type UrlExperimentState = {
   depth?: number;
   degree?: number;
   alpha?: number;
+  eps?: number;
+  minPts?: number;
+  plr?: number;
+  pepochs?: number;
+  threshold?: number;
 };
 
 const VALID_K = new Set([1, 3, 5, 7, 9]);
 const VALID_DEPTH = new Set([1, 2, 3, 4]);
 const VALID_DEGREE = new Set([1, 2, 3, 4]);
 const VALID_ALPHA = new Set([0, 0.01, 0.1, 1, 5, 10]);
+const VALID_MIN_PTS = new Set([2, 3, 4, 5, 6, 7, 8]);
+const VALID_PLR = new Set([0.05, 0.1, 0.2, 0.5]);
+const VALID_PEPOCHS = new Set([15, 40, 80]);
+
+function parseStepNumber(raw: string | null, min: number, max: number, step: number): number | undefined {
+  if (raw === null) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min - 1e-9 || value > max + 1e-9) return undefined;
+  const snapped = Math.round(value / step) * step;
+  if (Math.abs(snapped - value) > 1e-6) return undefined;
+  return Number(snapped.toFixed(2));
+}
 
 /** Safely parse shareable experiment query params against allow-listed values. */
 export function readUrlState(
@@ -44,6 +61,21 @@ export function readUrlState(
     if (VALID_ALPHA.has(alpha)) out.alpha = alpha;
   }
 
+  const eps = parseStepNumber(params.get("eps"), 0.1, 1, 0.05);
+  if (eps !== undefined) out.eps = eps;
+
+  const minPts = Number(params.get("minPts"));
+  if (VALID_MIN_PTS.has(minPts)) out.minPts = minPts;
+
+  const plr = Number(params.get("plr"));
+  if (VALID_PLR.has(plr)) out.plr = plr;
+
+  const pepochs = Number(params.get("pepochs"));
+  if (VALID_PEPOCHS.has(pepochs)) out.pepochs = pepochs;
+
+  const threshold = parseStepNumber(params.get("threshold"), 0.1, 0.9, 0.05);
+  if (threshold !== undefined) out.threshold = threshold;
+
   return out;
 }
 
@@ -56,6 +88,11 @@ export function buildUrlSearch(state: {
   depth?: number;
   degree?: number;
   alpha?: number;
+  eps?: number;
+  minPts?: number;
+  plr?: number;
+  pepochs?: number;
+  threshold?: number;
 }): string {
   const params = new URLSearchParams();
   params.set("algo", state.algorithm);
@@ -68,6 +105,20 @@ export function buildUrlSearch(state: {
   } else if (state.algorithm === "polynomial") {
     if (state.degree && VALID_DEGREE.has(state.degree)) params.set("degree", String(state.degree));
     if (state.alpha && VALID_ALPHA.has(state.alpha)) params.set("alpha", String(state.alpha));
+  } else if (state.algorithm === "dbscan") {
+    if (state.eps !== undefined && Math.abs(state.eps - 0.35) > 1e-6) params.set("eps", state.eps.toFixed(2));
+    if (state.minPts !== undefined && VALID_MIN_PTS.has(state.minPts) && state.minPts !== 3) {
+      params.set("minPts", String(state.minPts));
+    }
+  } else if (state.algorithm === "perceptron") {
+    if (state.plr !== undefined && VALID_PLR.has(state.plr) && state.plr !== 0.2) params.set("plr", String(state.plr));
+    if (state.pepochs !== undefined && VALID_PEPOCHS.has(state.pepochs) && state.pepochs !== 40) {
+      params.set("pepochs", String(state.pepochs));
+    }
+  } else if (state.algorithm === "logistic") {
+    if (state.threshold !== undefined && Math.abs(state.threshold - 0.5) > 1e-6) {
+      params.set("threshold", state.threshold.toFixed(2));
+    }
   }
   return `?${params.toString()}`;
 }
