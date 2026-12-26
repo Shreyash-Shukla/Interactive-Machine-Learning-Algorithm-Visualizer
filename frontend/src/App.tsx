@@ -405,6 +405,24 @@ function App() {
       : null),
     [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
   );
+  const perceptronMilestones = useMemo(() => {
+    if (algorithm !== "perceptron" || !perceptronTraining || displayClasses.length !== 2) return [];
+    const snaps = perceptronTraining.snapshots;
+    if (snaps.length < 2) return [];
+    const idxs = [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (snaps.length - 1))))];
+    return idxs.map((snapIdx) => {
+      const snap = snaps[snapIdx];
+      const conf = perceptronConfusionMetrics(snap, classPoints, [displayClasses[0], displayClasses[1]]);
+      return {
+        snapIdx,
+        epoch: snap.epoch,
+        mistakes: snap.mistakes,
+        accuracy: snap.accuracy,
+        f1: conf.f1,
+        norm: Math.hypot(snap.normalized_w1, snap.normalized_w2),
+      };
+    });
+  }, [algorithm, perceptronTraining, displayClasses, classPoints]);
   const logisticMilestones = useMemo(() => {
     if (algorithm !== "logistic" || !logisticTraining || displayClasses.length !== 2) return [];
     const snaps = logisticTraining.snapshots;
@@ -3221,6 +3239,28 @@ function App() {
                 </tbody>
               </table>
             </div>
+            {perceptronMilestones.length > 0 && <div className="top-residuals">
+              <div className="top-residuals-title">Epoch milestones (click to jump)</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Perceptron epoch milestones">
+                  <thead><tr><th scope="col">Epoch</th><th scope="col">Mistakes</th><th scope="col">Accuracy</th><th scope="col">F1</th><th scope="col">‖w‖</th></tr></thead>
+                  <tbody>{perceptronMilestones.map((row) => (
+                    <tr key={row.snapIdx}>
+                      <th scope="row">
+                        <button type="button" className={`inline-degree-btn${row.snapIdx === index ? " is-active" : ""}`}
+                          onClick={() => { setPlaying(false); setIndex(row.snapIdx); }}>
+                          Epoch {row.epoch}
+                        </button>
+                      </th>
+                      <td>{row.mistakes}</td>
+                      <td>{format(row.accuracy * 100, 1)}%</td>
+                      <td>{row.f1 === null ? "—" : `${format(row.f1 * 100, 1)}%`}</td>
+                      <td>{format(row.norm, 3)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>}
           </section>}
           {algorithm === "logistic" && <div className="bottom-grid">
             <section className="panel metrics-panel">
