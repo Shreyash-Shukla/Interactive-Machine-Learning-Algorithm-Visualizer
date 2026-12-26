@@ -1,7 +1,7 @@
-import { useCallback, useRef, type MouseEvent } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
-import { ScatterChart, LineChart, CustomChart } from "echarts/charts";
+import { BarChart, ScatterChart, LineChart, CustomChart } from "echarts/charts";
 import {
   GridComponent,
   TooltipComponent,
@@ -13,6 +13,7 @@ import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
 import { RotateCcw } from "lucide-react";
 import type { Point, Snapshot } from "../types";
 import { residualSegments, residualsFor } from "../lib/residuals";
+import { computeHistogram } from "../lib/dataset-stats";
 import { nearestSnapshotIndex } from "../lib/chart-query";
 import type { OlsLine } from "../lib/ols";
 import { useChartPalette } from "./ThemeContext";
@@ -34,6 +35,7 @@ const escapeHtml = (value: string) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
   );
 echarts.use([
+  BarChart,
   ScatterChart,
   LineChart,
   CustomChart,
@@ -295,6 +297,7 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
   xLabel: string;
   customResiduals?: { x: number; actual: number; predicted: number; error: number }[];
 }) {
+  const [viewMode, setViewMode] = useState<"scatter" | "histogram">("scatter");
   const palette = useChartPalette();
   const axis = axisStyle(palette);
   const residuals = customResiduals ?? (snapshot ? residualsFor(points, snapshot) : []);
@@ -305,7 +308,7 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
   const maxX = Math.max(...points.map(({ x }) => x));
   const xPad = (maxX - minX || 1) * 0.1;
   const maxError = Math.max(1e-9, ...residuals.map(({ error }) => Math.abs(error)));
-  const option: EChartsOption = {
+  const scatterOption: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
     grid: { left: 65, right: 26, top: 18, bottom: 49 },
@@ -344,9 +347,73 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
         symbolSize: 8 },
     ],
   };
-  return <div role="img" aria-label={`Residual plot for ${points.length} points${snapshot ? ` at epoch ${snapshot.epoch}` : ""}. Positive values are above the model line; negative values are below.`}>
-    <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />
-    <p className="chart-hint">Blue = above fitted line (actual &gt; predicted) · coral = below fitted line (actual &lt; predicted).</p>
+  const errorBins = computeHistogram(residuals.map((r) => r.error));
+  const totalErrors = residuals.length || 1;
+  const histogramOption: EChartsOption = {
+    animation: false,
+    backgroundColor: "transparent",
+    grid: { left: 50, right: 20, top: 18, bottom: 49 },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      backgroundColor: palette.tooltipBg,
+      borderColor: palette.tooltipBorder,
+      textStyle: { color: palette.tooltipText },
+      formatter: (params: unknown) => {
+        const items = params as { dataIndex: number }[];
+        if (!items.length) return "";
+        const bin = errorBins[items[0].dataIndex];
+        return `Error: <b>${fmt(bin.start)} – ${fmt(bin.end)}</b><br/>Count: <b>${bin.count}</b> (${fmt((bin.count / totalErrors) * 100)}%)`;
+      },
+    },
+    xAxis: {
+      type: "category",
+      name: "Residual error (actual − predicted)",
+      nameLocation: "middle",
+      nameGap: 34,
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
+      data: errorBins.map((b) => fmt((b.start + b.end) / 2)),
+      ...axis,
+      splitLine: { show: false },
+    },
+    yAxis: {
+      type: "value",
+      name: "Count",
+      nameLocation: "middle",
+      nameGap: 34,
+      nameTextStyle: { color: palette.nameText, fontSize: 12 },
+      minInterval: 1,
+      ...axis,
+    },
+    series: [
+      {
+        name: "Count",
+        type: "bar",
+        barCategoryGap: "12%",
+        data: errorBins.map((b) => ({
+          value: b.count,
+          itemStyle: {
+            color: (b.start + b.end) / 2 >= 0 ? palette.primaryLine : "#e58d82",
+            opacity: 0.85,
+            borderRadius: [2, 2, 0, 0],
+          },
+        })),
+      },
+    ],
+  };
+  return <div role="group" aria-label={`Residual ${viewMode === "scatter" ? "plot" : "distribution histogram"} for ${points.length} points${snapshot ? ` at epoch ${snapshot.epoch}` : ""}.`}>
+    <div className="panel-head-row" style={{ marginBottom: 4, justifyContent: "flex-end" }}>
+      <div className="segmented-toggle" role="group" aria-label="Residual chart view">
+        <button type="button" aria-pressed={viewMode === "scatter"} className={viewMode === "scatter" ? "is-active" : ""} onClick={() => setViewMode("scatter")}>Scatter</button>
+        <button type="button" aria-pressed={viewMode === "histogram"} className={viewMode === "histogram" ? "is-active" : ""} onClick={() => setViewMode("histogram")}>Distribution</button>
+      </div>
+    </div>
+    <ReactEChartsCore echarts={echarts} option={viewMode === "scatter" ? scatterOption : histogramOption} notMerge style={{ height: 205, width: "100%" }} />
+    <p className="chart-hint">
+      {viewMode === "scatter"
+        ? "Blue = above fitted line (actual > predicted) · coral = below fitted line (actual < predicted)."
+        : `Distribution of ${residuals.length} residual errors across ${errorBins.length} bins · bell-shaped & centered near 0 suggests random noise.`}
+    </p>
   </div>;
 }
 

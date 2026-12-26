@@ -68,7 +68,7 @@ import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
-import { residualDiagnostics, topResiduals } from "./lib/residuals";
+import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
@@ -1801,11 +1801,23 @@ function App() {
               );
             })()}
           </section>}
-          {algorithm === "polynomial" && polyModel && polyResiduals.length > 0 && <section className="panel residual-panel">
+          {algorithm === "polynomial" && polyModel && polyResiduals.length > 0 && (() => {
+            const polyDiag = diagnosticsFromErrors(polyResiduals.map((r) => r.error));
+            return (
+          <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
               <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
             </div></div>
             <ResidualChart points={points} snapshot={null} xLabel={xLabel} customResiduals={polyResiduals} />
+            <div className="convergence-strip" aria-label="Polynomial residual diagnostics">
+              <span className="class-balance-chip"><strong>Bias (mean)</strong><span>{polyDiag.mean > 0 ? "+" : ""}{format(polyDiag.mean, 3)}</span></span>
+              <span className="class-balance-chip"><strong>Skewness</strong><span>{format(polyDiag.skewness, 2)} ({describeSkewness(polyDiag.skewness)})</span></span>
+              <span className="class-balance-chip"><strong>|z| &gt; 2 outliers</strong><span>{polyDiag.standardizedOutliers}</span></span>
+              <span className="class-balance-chip" title="Normal residuals typically have ~68% within ±1 SD and ~95% within ±2 SD">
+                <strong>Within ±1 / ±2 SD</strong>
+                <span>{format(polyDiag.within1SdShare * 100, 0)}% / {format(polyDiag.within2SdShare * 100, 0)}%</span>
+              </span>
+            </div>
             {polyTopErrors.length > 0 && <div className="top-residuals">
               <div className="top-residuals-title">Largest errors (degree {polyModel.degree})</div>
               <div className="comparison-scroll">
@@ -1823,7 +1835,9 @@ function App() {
                 </table>
               </div>
             </div>}
-          </section>}
+          </section>
+            );
+          })()}
 
           {algorithm === "linear" && training && <section className="panel prediction-panel">
             <div className="panel-head-row">
@@ -2676,6 +2690,10 @@ function App() {
                 <span className="class-balance-chip">
                   <strong>|z| &gt; 2 outliers</strong>
                   <span>{linearResidualStats.standardizedOutliers}</span>
+                </span>
+                <span className="class-balance-chip" title="Normal residuals typically have ~68% within ±1 SD and ~95% within ±2 SD">
+                  <strong>Within ±1 / ±2 SD</strong>
+                  <span>{format(linearResidualStats.within1SdShare * 100, 0)}% / {format(linearResidualStats.within2SdShare * 100, 0)}%</span>
                 </span>
               </div>
             )}

@@ -41,7 +41,15 @@ describe("residualsFor", () => {
 
   it("computes residual bias, SD, MAE, skewness, and |z| > 2 standardized outlier count", () => {
     const empty = residualDiagnostics([], { slope: 1, intercept: 0 });
-    expect(empty).toEqual({ mean: 0, std: 0, mae: 0, skewness: 0, standardizedOutliers: 0 });
+    expect(empty).toEqual({
+      mean: 0,
+      std: 0,
+      mae: 0,
+      skewness: 0,
+      standardizedOutliers: 0,
+      within1SdShare: 0,
+      within2SdShare: 0,
+    });
 
     // Nine zero-error points and one large outlier -> outlier z-score exceeds 2
     const points = [
@@ -54,5 +62,7 @@ describe("residualsFor", () => {
     expect(diag.std).toBeCloseTo(3, 10);
     expect(diag.skewness).toBeGreaterThan(2);
     expect(diag.standardizedOutliers).toBe(1);
+    expect(diag.within1SdShare).toBeCloseTo(0.9, 10);
+    expect(diag.within2SdShare).toBeCloseTo(0.9, 10);
   });
 });
