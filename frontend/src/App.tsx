@@ -50,7 +50,7 @@ import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
 import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
-import { adjustedR2, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
+import { adjustedR2, diagnosePolynomialFit, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan, suggestDbscanEps } from "./lib/dbscan";
 import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
@@ -1833,8 +1833,27 @@ function App() {
                 </div>
               );
             })()}
-            {polySweep.length > 0 && (
+            {polySweep.length > 0 && (() => {
+              const diagnosis = diagnosePolynomialFit(polySweep, polyDegree);
+              return (
               <>
+                {diagnosis && (
+                  <div className="convergence-strip" role="status" aria-live="polite" style={{ alignItems: "center" }}>
+                    <span className={diagnosis.status === "overfitting" ? "overfit-chip" : "class-balance-chip"}>
+                      <strong>Fit check</strong>
+                      <span>{diagnosis.label}</span>
+                    </span>
+                    {diagnosis.bestDegree !== polyDegree && (
+                      <button
+                        type="button"
+                        className="inline-degree-btn"
+                        onClick={() => setPolyDegree(diagnosis.bestDegree)}
+                      >
+                        Best CV: Degree {diagnosis.bestDegree} (RMSE {format(diagnosis.bestCvRmse)})
+                      </button>
+                    )}
+                  </div>
+                )}
                 <PolynomialSweepChart rows={polySweep} activeDegree={polyDegree} onSelect={setPolyDegree} />
                 <div className="comparison-scroll"><table className="comparison-table" aria-label="Polynomial degree comparison">
               <thead><tr><th scope="col">Degree</th><th scope="col">Train RMSE</th><th scope="col">CV RMSE</th></tr></thead>
@@ -1851,7 +1870,8 @@ function App() {
               ))}</tbody>
             </table></div>
               </>
-            )}
+              );
+            })()}
             {polyModel && polyModel.scaledCoeffs.length > 1 && (() => {
               const terms = polyModel.scaledCoeffs.slice(1);
               const maxMag = Math.max(1e-9, ...terms.map((c) => Math.abs(c)));

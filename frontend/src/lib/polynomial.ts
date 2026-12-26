@@ -213,3 +213,33 @@ export function adjustedR2(r2: number | null, n: number, degree: number): number
   if (r2 === null || !Number.isFinite(r2) || n <= degree + 1) return null;
   return 1 - ((1 - r2) * (n - 1)) / (n - degree - 1);
 }
+
+export type PolynomialFitDiagnosis = {
+  bestDegree: number;
+  bestCvRmse: number;
+  status: "best" | "overfitting" | "underfitting" | "comparable";
+  label: string;
+};
+
+/** Diagnose whether the active polynomial degree is optimal, overfitting, or underfitting via CV RMSE. */
+export function diagnosePolynomialFit(
+  rows: readonly PolynomialDegreeScore[],
+  activeDegree: number,
+): PolynomialFitDiagnosis | null {
+  const valid = rows.filter((r): r is PolynomialDegreeScore & { cvRmse: number } => r.cvRmse !== null);
+  if (valid.length < 2) return null;
+  const best = valid.reduce((acc, r) => (r.cvRmse < acc.cvRmse ? r : acc), valid[0]);
+  const active = valid.find((r) => r.degree === activeDegree);
+  if (!active) return null;
+  if (active.degree === best.degree) {
+    return { bestDegree: best.degree, bestCvRmse: best.cvRmse, status: "best", label: "Best CV fit" };
+  }
+  const relGap = best.cvRmse > 0 ? (active.cvRmse - best.cvRmse) / best.cvRmse : 0;
+  if (relGap < 0.03) {
+    return { bestDegree: best.degree, bestCvRmse: best.cvRmse, status: "comparable", label: "Comparable to best" };
+  }
+  if (active.degree > best.degree) {
+    return { bestDegree: best.degree, bestCvRmse: best.cvRmse, status: "overfitting", label: "Possible overfitting" };
+  }
+  return { bestDegree: best.degree, bestCvRmse: best.cvRmse, status: "underfitting", label: "Possible underfitting" };
+}
