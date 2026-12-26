@@ -11,6 +11,10 @@ echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRen
 
 const fmt = (value: number, digits = 3) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 
 export function RocChart({ roc, threshold = 0.5 }: { roc: RocResult; threshold?: number }) {
   const palette = useChartPalette();
@@ -25,7 +29,8 @@ export function RocChart({ roc, threshold = 0.5 }: { roc: RocResult; threshold?:
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const p = params as { seriesName: string; value: [number, number] };
-        return `${p.seriesName}<br/>FPR: <b>${fmt(p.value[0] * 100, 1)}%</b><br/>TPR: <b>${fmt(p.value[1] * 100, 1)}%</b>`;
+        const youden = p.value[1] - p.value[0];
+        return `${escapeHtml(p.seriesName)}<br/>FPR: <b>${fmt(p.value[0] * 100, 1)}%</b><br/>TPR: <b>${fmt(p.value[1] * 100, 1)}%</b><br/>Youden&apos;s J: <b>${fmt(youden, 3)}</b>`;
       },
     },
     xAxis: {

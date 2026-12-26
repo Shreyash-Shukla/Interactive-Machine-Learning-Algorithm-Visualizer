@@ -298,6 +298,9 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
   const palette = useChartPalette();
   const axis = axisStyle(palette);
   const residuals = customResiduals ?? (snapshot ? residualsFor(points, snapshot) : []);
+  const rmse = residuals.length
+    ? Math.sqrt(residuals.reduce((acc, r) => acc + r.error * r.error, 0) / residuals.length)
+    : 0;
   const minX = Math.min(...points.map(({ x }) => x));
   const maxX = Math.max(...points.map(({ x }) => x));
   const xPad = (maxX - minX || 1) * 0.1;
@@ -315,7 +318,8 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
         const item = params as { dataIndex: number; seriesName: string };
         if (item.seriesName !== "Residual") return "Zero error";
         const residual = residuals[item.dataIndex];
-        return `X: <b>${fmt(residual.x)}</b><br/>Actual: <b>${fmt(residual.actual)}</b><br/>Predicted: <b>${fmt(residual.predicted)}</b><br/>Residual: <b>${fmt(residual.error)}</b>`;
+        const zRatio = rmse > 0 ? `<br/>Relative to RMSE: <b>${residual.error >= 0 ? "+" : ""}${fmt(residual.error / rmse)}×</b>` : "";
+        return `${escapeHtml(xLabel)}: <b>${fmt(residual.x)}</b><br/>Actual: <b>${fmt(residual.actual)}</b><br/>Predicted: <b>${fmt(residual.predicted)}</b><br/>Residual: <b>${residual.error > 0 ? "+" : ""}${fmt(residual.error)}</b>${zRatio}`;
       },
     },
     xAxis: {

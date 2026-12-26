@@ -12,6 +12,10 @@ echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 
 function SingleHistogram({
   values,
@@ -24,6 +28,7 @@ function SingleHistogram({
 }) {
   const palette = useChartPalette();
   const bins = computeHistogram(values, binCount);
+  const total = values.length || 1;
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -38,7 +43,8 @@ function SingleHistogram({
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
         const bin = bins[items[0].dataIndex];
-        return `${label}: <b>${fmt(bin.start)} – ${fmt(bin.end)}</b><br/>Count: <b>${bin.count}</b>`;
+        const share = (bin.count / total) * 100;
+        return `${escapeHtml(label)}: <b>${fmt(bin.start)} – ${fmt(bin.end)}</b><br/>Count: <b>${bin.count}</b> (${fmt(share)}%)`;
       },
     },
     xAxis: {

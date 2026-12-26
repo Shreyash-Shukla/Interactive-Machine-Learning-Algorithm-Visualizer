@@ -33,7 +33,14 @@ export function SilhouettePlot({ silhouette }: { silhouette: SilhouetteSummary }
         const item = params as { dataIndex: number; seriesName: string };
         if (item.seriesName !== "Silhouette") return `Mean: <b>${fmt(silhouette.mean)}</b>`;
         const sample = silhouette.samples[item.dataIndex];
-        return `Cluster ${sample.group + 1}<br/>Silhouette: <b>${fmt(sample.score)}</b>${sample.score < 0 ? "<br/><i>Closer to another cluster</i>" : ""}`;
+        const band = sample.score < 0
+          ? "Closer to another cluster"
+          : sample.score >= 0.7
+            ? "Strong separation"
+            : sample.score >= 0.5
+              ? "Reasonable structure"
+              : "Weak / overlapping";
+        return `Point #${item.dataIndex + 1} · Cluster ${sample.group + 1}<br/>Silhouette: <b>${fmt(sample.score)}</b><br/><i>${band}</i>`;
       },
     },
     xAxis: {

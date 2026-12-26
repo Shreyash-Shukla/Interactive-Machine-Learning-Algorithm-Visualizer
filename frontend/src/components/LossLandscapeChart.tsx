@@ -14,6 +14,10 @@ echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, TooltipCompone
 
 const fmt = (value: number, digits = 3) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 
 function lossColor(normalized: number, theme: Theme): string {
   const t = Math.max(0, Math.min(1, Math.sqrt(normalized)));
@@ -99,7 +103,7 @@ export function LossLandscapeChart({
             : item.seriesName.startsWith("Epoch ")
               ? `<br/>Std MSE: <b>${fmt(currentStdLoss, 4)}</b>`
               : "";
-        return `${item.seriesName}<br/>m̃: <b>${fmt(m)}</b><br/>b̃: <b>${fmt(b)}</b>${lossLine}`;
+        return `${escapeHtml(item.seriesName)}<br/>m̃: <b>${fmt(m)}</b><br/>b̃: <b>${fmt(b)}</b>${lossLine}`;
       },
     },
     xAxis: {
