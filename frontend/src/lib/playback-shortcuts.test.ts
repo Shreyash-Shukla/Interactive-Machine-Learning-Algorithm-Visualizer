@@ -8,6 +8,10 @@ describe("playback-shortcuts", () => {
     expect(playbackShortcutAction("ArrowLeft", 4, 10)).toEqual({ type: "step", index: 3 });
     expect(playbackShortcutAction("ArrowRight", 9, 10)).toEqual({ type: "step", index: 9 });
     expect(playbackShortcutAction("ArrowRight", 4, 10)).toEqual({ type: "step", index: 5 });
+    expect(playbackShortcutAction("ArrowLeft", 7, 10, true)).toEqual({ type: "step", index: 2 });
+    expect(playbackShortcutAction("ArrowLeft", 2, 10, true)).toEqual({ type: "step", index: 0 });
+    expect(playbackShortcutAction("ArrowRight", 3, 10, true)).toEqual({ type: "step", index: 8 });
+    expect(playbackShortcutAction("ArrowRight", 7, 10, true)).toEqual({ type: "step", index: 9 });
     expect(playbackShortcutAction("Home", 5, 10)).toEqual({ type: "step", index: 0 });
     expect(playbackShortcutAction("End", 5, 10)).toEqual({ type: "step", index: 9 });
     expect(playbackShortcutAction("r", 5, 10)).toEqual({ type: "restart" });

@@ -495,7 +495,7 @@ function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (shouldIgnorePlaybackKey(event.target, event.key)) return;
-      const action = playbackShortcutAction(event.key, index, playback.snapshots.length);
+      const action = playbackShortcutAction(event.key, index, playback.snapshots.length, event.shiftKey);
       if (!action) return;
       event.preventDefault();
       if (action.type === "toggle-play") {
@@ -3330,6 +3330,7 @@ function App() {
             <dl className="shortcut-list">
               <div><dt><kbd>Space</kbd></dt><dd>Play or pause training replay</dd></div>
               <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Step backward or forward one recorded frame</dd></div>
+              <div><dt><kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd></dt><dd>Jump backward or forward five recorded frames</dd></div>
               <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Jump to first or final snapshot</dd></div>
               <div><dt><kbd>R</kbd></dt><dd>Restart playback from step 0</dd></div>
               <div><dt><kbd>?</kbd></dt><dd>Toggle this shortcuts dialog</dd></div>

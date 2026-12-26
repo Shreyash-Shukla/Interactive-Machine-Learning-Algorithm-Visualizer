@@ -8,16 +8,18 @@ export function playbackShortcutAction(
   key: string,
   currentIndex: number,
   snapshotCount: number,
+  shiftKey = false,
 ): PlaybackAction | null {
   if (snapshotCount <= 0) return null;
   const maxIndex = snapshotCount - 1;
+  const delta = shiftKey ? 5 : 1;
   switch (key) {
     case " ":
       return { type: "toggle-play" };
     case "ArrowLeft":
-      return { type: "step", index: Math.max(0, currentIndex - 1) };
+      return { type: "step", index: Math.max(0, currentIndex - delta) };
     case "ArrowRight":
-      return { type: "step", index: Math.min(maxIndex, currentIndex + 1) };
+      return { type: "step", index: Math.min(maxIndex, currentIndex + delta) };
     case "Home":
       return { type: "step", index: 0 };
     case "End":
