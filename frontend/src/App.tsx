@@ -1952,9 +1952,20 @@ function App() {
                 <h3>Held-out cross-validation (K = {neighbors})</h3>
                 <span>{knnEval.method === "leave-one-out" ? "Leave-one-out" : "10-fold"} error across {knnEval.evaluated} points · lower RMSE is better</span>
               </div></div>
-              <div className="eval-score" aria-live="polite">
-                <span>RMSE</span>
-                <strong>{format(knnEval.rmse)}</strong>
+              <div className="panel-head-actions">
+                {(() => {
+                  const bestRow = knnSweep.reduce((best, r) => (r.rmse < best.rmse ? r : best), knnSweep[0]);
+                  if (!bestRow || bestRow.k === neighbors) return null;
+                  return (
+                    <button type="button" className="inline-degree-btn" onClick={() => setNeighbors(bestRow.k)}>
+                      Best CV: K = {bestRow.k} (RMSE {format(bestRow.rmse)})
+                    </button>
+                  );
+                })()}
+                <div className="eval-score" aria-live="polite">
+                  <span>RMSE</span>
+                  <strong>{format(knnEval.rmse)}</strong>
+                </div>
               </div>
             </div>
             <div className="dataset-summary-grid">
