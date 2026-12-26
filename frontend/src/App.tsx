@@ -166,6 +166,7 @@ function App() {
   const [copiedClusters, setCopiedClusters] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
+  const [copiedStats, setCopiedStats] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -3119,11 +3120,38 @@ function App() {
             </div>
           </section>}
           {datasetSummary && <section className="panel dataset-summary-panel">
-            <div className="panel-title">
-              <div>
-                <h3>Dataset profile</h3>
-                <span>{datasetSummary.count} usable observations · {xLabel} and {yLabel} summary</span>
+            <div className="panel-head-row">
+              <div className="panel-title">
+                <div>
+                  <h3>Dataset profile</h3>
+                  <span>{datasetSummary.count} usable observations · {xLabel} and {yLabel} summary</span>
+                </div>
               </div>
+              <button
+                type="button"
+                className="ghost export-button"
+                onClick={() => {
+                  const fmtAxis = (name: string, st: typeof datasetSummary.x) =>
+                    `${name}: mean ${format(st.mean)}, median ${format(st.median)}, IQR ${format(st.iqr)}, SD ${format(st.std)}, range [${format(st.min)}, ${format(st.max)}], ${describeSkewness(st.skewness)}, ${st.outlierCount} outlier${st.outlierCount === 1 ? "" : "s"}`;
+                  const lines = [
+                    `Dataset: ${dataset?.name ?? example.title} (${datasetSummary.count} rows)`,
+                    fmtAxis(xLabel, datasetSummary.x),
+                    fmtAxis(yLabel, datasetSummary.y),
+                    `Correlation: r = ${format(datasetSummary.correlation, 3)} (${describeCorrelation(datasetSummary.correlation)})${datasetSummary.correlation !== null ? `, r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}`,
+                  ];
+                  if (datasetSummary.classCounts) {
+                    lines.push(`Classes: ${datasetSummary.classCounts.map((c) => `${c.label}=${c.count} (${format(c.share * 100, 0)}%)`).join(", ")}`);
+                  }
+                  void navigator.clipboard.writeText(lines.join("\n"))
+                    .then(() => {
+                      setCopiedStats(true);
+                      window.setTimeout(() => setCopiedStats(false), 1800);
+                    })
+                    .catch(() => setError("Could not copy dataset profile in this browser."));
+                }}
+              >
+                {copiedStats ? <Check size={14} /> : <Copy size={14} />} {copiedStats ? "Copied" : "Copy stats"}
+              </button>
             </div>
             <div className="dataset-summary-grid">
               <div className="summary-stat">
