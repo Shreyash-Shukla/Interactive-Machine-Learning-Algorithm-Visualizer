@@ -184,6 +184,28 @@ export function logisticConfusionMetrics(
   };
 }
 
+export type ThresholdSweepPoint = {
+  threshold: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+};
+
+/** Evaluate precision, recall, and F1 across thresholds 0.10–0.90 (step 0.05). */
+export function sweepLogisticThresholds(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): ThresholdSweepPoint[] {
+  const out: ThresholdSweepPoint[] = [];
+  for (let step = 10; step <= 90; step += 5) {
+    const threshold = step / 100;
+    const { precision, recall, f1 } = logisticConfusionMetrics(snapshot, points, classes, threshold);
+    out.push({ threshold, precision, recall, f1 });
+  }
+  return out;
+}
+
 /** Find the threshold in [0.10, 0.90] (step 0.05) that maximizes F1, tie-breaking closest to 0.50. */
 export function findBestF1Threshold(
   snapshot: LogisticSnapshot,

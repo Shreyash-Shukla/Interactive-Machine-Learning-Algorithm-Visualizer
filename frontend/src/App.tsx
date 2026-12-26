@@ -34,7 +34,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
-import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
+import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -44,7 +44,7 @@ import { BayesContributionChart } from "./components/BayesContributionChart";
 import { HistogramCharts } from "./components/HistogramCharts";
 import { DataTablePanel } from "./components/DataTablePanel";
 import { SigmoidChart } from "./components/SigmoidChart";
-import { RocChart } from "./components/RocChart";
+import { RocChart, ThresholdCurveChart } from "./components/RocChart";
 import { HyperparameterChart, KnnSweepChart, PolynomialSweepChart } from "./components/HyperparameterChart";
 import { LossLandscapeChart } from "./components/LossLandscapeChart";
 import { ElbowChart } from "./components/ElbowChart";
@@ -154,6 +154,7 @@ function App() {
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
+  const [logisticDiagnosticView, setLogisticDiagnosticView] = useState<"roc" | "threshold">("roc");
   const [perceptronCurveMode, setPerceptronCurveMode] = useState<"mistakes" | "accuracy">("mistakes");
   const [lossLogScale, setLossLogScale] = useState(false);
   const [logisticLossLogScale, setLogisticLossLogScale] = useState(false);
@@ -3344,15 +3345,31 @@ function App() {
           {algorithm === "logistic" && logisticSnapshot && logisticRoc && <section className="panel sigmoid-panel">
             <div className="eval-head">
               <div className="panel-title"><div>
-                <h3>ROC curve</h3>
-                <span>Epoch {logisticSnapshot.epoch} · green dot marks threshold P = {logisticThreshold.toFixed(2)} · dashed line is random guessing</span>
+                <h3>{logisticDiagnosticView === "roc" ? "ROC curve" : "Threshold sensitivity"}</h3>
+                <span>{logisticDiagnosticView === "roc"
+                  ? `Epoch ${logisticSnapshot.epoch} · green dot marks threshold P = ${logisticThreshold.toFixed(2)} · dashed line is random guessing`
+                  : `Epoch ${logisticSnapshot.epoch} · click any point to apply a threshold (dashed line = ${logisticThreshold.toFixed(2)})`}</span>
               </div></div>
-              <div className="eval-score" aria-live="polite">
-                <span>AUC · {describeAuc(logisticRoc.auc)}</span>
-                <strong>{format(logisticRoc.auc, 3)}</strong>
+              <div className="panel-head-actions">
+                <div className="segmented-toggle" role="group" aria-label="Logistic diagnostic chart view">
+                  <button type="button" aria-pressed={logisticDiagnosticView === "roc"} className={logisticDiagnosticView === "roc" ? "is-active" : ""} onClick={() => setLogisticDiagnosticView("roc")}>ROC</button>
+                  <button type="button" aria-pressed={logisticDiagnosticView === "threshold"} className={logisticDiagnosticView === "threshold" ? "is-active" : ""} onClick={() => setLogisticDiagnosticView("threshold")}>P / R / F1</button>
+                </div>
+                <div className="eval-score" aria-live="polite">
+                  <span>AUC · {describeAuc(logisticRoc.auc)}</span>
+                  <strong>{format(logisticRoc.auc, 3)}</strong>
+                </div>
               </div>
             </div>
-            <RocChart roc={logisticRoc} threshold={logisticThreshold} />
+            {logisticDiagnosticView === "roc" ? (
+              <RocChart roc={logisticRoc} threshold={logisticThreshold} />
+            ) : (
+              <ThresholdCurveChart
+                sweep={sweepLogisticThresholds(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]])}
+                threshold={logisticThreshold}
+                onSelectThreshold={setLogisticThreshold}
+              />
+            )}
             <div className="convergence-strip" aria-label="ROC operating point metrics">
               <span className="class-balance-chip"><strong>TPR (recall)</strong><span>{format(logisticRoc.operatingPoint[1] * 100, 1)}%</span></span>
               <span className="class-balance-chip"><strong>FPR</strong><span>{format(logisticRoc.operatingPoint[0] * 100, 1)}%</span></span>
