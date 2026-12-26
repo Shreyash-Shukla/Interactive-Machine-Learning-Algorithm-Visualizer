@@ -244,7 +244,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, weightin
     ...baseOption(points, xLabel, yLabel, palette, query === null ? [] : [query], prediction === null ? [] : [prediction]),
     series: [
       ...(curve.length ? [{
-        name: `KNN curve (K=${k})`,
+        name: `KNN curve (K=${k}${weighting === "distance" ? ", 1/d" : ""})`,
         type: "line" as const,
         data: curve,
         showSymbol: false,
@@ -265,6 +265,7 @@ export function KnnChart({ points, query, prediction, neighbors, k = 3, weightin
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectX ? " interactive" : ""}`} role="img" aria-label={`Neighbor map with ${points.length} points. ${prediction === null ? "Enter X or click the chart to see a prediction." : `${neighbors.length} selected neighbors predict ${fmt(prediction)} at X ${fmt(query!)}.`}`}>
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+    <p className="chart-hint">Diamond = predicted query ({weighting === "distance" ? "1/d weighted" : "uniform mean"}) · highlighted circles = K nearest neighbors.</p>
   </div>;
 }
 
