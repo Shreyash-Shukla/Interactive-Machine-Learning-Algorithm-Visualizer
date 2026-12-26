@@ -14,6 +14,11 @@ echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRen
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
+
 function bounds(values: number[]): [number, number] {
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -75,7 +80,7 @@ export function DbscanChart({
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const item = params as { seriesName: string; value: [number, number] };
-        return `${item.seriesName}<br/>${xLabel}: <b>${fmt(item.value[0])}</b><br/>${yLabel}: <b>${fmt(item.value[1])}</b>`;
+        return `${escapeHtml(item.seriesName)}<br/>${escapeHtml(xLabel)}: <b>${fmt(item.value[0])}</b><br/>${escapeHtml(yLabel)}: <b>${fmt(item.value[1])}</b>`;
       },
     },
     xAxis: {
@@ -129,6 +134,7 @@ export function DbscanChart({
       aria-label={`DBSCAN cluster map finding ${result.clusterCount} clusters, ${result.coreCount} core points, ${result.borderCount} border points, and ${result.noiseCount} noise points.`}
     >
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+      <p className="chart-hint">Filled circle = core point · hollow ring = border point · × = noise / outlier.</p>
     </div>
   );
 }
