@@ -4,6 +4,16 @@ import type { TreeNode } from "../lib/decision-tree";
 const formatValue = (value: number, digits = 3) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
 
+function findMaxGainPath(node: TreeNode, nodePath = "root"): { path: string; gain: number } | null {
+  if (node.kind === "leaf") return null;
+  let best = { path: nodePath, gain: node.giniGain };
+  const left = findMaxGainPath(node.left, `${nodePath}-L`);
+  if (left && left.gain > best.gain) best = left;
+  const right = findMaxGainPath(node.right, `${nodePath}-R`);
+  if (right && right.gain > best.gain) best = right;
+  return best;
+}
+
 function TreeBranch({
   node,
   classes,
@@ -12,6 +22,7 @@ function TreeBranch({
   branchLabel,
   nodePath,
   activePathKey,
+  topGainPath,
 }: {
   node: TreeNode;
   classes: string[];
@@ -20,6 +31,7 @@ function TreeBranch({
   branchLabel?: string;
   nodePath: string;
   activePathKey: string | null;
+  topGainPath: string | null;
 }) {
   const isOnActivePath =
     activePathKey !== null &&
@@ -54,6 +66,7 @@ function TreeBranch({
         <strong>
           Split on {featureName}
         </strong>
+        {topGainPath === nodePath && <span className="closest-badge">Top gain</span>}
         <small>
           Gini {formatValue(node.impurity, 3)} → gain {formatValue(node.giniGain, 3)} · {node.total} pts
         </small>
@@ -67,6 +80,7 @@ function TreeBranch({
           branchLabel={`${featureName} ≤ ${threshold}`}
           nodePath={`${nodePath}-L`}
           activePathKey={activePathKey}
+          topGainPath={topGainPath}
         />
         <TreeBranch
           node={node.right}
@@ -76,6 +90,7 @@ function TreeBranch({
           branchLabel={`${featureName} > ${threshold}`}
           nodePath={`${nodePath}-R`}
           activePathKey={activePathKey}
+          topGainPath={topGainPath}
         />
       </div>
     </div>
@@ -96,6 +111,7 @@ export function TreeRules({
   activeDirections?: ("L" | "R")[];
 }) {
   const activePathKey = activeDirections ? ["root", ...activeDirections].join("-") : null;
+  const topGainPath = tree.kind === "split" ? findMaxGainPath(tree)?.path ?? null : null;
   return (
     <div className="tree-rules-wrap">
       <TreeBranch
@@ -105,6 +121,7 @@ export function TreeRules({
         yLabel={yLabel}
         nodePath="root"
         activePathKey={activePathKey}
+        topGainPath={topGainPath}
       />
     </div>
   );
