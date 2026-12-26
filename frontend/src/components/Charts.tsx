@@ -323,12 +323,16 @@ export function ResidualChart({ points, snapshot, xLabel, customResiduals }: {
     series: [
       { name: "Zero error", type: "line", data: [[minX - xPad, 0], [maxX + xPad, 0]],
         showSymbol: false, lineStyle: { color: palette.axisLabel, width: 1, type: "dashed" }, silent: true },
-      { name: "Residual", type: "scatter", data: residuals.map(({ x, error }) => [x, error]),
-        symbolSize: 8, itemStyle: { color: palette.primaryLine, opacity: 0.85 } },
+      { name: "Residual", type: "scatter", data: residuals.map(({ x, error }) => ({
+          value: [x, error],
+          itemStyle: { color: error >= 0 ? palette.primaryLine : "#e58d82", opacity: 0.88 },
+        })),
+        symbolSize: 8 },
     ],
   };
   return <div role="img" aria-label={`Residual plot for ${points.length} points${snapshot ? ` at epoch ${snapshot.epoch}` : ""}. Positive values are above the model line; negative values are below.`}>
     <ReactEChartsCore echarts={echarts} option={option} style={{ height: 205, width: "100%" }} />
+    <p className="chart-hint">Blue = above fitted line (actual &gt; predicted) · coral = below fitted line (actual &lt; predicted).</p>
   </div>;
 }
 
