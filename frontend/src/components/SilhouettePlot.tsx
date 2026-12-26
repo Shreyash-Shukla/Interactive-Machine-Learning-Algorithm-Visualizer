@@ -15,6 +15,7 @@ const fmt = (value: number) =>
 
 export function SilhouettePlot({ silhouette }: { silhouette: SilhouetteSummary }) {
   const palette = useChartPalette();
+  const negativeCount = silhouette.samples.filter((s) => s.score < 0).length;
   const minVal = Math.min(-0.1, ...silhouette.samples.map((s) => s.score));
   const xMin = Math.max(-1, Math.floor(minVal * 10) / 10);
   const categories = silhouette.samples.map((_, idx) => String(idx + 1));
@@ -32,7 +33,7 @@ export function SilhouettePlot({ silhouette }: { silhouette: SilhouetteSummary }
         const item = params as { dataIndex: number; seriesName: string };
         if (item.seriesName !== "Silhouette") return `Mean: <b>${fmt(silhouette.mean)}</b>`;
         const sample = silhouette.samples[item.dataIndex];
-        return `Cluster ${sample.group + 1}<br/>Silhouette: <b>${fmt(sample.score)}</b>`;
+        return `Cluster ${sample.group + 1}<br/>Silhouette: <b>${fmt(sample.score)}</b>${sample.score < 0 ? "<br/><i>Closer to another cluster</i>" : ""}`;
       },
     },
     xAxis: {
@@ -67,6 +68,18 @@ export function SilhouettePlot({ silhouette }: { silhouette: SilhouetteSummary }
         })),
       },
       {
+        name: "Zero baseline",
+        type: "line",
+        data: [
+          [0, 0],
+          [0, Math.max(0, categories.length - 1)],
+        ],
+        showSymbol: false,
+        silent: true,
+        lineStyle: { color: palette.axisLabel, width: 1, type: "solid" },
+        z: 4,
+      },
+      {
         name: "Mean silhouette",
         type: "line",
         data: [
@@ -85,9 +98,11 @@ export function SilhouettePlot({ silhouette }: { silhouette: SilhouetteSummary }
     <div
       className="top-residuals"
       role="img"
-      aria-label={`Silhouette bar plot for ${silhouette.samples.length} points with mean ${fmt(silhouette.mean)}.`}
+      aria-label={`Silhouette bar plot for ${silhouette.samples.length} points with mean ${fmt(silhouette.mean)}${negativeCount > 0 ? ` and ${negativeCount} negative scores` : ""}.`}
     >
-      <div className="top-residuals-title">Silhouette profile (dashed line = mean {fmt(silhouette.mean)})</div>
+      <div className="top-residuals-title">
+        Silhouette profile (dashed line = mean {fmt(silhouette.mean)}{negativeCount > 0 ? ` · ${negativeCount} negative ${negativeCount === 1 ? "score" : "scores"}` : " · no negative scores"})
+      </div>
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 195, width: "100%" }} />
     </div>
   );
