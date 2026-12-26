@@ -54,6 +54,7 @@ export function RegressionChart({
   showResiduals = false,
   showErrorBand = false,
   olsReference = null,
+  outliers = [],
 }: {
   points: Point[];
   snapshot: Snapshot | null;
@@ -62,6 +63,7 @@ export function RegressionChart({
   showResiduals?: boolean;
   showErrorBand?: boolean;
   olsReference?: OlsLine | null;
+  outliers?: Point[];
 }) {
   const ref = useRef<ReactEChartsCore>(null);
   const palette = useChartPalette();
@@ -145,6 +147,7 @@ export function RegressionChart({
         ...(snapshot && showErrorBand ? ["±1 RMSE band"] : []),
         ...(snapshot && showResiduals ? ["Residuals"] : []),
         ...(olsReference ? ["OLS optimum"] : []),
+        ...(outliers.length ? ["Tukey outliers"] : []),
       ],
     },
     grid: { left: 65, right: 26, top: 43, bottom: 55, containLabel: false },
@@ -229,6 +232,22 @@ export function RegressionChart({
         emphasis: { scale: 1.5 },
         z: 2,
       },
+      ...(outliers.length
+        ? [
+            {
+              name: "Tukey outliers",
+              type: "scatter" as const,
+              data: outliers.map((point) => [point.x, point.y]),
+              symbolSize: 18,
+              itemStyle: {
+                color: "transparent",
+                borderColor: "#d69e2e",
+                borderWidth: 2.2,
+              },
+              z: 4,
+            },
+          ]
+        : []),
       ...(olsReference
         ? [
             {

@@ -27,6 +27,7 @@ export function PolynomialChart({
   xLabel,
   yLabel,
   showResiduals = false,
+  outliers = [],
   onSelectX,
 }: {
   points: { x: number; y: number }[];
@@ -35,6 +36,7 @@ export function PolynomialChart({
   xLabel: string;
   yLabel: string;
   showResiduals?: boolean;
+  outliers?: { x: number; y: number }[];
   onSelectX?: (x: string) => void;
 }) {
   const palette = useChartPalette();
@@ -99,8 +101,8 @@ export function PolynomialChart({
       left: 8,
       textStyle: { color: palette.legendText, fontSize: 12 },
       data: model
-        ? ["Data points", `Degree ${model.degree} fit`, ...(showResiduals ? ["Residuals"] : [])]
-        : ["Data points"],
+        ? ["Data points", `Degree ${model.degree} fit`, ...(showResiduals ? ["Residuals"] : []), ...(outliers.length ? ["Tukey outliers"] : [])]
+        : ["Data points", ...(outliers.length ? ["Tukey outliers"] : [])],
     },
     grid: { left: 65, right: 26, top: 40, bottom: 55 },
     tooltip: {
@@ -170,6 +172,18 @@ export function PolynomialChart({
         itemStyle: { color: palette.dataPoint, opacity: 0.86 },
         z: 2,
       },
+      ...(outliers.length
+        ? [
+            {
+              name: "Tukey outliers",
+              type: "scatter" as const,
+              data: outliers.map((p) => [p.x, p.y]),
+              symbolSize: 18,
+              itemStyle: { color: "transparent", borderColor: "#d69e2e", borderWidth: 2.2 },
+              z: 4,
+            },
+          ]
+        : []),
       ...(curve.length
         ? [
             {

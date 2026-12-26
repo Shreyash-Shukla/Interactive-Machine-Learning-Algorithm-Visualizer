@@ -150,6 +150,7 @@ function App() {
   const [showResiduals, setShowResiduals] = useState(true);
   const [showErrorBand, setShowErrorBand] = useState(false);
   const [showMisclassified, setShowMisclassified] = useState(false);
+  const [showOutliers, setShowOutliers] = useState(false);
   const [showOlsReference, setShowOlsReference] = useState(false);
   const [showKnnCurve, setShowKnnCurve] = useState(true);
   const [logisticCurveMode, setLogisticCurveMode] = useState<"loss" | "accuracy">("loss");
@@ -414,6 +415,10 @@ function App() {
     () => (selectionError ? null : summarizeDataset(usesLabeledData ? classPoints : points)),
     [selectionError, usesLabeledData, classPoints, points],
   );
+  const tukeyOutliers = useMemo(
+    () => (datasetSummary ? findTukeyOutliers(usesLabeledData ? classPoints : points, datasetSummary) : []),
+    [datasetSummary, usesLabeledData, classPoints, points],
+  );
   const olsReference = useMemo(
     () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
     [algorithm, selectionError, points],
@@ -601,6 +606,7 @@ function App() {
     setShowOlsReference(false);
     setShowKnnCurve(true);
     setShowMisclassified(false);
+    setShowOutliers(false);
     setLogisticCurveMode("loss");
     setPerceptronCurveMode("mistakes");
     setSpeed(1);
@@ -1522,6 +1528,7 @@ function App() {
               showResiduals={showResiduals}
               showErrorBand={showErrorBand}
               olsReference={showOlsReference ? olsReference : null}
+              outliers={showOutliers ? tukeyOutliers : []}
             /> : algorithm === "polynomial" ? <PolynomialChart
               points={points}
               model={polyModel}
@@ -1529,6 +1536,7 @@ function App() {
               xLabel={xLabel}
               yLabel={yLabel}
               showResiduals={showResiduals}
+              outliers={showOutliers ? tukeyOutliers : []}
               onSelectX={!selectionError ? (x) => setLinearInput(x) : undefined}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
@@ -1589,6 +1597,9 @@ function App() {
             {algorithm === "polynomial" && polyModel && <div className="region-controls">
               <span>Vertical lines show prediction errors (RMSE {format(polyModel.rmse)}) for degree {polyModel.degree}.</span>
               <div className="region-actions">
+                {tukeyOutliers.length > 0 && <button type="button" onClick={() => setShowOutliers((shown) => !shown)}>
+                  {showOutliers ? "Hide outliers" : `Highlight outliers (${tukeyOutliers.length})`}
+                </button>}
                 <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
                   {showResiduals ? "Hide residuals" : "Show residuals"}
                 </button>
@@ -1600,6 +1611,9 @@ function App() {
                 {showOlsReference && olsReference ? ` Δ MSE vs OLS: +${format(Math.max(0, snapshot.mse - olsReference.mse), 4)}${olsReference.r2 !== null && snapshot.r2 !== null ? ` · Δ R²: −${format(Math.max(0, olsReference.r2 - snapshot.r2), 4)}` : ""}.` : ""}
               </span>
               <div className="region-actions">
+                {tukeyOutliers.length > 0 && <button type="button" onClick={() => setShowOutliers((shown) => !shown)}>
+                  {showOutliers ? "Hide outliers" : `Highlight outliers (${tukeyOutliers.length})`}
+                </button>}
                 <button type="button" onClick={() => setShowResiduals((shown) => !shown)}>
                   {showResiduals ? "Hide residuals" : "Show residuals"}
                 </button>
@@ -3600,26 +3614,22 @@ function App() {
                 </span>;
               })}
             </div>}
-            {(() => {
-              const outliers = findTukeyOutliers(usesLabeledData ? classPoints : points, datasetSummary);
-              if (!outliers.length) return null;
-              return (
-                <div className="convergence-strip" aria-label="Flagged Tukey outliers">
-                  <span className="overfit-chip">
-                    {outliers.length} Tukey outlier{outliers.length === 1 ? "" : "s"}
+            {tukeyOutliers.length > 0 && (
+              <div className="convergence-strip" aria-label="Flagged Tukey outliers">
+                <span className="overfit-chip">
+                  {tukeyOutliers.length} Tukey outlier{tukeyOutliers.length === 1 ? "" : "s"}
+                </span>
+                {tukeyOutliers.slice(0, 5).map((item) => (
+                  <span className="class-balance-chip" key={item.index}>
+                    <strong>#{item.index + 1}</strong>
+                    <span>({format(item.x)}, {format(item.y)}) · {item.axes.map((a) => (a === "x" ? xLabel : yLabel)).join(" & ")}</span>
                   </span>
-                  {outliers.slice(0, 5).map((item) => (
-                    <span className="class-balance-chip" key={item.index}>
-                      <strong>#{item.index + 1}</strong>
-                      <span>({format(item.x)}, {format(item.y)}) · {item.axes.map((a) => (a === "x" ? xLabel : yLabel)).join(" & ")}</span>
-                    </span>
-                  ))}
-                  {outliers.length > 5 && (
-                    <span className="class-balance-chip"><strong>+{outliers.length - 5} more</strong></span>
-                  )}
-                </div>
-              );
-            })()}
+                ))}
+                {tukeyOutliers.length > 5 && (
+                  <span className="class-balance-chip"><strong>+{tukeyOutliers.length - 5} more</strong></span>
+                )}
+              </div>
+            )}
             <details className="histogram-details">
               <summary className="histogram-summary">
                 <span>Feature distributions (histograms)</span>
