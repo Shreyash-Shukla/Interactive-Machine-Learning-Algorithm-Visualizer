@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
@@ -38,16 +38,49 @@ export function LossLandscapeChart({
   points,
   snapshots,
   currentIndex,
+  onSelectIndex,
 }: {
   points: readonly Point[];
   snapshots: readonly Snapshot[];
   currentIndex: number;
+  onSelectIndex?: (index: number) => void;
 }) {
+  const ref = useRef<ReactEChartsCore>(null);
   const palette = useChartPalette();
   const theme: Theme = palette.regionMixBase[0] > 200 ? "light" : "dark";
   const landscape = useMemo(
     () => buildLossLandscape(points, snapshots, 26, 20),
     [points, snapshots],
+  );
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (!onSelectIndex || !snapshots.length) return;
+      const chart = ref.current?.getEchartsInstance();
+      if (!chart) return;
+      const rect = chart.getDom().getBoundingClientRect();
+      const px = [event.clientX - rect.left, event.clientY - rect.top];
+      try {
+        if (!chart.containPixel("grid", px)) return;
+        const coord = chart.convertFromPixel("grid", px) as [number, number] | undefined;
+        if (!coord || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < snapshots.length; i += 1) {
+          const d = Math.hypot(
+            snapshots[i].normalized_slope - coord[0],
+            snapshots[i].normalized_intercept - coord[1],
+          );
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        onSelectIndex(bestIdx);
+      } catch {
+        // Chart grid may not be ready yet.
+      }
+    },
+    [onSelectIndex, snapshots],
   );
   if (!landscape) return null;
 
@@ -172,10 +205,13 @@ export function LossLandscapeChart({
 
   return (
     <div
+      className={onSelectIndex ? "loss-chart-wrap interactive" : undefined}
+      onClick={handleClick}
       role="img"
-      aria-label={`Standardized MSE loss surface plotting gradient descent path through epoch ${current.epoch}. Optimum is at m̃ ${fmt(landscape.optimum[0], 2)}, b̃ 0.`}
+      aria-label={`Standardized MSE loss surface plotting gradient descent path through epoch ${current.epoch}. Optimum is at m̃ ${fmt(landscape.optimum[0], 2)}, b̃ 0.${onSelectIndex ? " Click near the trajectory to jump to that epoch." : ""}`}
     >
-      <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 215, width: "100%" }} />
+      <ReactEChartsCore ref={ref} echarts={echarts} option={option} notMerge style={{ height: 215, width: "100%" }} />
+      {onSelectIndex && <p className="chart-hint">Click near the descent path to jump to the nearest recorded epoch.</p>}
     </div>
   );
 }

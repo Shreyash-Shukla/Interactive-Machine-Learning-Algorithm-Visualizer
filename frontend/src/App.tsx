@@ -3161,7 +3161,12 @@ function App() {
             <div className="panel-title"><div><h3>Parameter space trajectory</h3>
               <span>Standardized MSE surface across (m̃, b̃) · diamond marks the exact minimum (r, 0) · blue dot is epoch {snapshot.epoch}.</span>
             </div></div>
-            <LossLandscapeChart points={points} snapshots={training.snapshots} currentIndex={index} />
+            <LossLandscapeChart
+              points={points}
+              snapshots={training.snapshots}
+              currentIndex={index}
+              onSelectIndex={(target) => { setPlaying(false); setIndex(target); }}
+            />
           </section>}
           {algorithm === "linear" && snapshot && <section className="panel residual-panel">
             <div className="panel-title"><div><h3>Residuals</h3>
