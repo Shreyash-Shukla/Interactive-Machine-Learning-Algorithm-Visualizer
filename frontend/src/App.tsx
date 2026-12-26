@@ -2692,7 +2692,24 @@ function App() {
           </section>}
           {algorithm === "perceptron" && perceptronTraining && perceptronSnapshot && <div className="bottom-grid">
             <section className="panel metrics-panel">
-              <div className="panel-title"><div><h3>Perceptron metrics</h3><span>Mistake-driven online updates</span></div></div>
+              <div className="panel-head-row">
+                <div className="panel-title"><div><h3>Perceptron metrics</h3><span>Mistake-driven online updates</span></div></div>
+                <button
+                  type="button"
+                  className="ghost export-button"
+                  onClick={() => {
+                    const eq = `${format(perceptronSnapshot.w1, 4)} * ${xLabel} + ${format(perceptronSnapshot.w2, 4)} * ${yLabel} + ${format(perceptronSnapshot.bias, 4)} = 0 (epoch ${perceptronSnapshot.epoch})`;
+                    void navigator.clipboard.writeText(eq)
+                      .then(() => {
+                        setCopiedBoundary(true);
+                        window.setTimeout(() => setCopiedBoundary(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy boundary equation in this browser."));
+                  }}
+                >
+                  {copiedBoundary ? <Check size={14} /> : <Copy size={14} />} {copiedBoundary ? "Copied" : "Copy boundary"}
+                </button>
+              </div>
               <div className="column-grid">
                 <div>
                   <label className="field-label" htmlFor="perceptron-lr">Learning rate (η)</label>
