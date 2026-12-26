@@ -70,7 +70,7 @@ import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
 import { formatExperimentMarkdown, formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
-import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
+import { algorithmShortcutDelta, playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
 import { computeOlsReference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
@@ -530,16 +530,28 @@ function App() {
   }, [playing, speed, playback]);
 
   useEffect(() => {
-    const onHelpKey = (event: KeyboardEvent) => {
+    const onGlobalKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key !== "?") return;
       if (shouldIgnorePlaybackKey(event.target, event.key)) return;
-      event.preventDefault();
-      setShortcutsOpen((open) => !open);
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((open) => !open);
+        return;
+      }
+      if (!loginOpen && !shortcutsOpen) {
+        const delta = algorithmShortcutDelta(event.key);
+        if (delta !== null) {
+          event.preventDefault();
+          const list = Object.keys(algorithmNames) as Algorithm[];
+          const idx = list.indexOf(algorithm);
+          const nextAlgo = list[(idx + delta + list.length) % list.length];
+          selectAlgorithm(nextAlgo);
+        }
+      }
     };
-    window.addEventListener("keydown", onHelpKey);
-    return () => window.removeEventListener("keydown", onHelpKey);
-  }, []);
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, [algorithm, loginOpen, shortcutsOpen]);
 
   useEffect(() => {
     if (!playback || loginOpen || shortcutsOpen) return;
@@ -1033,7 +1045,35 @@ function App() {
           </div>
 
           <section className="side-section algorithm-section">
-            <div className="section-label">Algorithm</div>
+            <div className="panel-head-row" style={{ alignItems: "center", marginBottom: 4 }}>
+              <div className="section-label" style={{ margin: 0 }}>Algorithm</div>
+              <div className="quick-presets" role="group" aria-label="Cycle algorithm">
+                <button
+                  type="button"
+                  title="Previous algorithm ([)"
+                  aria-label="Previous algorithm"
+                  onClick={() => {
+                    const list = Object.keys(algorithmNames) as Algorithm[];
+                    const idx = list.indexOf(algorithm);
+                    selectAlgorithm(list[(idx - 1 + list.length) % list.length]);
+                  }}
+                >
+                  <ChevronLeft size={13} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  title="Next algorithm (])"
+                  aria-label="Next algorithm"
+                  onClick={() => {
+                    const list = Object.keys(algorithmNames) as Algorithm[];
+                    const idx = list.indexOf(algorithm);
+                    selectAlgorithm(list[(idx + 1) % list.length]);
+                  }}
+                >
+                  <ChevronRight size={13} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
             <label className="field-label" htmlFor="algorithm-select">Choose an algorithm</label>
             <div className="select-wrap">
               <select id="algorithm-select" value={algorithm} onChange={(event) => selectAlgorithm(event.target.value as Algorithm)}>
@@ -3782,6 +3822,7 @@ function App() {
               <div><dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>Jump to first or final snapshot</dd></div>
               <div><dt><kbd>R</kbd></dt><dd>Restart playback from step 0</dd></div>
               <div><dt><kbd>?</kbd></dt><dd>Toggle this shortcuts dialog</dd></div>
+              <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Switch to previous or next algorithm</dd></div>
               <div><dt>Click plot</dt><dd>Query a point on prediction charts or scrub a loss curve</dd></div>
             </dl>
             <Dialog.Close className="dialog-close" aria-label="Close">

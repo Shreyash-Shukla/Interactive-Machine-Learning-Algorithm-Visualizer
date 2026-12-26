@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./playback-shortcuts";
+import { algorithmShortcutDelta, playbackShortcutAction, shouldIgnorePlaybackKey } from "./playback-shortcuts";
 
 describe("playback-shortcuts", () => {
   it("maps navigation and playback keys accurately", () => {
@@ -35,5 +35,11 @@ describe("playback-shortcuts", () => {
     expect(shouldIgnorePlaybackKey(button, "ArrowRight")).toBe(false);
     expect(shouldIgnorePlaybackKey(spanInDialog, " ")).toBe(true);
     expect(shouldIgnorePlaybackKey(document.body, " ")).toBe(false);
+  });
+
+  it("maps bracket keys to previous/next algorithm navigation deltas", () => {
+    expect(algorithmShortcutDelta("[")).toBe(-1);
+    expect(algorithmShortcutDelta("]")).toBe(1);
+    expect(algorithmShortcutDelta("x")).toBeNull();
   });
 });

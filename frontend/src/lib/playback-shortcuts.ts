@@ -40,3 +40,10 @@ export function shouldIgnorePlaybackKey(target: EventTarget | null, key: string)
   if (key === " " && target.closest("button, a, summary")) return true;
   return false;
 }
+
+/** Map bracket keys (`[` / `]`) to previous/next algorithm step deltas, or null. */
+export function algorithmShortcutDelta(key: string): -1 | 1 | null {
+  if (key === "[") return -1;
+  if (key === "]") return 1;
+  return null;
+}
