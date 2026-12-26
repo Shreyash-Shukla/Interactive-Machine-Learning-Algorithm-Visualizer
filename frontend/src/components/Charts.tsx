@@ -29,6 +29,10 @@ const fmt = (value: number) =>
     maximumFractionDigits: 2,
     notation: Math.abs(value) >= 100000 ? "compact" : "standard",
   }).format(value);
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 echarts.use([
   ScatterChart,
   LineChart,
@@ -388,7 +392,7 @@ export function LossChart({
         const items = (params as { seriesName: string; seriesType: string; value: [number, number] }[])
           .filter((item) => item.seriesType === "line");
         return items.length
-          ? `${stepLabel} ${items[0].value[0]}<br/>${items.map((item) => `${item.seriesName}: <b>${fmt(item.value[1])}</b>`).join("<br/>")}`
+          ? `${escapeHtml(stepLabel)} ${items[0].value[0]}<br/>${items.map((item) => `${escapeHtml(item.seriesName)}: <b>${fmt(item.value[1])}</b>`).join("<br/>")}`
           : "";
       },
     },
@@ -433,7 +437,7 @@ export function LossChart({
               symbolSize: 11,
               itemStyle: {
                 color: palette.primaryLine,
-                borderColor: palette.dataPoint,
+                borderColor: palette.borderContrast,
                 borderWidth: 2,
               },
               z: 5,
