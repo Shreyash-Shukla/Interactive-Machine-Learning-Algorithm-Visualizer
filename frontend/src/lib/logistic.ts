@@ -266,6 +266,15 @@ export function computeRocCurve(
   };
 }
 
+/** Describe ROC AUC discrimination quality in plain language. */
+export function describeAuc(auc: number): string {
+  if (auc >= 0.9) return "Excellent";
+  if (auc >= 0.8) return "Good";
+  if (auc >= 0.7) return "Fair";
+  if (auc >= 0.6) return "Weak";
+  return "Near random";
+}
+
 /** Sample decision regions across the chart plane for the active logistic regression snapshot. */
 export function logisticDecisionRegions(
   points: LabeledPoint[],

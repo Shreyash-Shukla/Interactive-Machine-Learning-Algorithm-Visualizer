@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { computeRocCurve, findBestF1Threshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
+import { computeRocCurve, describeAuc, findBestF1Threshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -126,5 +126,11 @@ describe("logistic regression helpers", () => {
     expect(best).not.toBeNull();
     expect(best!.f1).toBe(1);
     expect(best!.threshold).toBe(0.5);
+
+    expect(describeAuc(0.95)).toBe("Excellent");
+    expect(describeAuc(0.82)).toBe("Good");
+    expect(describeAuc(0.73)).toBe("Fair");
+    expect(describeAuc(0.62)).toBe("Weak");
+    expect(describeAuc(0.5)).toBe("Near random");
   });
 });

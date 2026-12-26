@@ -33,7 +33,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
-import { computeRocCurve, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
+import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -2856,11 +2856,16 @@ function App() {
                 <span>Epoch {logisticSnapshot.epoch} · green dot marks threshold P = {logisticThreshold.toFixed(2)} · dashed line is random guessing</span>
               </div></div>
               <div className="eval-score" aria-live="polite">
-                <span>AUC</span>
+                <span>AUC · {describeAuc(logisticRoc.auc)}</span>
                 <strong>{format(logisticRoc.auc, 3)}</strong>
               </div>
             </div>
             <RocChart roc={logisticRoc} threshold={logisticThreshold} />
+            <div className="convergence-strip" aria-label="ROC operating point metrics">
+              <span className="class-balance-chip"><strong>TPR (recall)</strong><span>{format(logisticRoc.operatingPoint[1] * 100, 1)}%</span></span>
+              <span className="class-balance-chip"><strong>FPR</strong><span>{format(logisticRoc.operatingPoint[0] * 100, 1)}%</span></span>
+              <span className="class-balance-chip"><strong>Youden&apos;s J</strong><span>{format(logisticRoc.operatingPoint[1] - logisticRoc.operatingPoint[0], 3)}</span></span>
+            </div>
             {logisticMilestones.length > 0 && <div className="top-residuals">
               <div className="top-residuals-title">Epoch milestones (click to jump)</div>
               <div className="comparison-scroll">
