@@ -58,7 +58,7 @@ import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme"
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
 import { summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
-import { computeKMeansElbow } from "./lib/kmeans-elbow";
+import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
@@ -3056,13 +3056,20 @@ function App() {
           {algorithm === "kmeans" && kmeansElbow.length > 1 && (() => {
             const withSil = kmeansElbow.filter((row): row is typeof row & { silhouette: number } => row.silhouette !== null);
             const bestSil = withSil.length ? withSil.reduce((best, r) => (r.silhouette > best.silhouette ? r : best)) : null;
+            const elbowK = suggestElbowK(kmeansElbow);
             return (
           <section className="panel residual-panel">
             <div className="panel-head-row">
               <div className="panel-title"><div><h3>Elbow curve preview (K = 2–5)</h3>
-                <span>{elbowMetric === "inertia" ? "Final inertia across candidate cluster counts · look for the bend where extra clusters add less gain." : "Mean silhouette score across candidate cluster counts · higher means tighter, better-separated clusters."}</span>
+                <span>{elbowMetric === "inertia" ? `Final inertia across candidate cluster counts · look for the bend where extra clusters add less gain${token ? " · click a point to set K" : ""}.` : `Mean silhouette score across candidate cluster counts · higher means tighter, better-separated clusters${token ? " · click a point to set K" : ""}.`}</span>
               </div></div>
               <div className="panel-head-actions">
+                {elbowK !== null && (
+                  <span className="class-balance-chip" aria-live="polite" title="Geometric knee with maximum distance from the K=2..5 secant line">
+                    <strong>Elbow hint</strong>
+                    <span>K = {elbowK}</span>
+                  </span>
+                )}
                 {bestSil && (
                   <span className="class-balance-chip" aria-live="polite">
                     <strong>Best silhouette</strong>
@@ -3077,7 +3084,13 @@ function App() {
                 )}
               </div>
             </div>
-            <ElbowChart rows={kmeansElbow} activeK={clusterTraining?.settings.clusters ?? clusters} mode={withSil.length > 1 ? elbowMetric : "inertia"} />
+            <ElbowChart
+              rows={kmeansElbow}
+              activeK={clusterTraining?.settings.clusters ?? clusters}
+              mode={withSil.length > 1 ? elbowMetric : "inertia"}
+              suggestedK={elbowK}
+              onSelectK={token ? (nextK) => { setClusters(nextK); clearRun(); } : undefined}
+            />
             <div className="convergence-strip" aria-label="Elbow candidate scores">
               {kmeansElbow.map((row) => (
                 <span className="class-balance-chip" key={row.k}>

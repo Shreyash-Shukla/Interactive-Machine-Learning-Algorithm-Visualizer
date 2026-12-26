@@ -106,3 +106,31 @@ export function computeKMeansElbow(
   }
   return results;
 }
+
+/**
+ * Identify the geometric elbow ("knee") K using maximum normalized perpendicular
+ * distance from the secant line connecting the first and last inertia points.
+ */
+export function suggestElbowK(rows: readonly ElbowPoint[]): number | null {
+  if (rows.length < 3) return null;
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const kSpan = last.k - first.k;
+  const ySpan = first.inertia - last.inertia;
+  if (kSpan <= 0 || ySpan <= 1e-9) return null;
+
+  let bestK: number | null = null;
+  let bestDist = -1;
+  for (let i = 1; i < rows.length - 1; i += 1) {
+    const row = rows[i];
+    const nx = (row.k - first.k) / kSpan;
+    const ny = (row.inertia - last.inertia) / ySpan;
+    // Distance from (nx, ny) to line connecting (0, 1) and (1, 0): nx + ny - 1 = 0
+    const dist = (1 - (nx + ny)) / Math.SQRT2;
+    if (dist > bestDist) {
+      bestDist = dist;
+      bestK = row.k;
+    }
+  }
+  return bestDist > 0.03 ? bestK : null;
+}
