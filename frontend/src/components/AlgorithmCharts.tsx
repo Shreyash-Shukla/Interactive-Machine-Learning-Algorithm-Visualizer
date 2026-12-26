@@ -314,11 +314,6 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
         data: [[center.x, center.y]], symbol: "diamond", symbolSize: 20,
         itemStyle: { color: classificationColors[classes.indexOf(center.label)], borderColor: palette.borderContrast, borderWidth: 2 }, z: 5,
       })),
-      ...(misclassified.length ? [{
-        name: "Misclassified", type: "scatter" as const,
-        data: misclassified.map((point) => [point.x, point.y]), symbolSize: 20,
-        itemStyle: { color: "transparent", borderColor: "#e56b6f", borderWidth: 2.2 }, zlevel: 1, z: 5,
-      }] : []),
       ...(neighbors.length ? [{
         name: "Selected neighbors", type: "scatter" as const,
         data: neighbors.map(({ point }) => [point.x, point.y]), symbolSize: 18,

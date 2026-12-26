@@ -870,11 +870,11 @@ function App() {
         return [p.x, p.y, p.label, pred, score];
       });
     } else if (algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2) {
-      headers = [xLabel, yLabel, "actual_label", "predicted_label", "p_positive"];
+      headers = [xLabel, yLabel, "actual_label", "predicted_label", "p_positive", "threshold"];
       rows = classPoints.map((p) => {
         const prob = sigmoid(logisticSnapshot.w1 * p.x + logisticSnapshot.w2 * p.y + logisticSnapshot.bias);
-        const pred = prob >= 0.5 ? displayClasses[1] : displayClasses[0];
-        return [p.x, p.y, p.label, pred, prob];
+        const pred = prob >= logisticThreshold ? displayClasses[1] : displayClasses[0];
+        return [p.x, p.y, p.label, pred, prob, logisticThreshold];
       });
     } else if (algorithm === "dbscan" && dbscanResult) {
       headers = [xLabel, yLabel, "cluster", "role"];
@@ -1499,7 +1499,8 @@ function App() {
               {algorithm === "centroid" && <span>◆ Class center · ▲ Query</span>}
               {algorithm === "naive-bayes" && <span>◆ Class mean · ▲ Query</span>}
               {algorithm === "decision-tree" && <span>┈ Split rule · ▲ Query</span>}
-              {algorithm === "logistic" && <span>┈ 50% boundary · ▲ Query</span>}
+              {algorithm === "logistic" && <span>┈ {Math.round(logisticThreshold * 100)}% boundary · ▲ Query</span>}
+              {algorithm === "perceptron" && <span>┈ Decision boundary · ▲ Query</span>}
             </div>}
             {(isClassification || (algorithm === "logistic" && logisticSnapshot) || (algorithm === "perceptron" && perceptronSnapshot)) && !selectionError && <div className="region-controls">
               <span>Click anywhere on the chart to query a point. Tinted cells sample predicted classes.</span>
@@ -1569,12 +1570,16 @@ function App() {
               <strong>{perceptronSnapshot ? `${perceptronSnapshot.mistakes} ${perceptronSnapshot.mistakes === 1 ? "mistake" : "mistakes"} · ${format(perceptronSnapshot.accuracy * 100, 1)}% accuracy` : "Need 2 classes"}</strong>
               <span className="epoch-chip">{perceptronSnapshot ? `Epoch ${perceptronSnapshot.epoch}` : "No run"}</span>
             </div> : algorithm === "logistic" ? <div className="equation-strip">
-              <span>50% boundary</span>
+              <span>{Math.round(logisticThreshold * 100)}% boundary</span>
               <strong>
                 {logisticSnapshot
                   ? logisticSnapshot.w1 === 0 && logisticSnapshot.w2 === 0
                     ? "P = 0.50 everywhere (untrained)"
-                    : `${format(logisticSnapshot.w1, 3)}x ${logisticSnapshot.w2 < 0 ? "−" : "+"} ${format(Math.abs(logisticSnapshot.w2), 3)}y ${logisticSnapshot.bias < 0 ? "−" : "+"} ${format(Math.abs(logisticSnapshot.bias), 3)} = 0`
+                    : (() => {
+                        const tLogit = Math.log(logisticThreshold / (1 - logisticThreshold));
+                        const shiftedBias = logisticSnapshot.bias - tLogit;
+                        return `${format(logisticSnapshot.w1, 3)}x ${logisticSnapshot.w2 < 0 ? "−" : "+"} ${format(Math.abs(logisticSnapshot.w2), 3)}y ${shiftedBias < 0 ? "−" : "+"} ${format(Math.abs(shiftedBias), 3)} = 0`;
+                      })()
                   : "Train to see a boundary"}
               </strong>
               <span className="epoch-chip">
@@ -2496,9 +2501,11 @@ function App() {
                     aria-label="Training timeline"
                     aria-valuetext={algorithm === "kmeans"
                       ? `Iteration ${clusterSnapshot?.iteration ?? 0} of ${clusterTraining?.total_iterations ?? maxIterations}`
-                      : algorithm === "logistic"
-                        ? `Epoch ${logisticSnapshot?.epoch ?? 0} of ${logisticTraining?.total_epochs ?? logisticEpochs}`
-                        : `Epoch ${snapshot?.epoch ?? 0} of ${training?.total_epochs ?? epochs}`}
+                      : algorithm === "perceptron"
+                        ? `Epoch ${perceptronSnapshot?.epoch ?? 0} of ${perceptronTraining?.total_epochs ?? perceptronMaxEpochs}`
+                        : algorithm === "logistic"
+                          ? `Epoch ${logisticSnapshot?.epoch ?? 0} of ${logisticTraining?.total_epochs ?? logisticEpochs}`
+                          : `Epoch ${snapshot?.epoch ?? 0} of ${training?.total_epochs ?? epochs}`}
                     min={0}
                     max={Math.max(0, (playback?.snapshots.length ?? 1) - 1)}
                     value={index}
