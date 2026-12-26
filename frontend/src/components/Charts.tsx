@@ -153,7 +153,13 @@ export function RegressionChart({
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const p = params as { seriesName: string; value: [number, number] };
-        return `${p.seriesName}<br/>${xLabel}: <b>${fmt(p.value[0])}</b><br/>${yLabel}: <b>${fmt(p.value[1])}</b>`;
+        const base = `${escapeHtml(p.seriesName)}<br/>${escapeHtml(xLabel)}: <b>${fmt(p.value[0])}</b><br/>${escapeHtml(yLabel)}: <b>${fmt(p.value[1])}</b>`;
+        if (snapshot && p.seriesName === "Data points") {
+          const pred = snapshot.slope * p.value[0] + snapshot.intercept;
+          const err = p.value[1] - pred;
+          return `${base}<br/>Predicted: <b>${fmt(pred)}</b><br/>Residual: <b>${err > 0 ? "+" : ""}${fmt(err)}</b>`;
+        }
+        return base;
       },
     },
     xAxis: {
