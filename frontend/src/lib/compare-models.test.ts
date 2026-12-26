@@ -14,6 +14,7 @@ describe("compareClassifiers", () => {
     const rows = compareClassifiers(points, ["A", "B"], 3, 2);
     expect(rows).toHaveLength(4);
     expect(rows.every((row) => row.accuracy === 1)).toBe(true);
+    expect(rows.every((row) => row.isBest && row.deltaVsBest === 0)).toBe(true);
     expect(rows.find((row) => row.id === "knn-class")?.setting).toBe("K = 3");
     expect(rows.find((row) => row.id === "decision-tree")?.setting).toBe("Depth 2");
 
@@ -42,6 +43,9 @@ describe("compareClassifiers", () => {
     expect(rows.length).toBeGreaterThanOrEqual(4);
     expect(rows[0].key).toMatch(/^polynomial-/);
     expect(rows[0].rmse).toBeLessThan(1e-3);
+    expect(rows[0].isBest).toBe(true);
+    expect(rows[0].deltaVsBest).toBe(0);
+    expect(rows[rows.length - 1].deltaVsBest).toBeGreaterThan(0);
 
     const weighted = compareRegressors(quad, "distance");
     expect(weighted.find((row) => row.key === "knn-3")?.setting).toBe("K = 3 (1/d)");

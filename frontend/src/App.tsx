@@ -2419,7 +2419,7 @@ function App() {
             </div>
             <div className="comparison-scroll">
               <table className="comparison-table" aria-label="Classifier comparison benchmark">
-                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">Correct</th><th scope="col">CV accuracy</th></tr></thead>
+                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">Correct</th><th scope="col">CV accuracy</th><th scope="col">Δ vs best</th></tr></thead>
                 <tbody>
                   {classifierBenchmarks.map((row) => (
                     <tr key={row.id}>
@@ -2434,10 +2434,12 @@ function App() {
                         >
                           {row.name}
                         </button>
+                        {row.isBest && <span className="closest-badge" style={{ marginLeft: 6 }}>Best</span>}
                       </th>
                       <td>{row.setting}</td>
                       <td>{row.correct}/{row.evaluated}</td>
                       <td>{format(row.accuracy * 100, 1)}%</td>
+                      <td>{row.isBest ? "—" : `${format(row.deltaVsBest * 100, 1)} pts`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -3160,7 +3162,7 @@ function App() {
             </div>
             <div className="comparison-scroll">
               <table className="comparison-table" aria-label="Regressor comparison benchmark">
-                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">CV RMSE</th><th scope="col">CV MAE</th><th scope="col">CV R²</th></tr></thead>
+                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">CV RMSE</th><th scope="col">Δ vs best</th><th scope="col">CV MAE</th><th scope="col">CV R²</th></tr></thead>
                 <tbody>
                   {regressorBenchmarks.map((row) => {
                     const isCurrent =
@@ -3183,9 +3185,11 @@ function App() {
                           >
                             {row.name}
                           </button>
+                          {row.isBest && <span className="closest-badge" style={{ marginLeft: 6 }}>Best</span>}
                         </th>
                         <td>{row.setting}</td>
                         <td>{format(row.rmse)}</td>
+                        <td>{row.isBest ? "—" : `+${format(row.deltaVsBest)}`}</td>
                         <td>{format(row.mae)}</td>
                         <td>{format(row.r2, 3)}</td>
                       </tr>

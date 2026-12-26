@@ -12,6 +12,8 @@ export type ClassifierBenchmark = {
   accuracy: number;
   correct: number;
   evaluated: number;
+  isBest: boolean;
+  deltaVsBest: number;
 };
 
 const CLASSIFIER_SPECS: { id: Classifier; name: string; param: number; setting: string }[] = [
@@ -48,9 +50,17 @@ export function compareClassifiers(
       accuracy: result.accuracy,
       correct: result.correct,
       evaluated: result.evaluated,
+      isBest: false,
+      deltaVsBest: 0,
     });
   }
-  return rows.sort((a, b) => b.accuracy - a.accuracy || a.name.localeCompare(b.name));
+  rows.sort((a, b) => b.accuracy - a.accuracy || a.name.localeCompare(b.name));
+  const bestAcc = rows[0]?.accuracy ?? 0;
+  return rows.map((row) => ({
+    ...row,
+    isBest: Math.abs(row.accuracy - bestAcc) < 1e-9,
+    deltaVsBest: row.accuracy - bestAcc,
+  }));
 }
 
 export type RegressorBenchmark = {
@@ -62,6 +72,8 @@ export type RegressorBenchmark = {
   rmse: number;
   mae: number;
   r2: number | null;
+  isBest: boolean;
+  deltaVsBest: number;
 };
 
 function evalPolyCv(points: Point[], degree: number): { rmse: number; mae: number; r2: number | null } | null {
@@ -116,6 +128,8 @@ export function compareRegressors(
         name,
         setting,
         ...result,
+        isBest: false,
+        deltaVsBest: 0,
       });
     }
   }
@@ -132,9 +146,17 @@ export function compareRegressors(
         rmse: result.rmse,
         mae: result.mae,
         r2: result.r2,
+        isBest: false,
+        deltaVsBest: 0,
       });
     }
   }
 
-  return rows.sort((a, b) => a.rmse - b.rmse);
+  rows.sort((a, b) => a.rmse - b.rmse);
+  const bestRmse = rows[0]?.rmse ?? 0;
+  return rows.map((row) => ({
+    ...row,
+    isBest: Math.abs(row.rmse - bestRmse) < 1e-9,
+    deltaVsBest: row.rmse - bestRmse,
+  }));
 }
