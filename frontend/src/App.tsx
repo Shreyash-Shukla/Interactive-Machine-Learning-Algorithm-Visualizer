@@ -1732,6 +1732,18 @@ function App() {
                 <strong>{polyPrediction !== null && Number.isFinite(polyPrediction) ? format(polyPrediction) : "—"}</strong>
               </div>
             </div>
+            {polyModel && linearX !== null && Number.isFinite(linearX) && points.length > 0 && (() => {
+              const minX = Math.min(...points.map((p) => p.x));
+              const maxX = Math.max(...points.map((p) => p.x));
+              if (linearX >= minX && linearX <= maxX) return null;
+              return (
+                <div className="convergence-strip" role="status" aria-live="polite">
+                  <span className="overfit-chip">
+                    Extrapolating outside [{format(minX)}, {format(maxX)}] — degree {polyModel.degree} polynomials can diverge sharply beyond training data.
+                  </span>
+                </div>
+              );
+            })()}
             {polySweep.length > 0 && (
               <>
                 <PolynomialSweepChart rows={polySweep} activeDegree={polyDegree} onSelect={setPolyDegree} />
