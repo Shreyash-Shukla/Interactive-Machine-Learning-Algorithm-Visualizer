@@ -170,6 +170,7 @@ function App() {
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
   const [copiedStats, setCopiedStats] = useState(false);
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
+  const [copiedCentroids, setCopiedCentroids] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2152,20 +2153,29 @@ function App() {
               <span>Scaled Euclidean distance from ({format(classQuery.x)}, {format(classQuery.y)}) to each class mean</span>
             </div></div>
             <div className="neighbor-head"><span>Class center</span><span>Mean (X, Y)</span><span>Scaled distance</span></div>
-            <ol className="neighbor-rows">{centroidResult.distances.map((row, rank) => <li key={row.label}>
-              <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
-                <div className="centroid-label-cell">
-                  <div className="centroid-identity">
-                    <i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
-                    <strong>{row.label}</strong>
-                    {rank === 0 && <span className="closest-badge">Closest</span>}
+            <ol className="neighbor-rows">{centroidResult.distances.map((row, rank) => {
+              const dxSq = row.scaledDeltaX * row.scaledDeltaX;
+              const dySq = row.scaledDeltaY * row.scaledDeltaY;
+              const totalSq = dxSq + dySq;
+              const xShare = totalSq > 0 ? Math.round((dxSq / totalSq) * 100) : 0;
+              const yShare = totalSq > 0 ? 100 - xShare : 0;
+              return (
+              <li key={row.label}>
+                <div className="neighbor-primary"><span className="neighbor-rank">{rank + 1}.</span>
+                  <div className="centroid-label-cell">
+                    <div className="centroid-identity">
+                      <i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
+                      <strong>{row.label}</strong>
+                      {rank === 0 && <span className="closest-badge">Closest</span>}
+                    </div>
+                    <small>{row.count} examples{totalSq > 0 ? ` · ${xLabel} ${xShare}% / ${yLabel} ${yShare}% of d²` : ""}</small>
                   </div>
-                  <small>{row.count} examples</small>
                 </div>
-              </div>
-              <div className="neighbor-value"><small>Mean (X, Y)</small><strong>({format(row.x)}, {format(row.y)})</strong></div>
-              <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
-            </li>)}</ol>
+                <div className="neighbor-value"><small>Mean (X, Y)</small><strong>({format(row.x)}, {format(row.y)})</strong></div>
+                <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
+              </li>
+              );
+            })}</ol>
             <p className="neighbor-foot">Predicted {centroidResult.prediction} ({format(centroidResult.distances[0].distance, 4)} scaled units away). Each axis is divided by its training range before computing Euclidean distance.</p>
             {centroidResult.distances.length >= 2 && (() => {
               const d1 = centroidResult.distances[0].distance;
@@ -2209,12 +2219,32 @@ function App() {
                     <h3>Pairwise class center distances</h3>
                     <span>Scaled Euclidean distance between class means in range-normalized feature space.</span>
                   </div></div>
-                  {pairInfo.closestPair && (
-                    <span className="class-balance-chip" aria-live="polite">
-                      <strong>Closest pair</strong>
-                      <span>{pairInfo.closestPair.a} ↔ {pairInfo.closestPair.b} ({format(pairInfo.closestPair.distance, 3)})</span>
-                    </span>
-                  )}
+                  <div className="panel-head-actions">
+                    {pairInfo.closestPair && (
+                      <span className="class-balance-chip" aria-live="polite">
+                        <strong>Closest pair</strong>
+                        <span>{pairInfo.closestPair.a} ↔ {pairInfo.closestPair.b} ({format(pairInfo.closestPair.distance, 3)})</span>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["class", "count", `mean_${xLabel}`, `mean_${yLabel}`],
+                          centroids.map((c) => [c.label, c.count, c.x.toFixed(4), c.y.toFixed(4)]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedCentroids(true);
+                            window.setTimeout(() => setCopiedCentroids(false), 1800);
+                          })
+                          .catch(() => setError("Could not copy class centers in this browser."));
+                      }}
+                    >
+                      {copiedCentroids ? "Copied!" : "Copy centers"}
+                    </button>
+                  </div>
                 </div>
                 <div className="comparison-scroll">
                   <table className="confusion-table" aria-label="Pairwise class centroid distances">
