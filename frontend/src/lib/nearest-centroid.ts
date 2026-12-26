@@ -61,3 +61,30 @@ export function classifyCentroid(points: LabeledPoint[], query: Point): {
   // Map insertion order resolves an exact tie by first class seen in the data.
   return { prediction: distances[0].label, centroids, distances };
 }
+
+export type CentroidDistanceMatrix = {
+  labels: string[];
+  matrix: number[][];
+  closestPair: { a: string; b: string; distance: number } | null;
+};
+
+/** Compute pairwise scaled Euclidean distances between fitted class centroids. */
+export function centroidDistanceMatrix(points: LabeledPoint[]): CentroidDistanceMatrix {
+  const centroids = fitCentroids(points);
+  const scaleX = Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x)) || 1;
+  const scaleY = Math.max(...points.map((p) => p.y)) - Math.min(...points.map((p) => p.y)) || 1;
+  const labels = centroids.map((c) => c.label);
+  const matrix: number[][] = centroids.map((a) =>
+    centroids.map((b) => Math.hypot((a.x - b.x) / scaleX, (a.y - b.y) / scaleY)),
+  );
+  let closestPair: CentroidDistanceMatrix["closestPair"] = null;
+  for (let i = 0; i < centroids.length; i += 1) {
+    for (let j = i + 1; j < centroids.length; j += 1) {
+      const distance = matrix[i][j];
+      if (!closestPair || distance < closestPair.distance) {
+        closestPair = { a: labels[i], b: labels[j], distance };
+      }
+    }
+  }
+  return { labels, matrix, closestPair };
+}

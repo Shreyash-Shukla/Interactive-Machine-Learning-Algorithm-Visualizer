@@ -31,7 +31,7 @@ import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
 import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateClassificationSelection, validateSelection } from "./lib/dataset";
 import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn";
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
-import { classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
+import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid } from "./lib/logistic";
 import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
@@ -2072,6 +2072,48 @@ function App() {
               );
             })()}
           </section>}
+
+          {algorithm === "centroid" && !selectionError && centroids.length >= 2 && (() => {
+            const pairInfo = centroidDistanceMatrix(classPoints);
+            return (
+              <section className="panel centroid-details">
+                <div className="panel-head-row">
+                  <div className="panel-title"><div>
+                    <h3>Pairwise class center distances</h3>
+                    <span>Scaled Euclidean distance between class means in range-normalized feature space.</span>
+                  </div></div>
+                  {pairInfo.closestPair && (
+                    <span className="class-balance-chip" aria-live="polite">
+                      <strong>Closest pair</strong>
+                      <span>{pairInfo.closestPair.a} ↔ {pairInfo.closestPair.b} ({format(pairInfo.closestPair.distance, 3)})</span>
+                    </span>
+                  )}
+                </div>
+                <div className="comparison-scroll">
+                  <table className="confusion-table" aria-label="Pairwise class centroid distances">
+                    <thead>
+                      <tr>
+                        <th scope="col">Class</th>
+                        {pairInfo.labels.map((label) => <th scope="col" key={label}>{label}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pairInfo.labels.map((rowLabel, i) => (
+                        <tr key={rowLabel}>
+                          <th scope="row">{rowLabel}</th>
+                          {pairInfo.matrix[i].map((dist, j) => (
+                            <td key={pairInfo.labels[j]} className={i === j ? "is-zero" : ""}>
+                              {i === j ? "0" : format(dist, 3)}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            );
+          })()}
 
           {algorithm === "naive-bayes" && naiveBayesModel && <section className="panel bayes-curves-panel">
             <div className="panel-title"><div><h3>Learned Gaussian distributions</h3>

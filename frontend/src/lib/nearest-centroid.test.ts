@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyCentroid, fitCentroids } from "./nearest-centroid";
+import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./nearest-centroid";
 
 describe("nearest centroid classification", () => {
   const points = [
@@ -38,5 +38,17 @@ describe("nearest centroid classification", () => {
     expect(classifyCentroid(points, { x: 5, y: 1 }).prediction).toBe("A");
     expect(() => classifyCentroid(points, { x: Infinity, y: 0 })).toThrow(/finite/);
     expect(() => fitCentroids(points.slice(0, 2))).toThrow(/two to eight/);
+  });
+
+  it("computes symmetric pairwise scaled distances between class centroids", () => {
+    const result = centroidDistanceMatrix(points);
+    expect(result.labels).toEqual(["A", "B"]);
+    expect(result.matrix[0][0]).toBe(0);
+    expect(result.matrix[1][1]).toBe(0);
+    expect(result.matrix[0][1]).toBeCloseTo(0.8, 6);
+    expect(result.matrix[1][0]).toBeCloseTo(0.8, 6);
+    expect(result.closestPair?.a).toBe("A");
+    expect(result.closestPair?.b).toBe("B");
+    expect(result.closestPair?.distance).toBeCloseTo(0.8, 6);
   });
 });
