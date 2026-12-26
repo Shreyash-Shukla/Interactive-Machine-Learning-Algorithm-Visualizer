@@ -440,6 +440,18 @@ function App() {
       : null),
     [isClassification, selectionError, classPoints, classes, algorithm, treeParam, knnWeighting],
   );
+  const knnAlternateEval = useMemo(
+    () => (algorithm === "knn-class" && !selectionError
+      ? evaluateClassifier(
+          classPoints,
+          classes.slice(0, 8),
+          "knn-class",
+          neighbors,
+          knnWeighting === "uniform" ? "distance" : "uniform",
+        )
+      : null),
+    [algorithm, selectionError, classPoints, classes, neighbors, knnWeighting],
+  );
   const hyperparameterSweep = useMemo(
     () => ((algorithm === "knn-class" || algorithm === "decision-tree") && !selectionError
       ? sweepHyperparameter(
@@ -2528,11 +2540,41 @@ function App() {
             </div>
           </section>}
 
-          {hyperparameterSweep && hyperparameterSweep.length > 1 && <section className="panel sweep-panel">
-            <div className="panel-title"><div>
-              <h3>{algorithm === "knn-class" ? "Accuracy across K values" : "Accuracy across tree depths"}</h3>
-              <span>Held-out cross-validation score for each setting. Click a bar or chip to switch directly.</span>
-            </div></div>
+          {hyperparameterSweep && hyperparameterSweep.length > 1 && (() => {
+            const bestItem = hyperparameterSweep.reduce((best, item) => (item.accuracy > best.accuracy ? item : best), hyperparameterSweep[0]);
+            const altLabel = knnWeighting === "uniform" ? "1/d" : "uniform";
+            const weightDelta = algorithm === "knn-class" && classifierEval && knnAlternateEval
+              ? (knnAlternateEval.accuracy - classifierEval.accuracy) * 100
+              : null;
+            return (
+          <section className="panel sweep-panel">
+            <div className="panel-head-row">
+              <div className="panel-title"><div>
+                <h3>{algorithm === "knn-class" ? "Accuracy across K values" : "Accuracy across tree depths"}</h3>
+                <span>Held-out cross-validation score for each setting. Click a bar or chip to switch directly.</span>
+              </div></div>
+              <div className="panel-head-actions">
+                {weightDelta !== null && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    title={`Switch to ${altLabel} weighting at K=${neighbors}`}
+                    onClick={() => setKnnWeighting((prev) => (prev === "uniform" ? "distance" : "uniform"))}
+                  >
+                    {altLabel}: {weightDelta > 0 ? "+" : ""}{format(weightDelta, 1)} pts
+                  </button>
+                )}
+                {algorithm === "knn-class" && bestItem && bestItem.value !== treeParam && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => setNeighbors(bestItem.value)}
+                  >
+                    Best CV: K = {bestItem.value} ({format(bestItem.accuracy * 100, 1)}%)
+                  </button>
+                )}
+              </div>
+            </div>
             <HyperparameterChart
               scores={hyperparameterSweep}
               activeValue={treeParam}
@@ -2542,7 +2584,9 @@ function App() {
                 else setTreeDepth(value);
               }}
             />
-          </section>}
+          </section>
+            );
+          })()}
           {classifierBenchmarks.length > 0 && <section className="panel comparison-panel">
             <div className="panel-head-row">
               <div className="panel-title"><div>
