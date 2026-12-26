@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { LineChart } from "echarts/charts";
@@ -26,6 +27,7 @@ function SingleDensityChart({
   label,
   values,
   queryValue,
+  showMeans,
 }: {
   classes: readonly NaiveBayesClassStats[];
   classOrder: readonly string[];
@@ -33,6 +35,7 @@ function SingleDensityChart({
   label: string;
   values: readonly number[];
   queryValue: number | null;
+  showMeans: boolean;
 }) {
   const palette = useChartPalette();
   const sample = gaussianCurveSamples(classes, feature, values, queryValue, 96);
@@ -47,7 +50,7 @@ function SingleDensityChart({
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = (params as { seriesName: string; value: [number, number] }[]).filter(
-          (item) => item.seriesName !== "Query",
+          (item) => item.seriesName !== "Query" && !item.seriesName.endsWith(" mean"),
         );
         if (!items.length) return "";
         return `${escapeHtml(label)}: <b>${fmt(items[0].value[0], 2)}</b><br/>${items
@@ -90,6 +93,24 @@ function SingleDensityChart({
           areaStyle: { color, opacity: 0.08 },
         };
       }),
+      ...(showMeans
+        ? classes.map((cls) => {
+            const color = classificationColors[classOrder.indexOf(cls.label) % classificationColors.length];
+            const mean = feature === "x" ? cls.meanX : cls.meanY;
+            return {
+              name: `${cls.label} mean`,
+              type: "line" as const,
+              data: [
+                [mean, 0],
+                [mean, sample.maxDensity * 1.04],
+              ],
+              showSymbol: false,
+              silent: true,
+              lineStyle: { color, width: 1.2, type: "dotted" as const, opacity: 0.78 },
+              z: 4,
+            };
+          })
+        : []),
       ...(queryValue !== null && Number.isFinite(queryValue)
         ? [
             {
@@ -134,24 +155,36 @@ export function BayesDensityCharts({
   yLabel: string;
   query: { x: number; y: number } | null;
 }) {
+  const [showMeans, setShowMeans] = useState(false);
   return (
-    <div className="density-grid">
-      <SingleDensityChart
-        classes={classes}
-        classOrder={classOrder}
-        feature="x"
-        label={xLabel}
-        values={xValues}
-        queryValue={query?.x ?? null}
-      />
-      <SingleDensityChart
-        classes={classes}
-        classOrder={classOrder}
-        feature="y"
-        label={yLabel}
-        values={yValues}
-        queryValue={query?.y ?? null}
-      />
+    <div>
+      <div className="panel-head-row" style={{ marginTop: 8, alignItems: "center" }}>
+        <span className="field-label" style={{ margin: 0 }}>Mean lines (μ)</span>
+        <div className="segmented-toggle" role="group" aria-label="Show class mean reference lines">
+          <button type="button" aria-pressed={!showMeans} className={!showMeans ? "is-active" : ""} onClick={() => setShowMeans(false)}>Hide</button>
+          <button type="button" aria-pressed={showMeans} className={showMeans ? "is-active" : ""} onClick={() => setShowMeans(true)}>Show μ</button>
+        </div>
+      </div>
+      <div className="density-grid">
+        <SingleDensityChart
+          classes={classes}
+          classOrder={classOrder}
+          feature="x"
+          label={xLabel}
+          values={xValues}
+          queryValue={query?.x ?? null}
+          showMeans={showMeans}
+        />
+        <SingleDensityChart
+          classes={classes}
+          classOrder={classOrder}
+          feature="y"
+          label={yLabel}
+          values={yValues}
+          queryValue={query?.y ?? null}
+          showMeans={showMeans}
+        />
+      </div>
     </div>
   );
 }
