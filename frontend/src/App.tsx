@@ -164,6 +164,7 @@ function App() {
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
+  const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2289,10 +2290,36 @@ function App() {
             />
           </section>}
           {classifierBenchmarks.length > 0 && <section className="panel comparison-panel">
-            <div className="panel-title"><div>
-              <h3>Compare all classifiers</h3>
-              <span>Held-out cross-validation accuracy on the active dataset · click a model to switch.</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div>
+                <h3>Compare all classifiers</h3>
+                <span>Held-out cross-validation accuracy on the active dataset · click a model to switch.</span>
+              </div></div>
+              <button
+                type="button"
+                className="ghost export-button"
+                onClick={() => {
+                  const csv = serializeCsv(
+                    ["model", "setting", "correct", "evaluated", "cv_accuracy"],
+                    classifierBenchmarks.map((row) => [
+                      row.name,
+                      row.setting,
+                      row.correct,
+                      row.evaluated,
+                      row.accuracy.toFixed(4),
+                    ]),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedBenchmark("clf");
+                      window.setTimeout(() => setCopiedBenchmark((prev) => (prev === "clf" ? null : prev)), 1800);
+                    })
+                    .catch(() => setError("Could not copy benchmark table in this browser."));
+                }}
+              >
+                {copiedBenchmark === "clf" ? <Check size={14} /> : <Copy size={14} />} {copiedBenchmark === "clf" ? "Copied" : "Copy CSV"}
+              </button>
+            </div>
             <div className="comparison-scroll">
               <table className="comparison-table" aria-label="Classifier comparison benchmark">
                 <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">Correct</th><th scope="col">CV accuracy</th></tr></thead>
@@ -2954,10 +2981,36 @@ function App() {
             );
           })()}
           {regressorBenchmarks.length > 0 && <section className="panel comparison-panel">
-            <div className="panel-title"><div>
-              <h3>Compare regressors</h3>
-              <span>Held-out cross-validation error across linear, polynomial, and KNN models · click a model to switch.</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div>
+                <h3>Compare regressors</h3>
+                <span>Held-out cross-validation error across linear, polynomial, and KNN models · click a model to switch.</span>
+              </div></div>
+              <button
+                type="button"
+                className="ghost export-button"
+                onClick={() => {
+                  const csv = serializeCsv(
+                    ["model", "setting", "cv_rmse", "cv_mae", "cv_r2"],
+                    regressorBenchmarks.map((row) => [
+                      row.name,
+                      row.setting,
+                      row.rmse.toFixed(4),
+                      row.mae.toFixed(4),
+                      row.r2 === null ? "" : row.r2.toFixed(4),
+                    ]),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedBenchmark("reg");
+                      window.setTimeout(() => setCopiedBenchmark((prev) => (prev === "reg" ? null : prev)), 1800);
+                    })
+                    .catch(() => setError("Could not copy benchmark table in this browser."));
+                }}
+              >
+                {copiedBenchmark === "reg" ? <Check size={14} /> : <Copy size={14} />} {copiedBenchmark === "reg" ? "Copied" : "Copy CSV"}
+              </button>
+            </div>
             <div className="comparison-scroll">
               <table className="comparison-table" aria-label="Regressor comparison benchmark">
                 <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">CV RMSE</th><th scope="col">CV MAE</th><th scope="col">CV R²</th></tr></thead>
