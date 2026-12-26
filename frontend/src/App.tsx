@@ -1942,7 +1942,7 @@ function App() {
             {algorithm === "centroid" && <p className="side-hint">The diamonds show class centers. The closest center determines the prediction; exact ties use the first class in the data. No training epochs are needed.</p>}
             {algorithm === "naive-bayes" && <p className="side-hint">Diamonds mark class feature means. The normal distribution evaluates likelihood for each class, multiplied by prior probability. No backend request is needed.</p>}
             {algorithm === "decision-tree" && <p className="side-hint">Dashed lines show learned split thresholds inside their parent regions. Higher depth fits finer boxes but can overfit small samples.</p>}
-            {algorithm === "logistic" && <p className="side-hint">The dashed line marks P = 0.50 (logit z = 0). Move the training timeline to see how probabilities evolve over epochs.</p>}
+            {algorithm === "logistic" && <p className="side-hint">The dashed line marks P = {logisticThreshold.toFixed(2)} (logit z = {format(Math.log(logisticThreshold / (1 - logisticThreshold)), 2)}). Move the training timeline to see how probabilities evolve over epochs.</p>}
             {algorithm === "knn-class" && <p className="side-hint">Distance uses both features, scaled to their training ranges. No backend request is needed.</p>}
           </section>}
 
@@ -2839,7 +2839,7 @@ function App() {
           </div>}
           {algorithm === "logistic" && logisticSnapshot && displayClasses.length === 2 && <section className="panel sigmoid-panel">
             <div className="panel-title"><div><h3>Sigmoid probability curve</h3>
-              <span>Epoch {logisticSnapshot.epoch} · points plotted by logit z against P({displayClasses[1]}){logisticPrediction ? " · triangle marks your query" : ""}.</span>
+              <span>Epoch {logisticSnapshot.epoch} · threshold P = {logisticThreshold.toFixed(2)} · points plotted by logit z against P({displayClasses[1]}){logisticPrediction ? " · triangle marks your query" : ""}.</span>
             </div></div>
             <SigmoidChart
               snapshot={logisticSnapshot}
