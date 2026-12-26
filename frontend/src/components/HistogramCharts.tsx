@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { BarChart } from "echarts/charts";
@@ -12,9 +13,17 @@ echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
-function SingleHistogram({ values, label }: { values: readonly number[]; label: string }) {
+function SingleHistogram({
+  values,
+  label,
+  binCount,
+}: {
+  values: readonly number[];
+  label: string;
+  binCount?: number;
+}) {
   const palette = useChartPalette();
-  const bins = computeHistogram(values);
+  const bins = computeHistogram(values, binCount);
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -60,11 +69,18 @@ function SingleHistogram({ values, label }: { values: readonly number[]; label: 
 
   return (
     <div className="density-chart-item" role="img" aria-label={`Histogram of ${label} across ${bins.length} bins.`}>
-      <div className="density-chart-title">{label} distribution</div>
+      <div className="density-chart-title">{label} distribution ({bins.length} bins)</div>
       <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: 155, width: "100%" }} />
     </div>
   );
 }
+
+const BIN_OPTIONS: { label: string; value: number | undefined }[] = [
+  { label: "Auto", value: undefined },
+  { label: "6", value: 6 },
+  { label: "10", value: 10 },
+  { label: "14", value: 14 },
+];
 
 export function HistogramCharts({
   xValues,
@@ -77,10 +93,29 @@ export function HistogramCharts({
   xLabel: string;
   yLabel: string;
 }) {
+  const [binCount, setBinCount] = useState<number | undefined>(undefined);
   return (
-    <div className="density-grid">
-      <SingleHistogram values={xValues} label={xLabel} />
-      <SingleHistogram values={yValues} label={yLabel} />
+    <div>
+      <div className="panel-head-row" style={{ marginTop: 8, alignItems: "center" }}>
+        <span className="field-label" style={{ margin: 0 }}>Histogram bins</span>
+        <div className="segmented-toggle" role="group" aria-label="Histogram bin count">
+          {BIN_OPTIONS.map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              aria-pressed={binCount === opt.value}
+              className={binCount === opt.value ? "is-active" : ""}
+              onClick={() => setBinCount(opt.value)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="density-grid">
+        <SingleHistogram values={xValues} label={xLabel} binCount={binCount} />
+        <SingleHistogram values={yValues} label={yLabel} binCount={binCount} />
+      </div>
     </div>
   );
 }
