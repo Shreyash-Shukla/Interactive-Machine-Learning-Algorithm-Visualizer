@@ -3840,14 +3840,14 @@ function App() {
               <div className="summary-stat">
                 <span>{xLabel}</span>
                 <strong>Mean {format(datasetSummary.x.mean)}</strong>
-                <small>Median {format(datasetSummary.x.median)} · IQR {format(datasetSummary.x.iqr)} · SD {format(datasetSummary.x.std)}</small>
-                <small>Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · {describeSkewness(datasetSummary.x.skewness)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>Median {format(datasetSummary.x.median)} · Q1 {format(datasetSummary.x.q1)} / Q3 {format(datasetSummary.x.q3)} · IQR {format(datasetSummary.x.iqr)}</small>
+                <small>SD {format(datasetSummary.x.std)} · Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · {describeSkewness(datasetSummary.x.skewness)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>{yLabel}</span>
                 <strong>Mean {format(datasetSummary.y.mean)}</strong>
-                <small>Median {format(datasetSummary.y.median)} · IQR {format(datasetSummary.y.iqr)} · SD {format(datasetSummary.y.std)}</small>
-                <small>Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · {describeSkewness(datasetSummary.y.skewness)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>Median {format(datasetSummary.y.median)} · Q1 {format(datasetSummary.y.q1)} / Q3 {format(datasetSummary.y.q3)} · IQR {format(datasetSummary.y.iqr)}</small>
+                <small>SD {format(datasetSummary.y.std)} · Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · {describeSkewness(datasetSummary.y.skewness)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>Linear correlation (r)</span>
@@ -3855,16 +3855,34 @@ function App() {
                 <small>{describeCorrelation(datasetSummary.correlation)}{datasetSummary.correlation !== null ? ` · r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}</small>
               </div>
             </div>
-            {datasetSummary.classCounts && <div className="class-balance" aria-label="Class distribution">
-              {datasetSummary.classCounts.map((item) => {
-                const color = classificationColors[displayClasses.indexOf(item.label) % classificationColors.length];
-                return <span className="class-balance-chip" key={item.label}>
-                  <i style={{ backgroundColor: color }} />
-                  <strong>{item.label}</strong>
-                  <span>{item.count} ({format(item.share * 100, 0)}%)</span>
-                </span>;
-              })}
-            </div>}
+            {datasetSummary.classCounts && (
+              <>
+                <div className="cluster-share-wrap" aria-label="Class distribution bar">
+                  <div className="cluster-share-bar">
+                    {datasetSummary.classCounts.map((item) => {
+                      const color = classificationColors[displayClasses.indexOf(item.label) % classificationColors.length];
+                      return (
+                        <span
+                          key={item.label}
+                          title={`${item.label}: ${item.count} points (${format(item.share * 100, 1)}%)`}
+                          style={{ width: `${item.share * 100}%`, backgroundColor: color }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="class-balance" aria-label="Class distribution">
+                  {datasetSummary.classCounts.map((item) => {
+                    const color = classificationColors[displayClasses.indexOf(item.label) % classificationColors.length];
+                    return <span className="class-balance-chip" key={item.label}>
+                      <i style={{ backgroundColor: color }} />
+                      <strong>{item.label}</strong>
+                      <span>{item.count} ({format(item.share * 100, 0)}%)</span>
+                    </span>;
+                  })}
+                </div>
+              </>
+            )}
             {tukeyOutliers.length > 0 && (
               <div className="convergence-strip" aria-label="Flagged Tukey outliers">
                 <span className="overfit-chip">
