@@ -96,3 +96,39 @@ export function trainPerceptron(
     snapshots,
   };
 }
+
+/** Compute binary confusion matrix counts and precision/recall/F1 from true & predicted labels. */
+export function perceptronConfusionMetrics(
+  snapshot: PerceptronSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): {
+  tn: number;
+  fp: number;
+  fn: number;
+  tp: number;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+} {
+  let tn = 0;
+  let fp = 0;
+  let fn = 0;
+  let tp = 0;
+  const posLabel = classes[1];
+  for (const pt of points) {
+    const score = snapshot.w1 * pt.x + snapshot.w2 * pt.y + snapshot.bias;
+    const predPos = score >= 0;
+    const actualPos = pt.label === posLabel;
+    if (actualPos && predPos) tp += 1;
+    else if (!actualPos && predPos) fp += 1;
+    else if (actualPos && !predPos) fn += 1;
+    else tn += 1;
+  }
+  const precision = tp + fp > 0 ? tp / (tp + fp) : null;
+  const recall = tp + fn > 0 ? tp / (tp + fn) : null;
+  const f1 = precision !== null && recall !== null && precision + recall > 0
+    ? (2 * precision * recall) / (precision + recall)
+    : null;
+  return { tn, fp, fn, tp, precision, recall, f1 };
+}

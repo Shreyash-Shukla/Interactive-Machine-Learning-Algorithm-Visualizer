@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trainPerceptron } from "./perceptron";
+import { perceptronConfusionMetrics, trainPerceptron } from "./perceptron";
 
 describe("trainPerceptron", () => {
   it("converges to 0 mistakes on linearly separable binary data", () => {
@@ -18,6 +18,15 @@ describe("trainPerceptron", () => {
     expect(last.mistakes).toBe(0);
     expect(last.accuracy).toBe(1);
     expect(result!.classes).toEqual(["A", "B"]);
+    expect(perceptronConfusionMetrics(last, separable, ["A", "B"])).toEqual({
+      tn: 3,
+      fp: 0,
+      fn: 0,
+      tp: 3,
+      precision: 1,
+      recall: 1,
+      f1: 1,
+    });
   });
 
   it("returns null when class count is not exactly two", () => {

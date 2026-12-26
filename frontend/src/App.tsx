@@ -53,7 +53,7 @@ import { PolynomialChart } from "./components/PolynomialChart";
 import { adjustedR2, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan } from "./lib/dbscan";
-import { trainPerceptron } from "./lib/perceptron";
+import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
@@ -363,6 +363,12 @@ function App() {
       ? logisticConfusionMetrics(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]], logisticThreshold)
       : null),
     [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
+  );
+  const perceptronEval = useMemo(
+    () => (algorithm === "perceptron" && !selectionError && perceptronSnapshot && displayClasses.length === 2
+      ? perceptronConfusionMetrics(perceptronSnapshot, classPoints, [displayClasses[0], displayClasses[1]])
+      : null),
+    [algorithm, selectionError, perceptronSnapshot, classPoints, displayClasses],
   );
   const logisticRoc = useMemo(
     () => (algorithm === "logistic" && !selectionError && logisticSnapshot && displayClasses.length === 2
@@ -1589,7 +1595,13 @@ function App() {
               </span>
             </div> : algorithm === "perceptron" ? <div className="equation-strip">
               <span>Boundary</span>
-              <strong>{perceptronSnapshot ? `${perceptronSnapshot.mistakes} ${perceptronSnapshot.mistakes === 1 ? "mistake" : "mistakes"} · ${format(perceptronSnapshot.accuracy * 100, 1)}% accuracy` : "Need 2 classes"}</strong>
+              <strong>
+                {perceptronSnapshot
+                  ? perceptronSnapshot.w1 === 0 && perceptronSnapshot.w2 === 0
+                    ? "Untrained (w = 0, b = 0)"
+                    : `${format(perceptronSnapshot.w1, 3)}x ${perceptronSnapshot.w2 < 0 ? "−" : "+"} ${format(Math.abs(perceptronSnapshot.w2), 3)}y ${perceptronSnapshot.bias < 0 ? "−" : "+"} ${format(Math.abs(perceptronSnapshot.bias), 3)} = 0`
+                  : "Need 2 classes"}
+              </strong>
               <span className="epoch-chip">{perceptronSnapshot ? `Epoch ${perceptronSnapshot.epoch}` : "No run"}</span>
             </div> : algorithm === "logistic" ? <div className="equation-strip">
               <span>{Math.round(logisticThreshold * 100)}% boundary</span>
@@ -2871,6 +2883,32 @@ function App() {
                 onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
             </section>
           </div>}
+          {algorithm === "perceptron" && perceptronSnapshot && perceptronEval && displayClasses.length === 2 && <section className="panel eval-panel">
+            <div className="eval-head">
+              <div className="panel-title"><div>
+                <h3>Training confusion matrix</h3>
+                <span>At epoch {perceptronSnapshot.epoch} · positive class: {displayClasses[1]} (w·x + b ≥ 0)</span>
+              </div></div>
+              <div className="eval-score" aria-live="polite">
+                <span>F1 score</span>
+                <strong>{perceptronEval.f1 === null ? "—" : `${format(perceptronEval.f1 * 100, 1)}%`}</strong>
+              </div>
+            </div>
+            <div className="dataset-summary-grid">
+              <div className="summary-stat"><span>Precision</span><strong>{perceptronEval.precision === null ? "—" : `${format(perceptronEval.precision * 100, 1)}%`}</strong><small>{perceptronEval.tp} / {perceptronEval.tp + perceptronEval.fp} predicted {displayClasses[1]}</small></div>
+              <div className="summary-stat"><span>Recall</span><strong>{perceptronEval.recall === null ? "—" : `${format(perceptronEval.recall * 100, 1)}%`}</strong><small>{perceptronEval.tp} / {perceptronEval.tp + perceptronEval.fn} actual {displayClasses[1]}</small></div>
+              <div className="summary-stat"><span>F1 score</span><strong>{perceptronEval.f1 === null ? "—" : `${format(perceptronEval.f1 * 100, 1)}%`}</strong><small>Harmonic mean of precision &amp; recall</small></div>
+            </div>
+            <div className="comparison-scroll">
+              <table className="confusion-table" aria-label="Perceptron confusion matrix">
+                <thead><tr><th scope="col">Actual \ Predicted</th><th scope="col">{displayClasses[0]}</th><th scope="col">{displayClasses[1]}</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">{displayClasses[0]}</th><td className="is-diagonal">{perceptronEval.tn}</td><td className={perceptronEval.fp === 0 ? "is-zero" : ""}>{perceptronEval.fp}</td></tr>
+                  <tr><th scope="row">{displayClasses[1]}</th><td className={perceptronEval.fn === 0 ? "is-zero" : ""}>{perceptronEval.fn}</td><td className="is-diagonal">{perceptronEval.tp}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>}
           {algorithm === "logistic" && <div className="bottom-grid">
             <section className="panel metrics-panel">
               <div className="panel-head-row">
