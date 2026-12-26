@@ -2757,6 +2757,42 @@ function App() {
             {scalingStats && scalingStats.stdX > 0 && <p className="optimizer-note">
               Original units: <strong>m = m̃·(σᵧ/σₓ) = {format(snapshot.slope, 3)}</strong> · <strong>b = μᵧ + b̃·σᵧ − m·μₓ = {format(snapshot.intercept, 3)}</strong> (μₓ={format(scalingStats.meanX)}, σₓ={format(scalingStats.stdX)}, μᵧ={format(scalingStats.meanY)}, σᵧ={format(scalingStats.stdY)}).
             </p>}
+            {showOlsReference && olsReference && (
+              <div className="top-residuals">
+                <div className="top-residuals-title">Gradient descent vs closed-form OLS optimum (epoch {snapshot.epoch})</div>
+                <div className="comparison-scroll">
+                  <table className="comparison-table" aria-label="Gradient descent versus OLS optimum">
+                    <thead><tr><th scope="col">Parameter</th><th scope="col">Epoch {snapshot.epoch}</th><th scope="col">OLS optimum</th><th scope="col">Gap</th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Slope (m)</th>
+                        <td>{format(snapshot.slope, 4)}</td>
+                        <td>{format(olsReference.slope, 4)}</td>
+                        <td>{snapshot.slope - olsReference.slope >= 0 ? "+" : ""}{format(snapshot.slope - olsReference.slope, 4)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Intercept (b)</th>
+                        <td>{format(snapshot.intercept, 4)}</td>
+                        <td>{format(olsReference.intercept, 4)}</td>
+                        <td>{snapshot.intercept - olsReference.intercept >= 0 ? "+" : ""}{format(snapshot.intercept - olsReference.intercept, 4)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">MSE</th>
+                        <td>{format(snapshot.mse, 4)}</td>
+                        <td>{format(olsReference.mse, 4)}</td>
+                        <td>+{format(Math.max(0, snapshot.mse - olsReference.mse), 4)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">R²</th>
+                        <td>{format(snapshot.r2, 4)}</td>
+                        <td>{format(olsReference.r2, 4)}</td>
+                        <td>{snapshot.r2 !== null && olsReference.r2 !== null ? format(snapshot.r2 - olsReference.r2, 4) : "—"}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </section>}
           {algorithm === "linear" && <div className="bottom-grid">
             <section className="panel metrics-panel">
@@ -2770,7 +2806,7 @@ function App() {
                 <div className="metric">
                   <span>Mean squared error</span>
                   <strong>{snapshot ? format(snapshot.mse) : "—"}</strong>
-                  <small>Average squared error</small>
+                  <small>{snapshot ? `RMSE ${format(Math.sqrt(Math.max(0, snapshot.mse)))}` : "Average squared error"}</small>
                 </div>
                 <div className="metric">
                   <span>Mean absolute error</span>
