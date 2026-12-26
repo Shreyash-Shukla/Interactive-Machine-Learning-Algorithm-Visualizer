@@ -52,7 +52,7 @@ import { SilhouettePlot } from "./components/SilhouettePlot";
 import { PolynomialChart } from "./components/PolynomialChart";
 import { adjustedR2, diagnosePolynomialFit, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
-import { computeKDistances, runDbscan, suggestDbscanEps } from "./lib/dbscan";
+import { computeKDistances, runDbscan, suggestDbscanEps, summarizeDbscanClusters } from "./lib/dbscan";
 import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
@@ -1859,6 +1859,73 @@ function App() {
               </div>
             )}
             {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} suggestedEps={dbscanSuggestedEps} onSelectEps={setDbscanEps} />}
+            {(() => {
+              const rows = summarizeDbscanClusters(points, dbscanResult);
+              if (!rows.length && dbscanResult.noiseCount === 0) return null;
+              return (
+                <div className="top-residuals">
+                  <div className="panel-head-row" style={{ alignItems: "center" }}>
+                    <div className="top-residuals-title" style={{ margin: 0 }}>Discovered cluster summary</div>
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["cluster", "points", "core", "border", "share", `mean_${xLabel}`, `mean_${yLabel}`],
+                          rows.map((r) => [
+                            `Cluster ${r.clusterId + 1}`,
+                            r.count,
+                            r.coreCount,
+                            r.borderCount,
+                            r.share.toFixed(4),
+                            r.meanX.toFixed(4),
+                            r.meanY.toFixed(4),
+                          ]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedClusters(true);
+                            window.setTimeout(() => setCopiedClusters(false), 1800);
+                          })
+                          .catch(() => setError("Could not copy DBSCAN cluster summary in this browser."));
+                      }}
+                    >
+                      {copiedClusters ? "Copied!" : "Copy clusters"}
+                    </button>
+                  </div>
+                  <div className="comparison-scroll">
+                    <table className="comparison-table" aria-label="DBSCAN cluster summary">
+                      <thead><tr><th scope="col">Group</th><th scope="col">Points</th><th scope="col">Core / border</th><th scope="col">Share</th><th scope="col">Mean ({xLabel}, {yLabel})</th></tr></thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.clusterId}>
+                            <th scope="row">
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                <i style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: classificationColors[r.clusterId % classificationColors.length], display: "inline-block" }} />
+                                Cluster {r.clusterId + 1}
+                              </span>
+                            </th>
+                            <td>{r.count}</td>
+                            <td>{r.coreCount} / {r.borderCount}</td>
+                            <td>{format(r.share * 100, 1)}%</td>
+                            <td>({format(r.meanX)}, {format(r.meanY)})</td>
+                          </tr>
+                        ))}
+                        {dbscanResult.noiseCount > 0 && (
+                          <tr>
+                            <th scope="row">Noise / outliers</th>
+                            <td>{dbscanResult.noiseCount}</td>
+                            <td>—</td>
+                            <td>{format((dbscanResult.noiseCount / (points.length || 1)) * 100, 1)}%</td>
+                            <td>—</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
           </section>}
 
           {algorithm === "polynomial" && <section className="panel prediction-panel">

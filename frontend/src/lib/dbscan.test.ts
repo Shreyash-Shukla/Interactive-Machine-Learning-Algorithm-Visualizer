@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeKDistances, runDbscan, suggestDbscanEps } from "./dbscan";
+import { computeKDistances, runDbscan, suggestDbscanEps, summarizeDbscanClusters } from "./dbscan";
 
 describe("runDbscan", () => {
   it("identifies dense clusters and flags isolated outliers as noise", () => {
@@ -46,5 +46,21 @@ describe("runDbscan", () => {
     expect(suggested).not.toBeNull();
     expect(suggested!).toBeGreaterThanOrEqual(0.1);
     expect(suggested!).toBeLessThanOrEqual(0.3);
+  });
+
+  it("summarizes discovered clusters with core/border counts, share, and mean centers", () => {
+    const points = [
+      { x: 0, y: 0 }, { x: 0.2, y: 0.2 }, { x: 0.1, y: 0.1 },
+      { x: 10, y: 10 },
+    ];
+    const res = runDbscan(points, 0.3, 3);
+    const summary = summarizeDbscanClusters(points, res);
+    expect(summary).toHaveLength(1);
+    expect(summary[0].count).toBe(3);
+    expect(summary[0].coreCount).toBe(3);
+    expect(summary[0].borderCount).toBe(0);
+    expect(summary[0].share).toBeCloseTo(0.75, 10);
+    expect(summary[0].meanX).toBeCloseTo(0.1, 10);
+    expect(summary[0].meanY).toBeCloseTo(0.1, 10);
   });
 });

@@ -162,3 +162,48 @@ export function suggestDbscanEps(kDistances: readonly number[]): number | null {
   if (bestDist <= 0.03) return null;
   return Number((Math.round(Math.min(1, Math.max(0.1, bestVal)) * 20) / 20).toFixed(2));
 }
+
+export type DbscanClusterSummary = {
+  clusterId: number;
+  count: number;
+  coreCount: number;
+  borderCount: number;
+  share: number;
+  meanX: number;
+  meanY: number;
+};
+
+/** Summarize membership, core/border counts, share, and mean center for each discovered DBSCAN cluster. */
+export function summarizeDbscanClusters(
+  points: readonly Point[],
+  result: DbscanResult,
+): DbscanClusterSummary[] {
+  const total = points.length || 1;
+  const rows: DbscanClusterSummary[] = Array.from({ length: result.clusterCount }, (_, id) => ({
+    clusterId: id,
+    count: 0,
+    coreCount: 0,
+    borderCount: 0,
+    share: 0,
+    meanX: 0,
+    meanY: 0,
+  }));
+  for (let i = 0; i < points.length; i += 1) {
+    const label = result.labels[i];
+    if (label < 0 || label >= rows.length) continue;
+    const row = rows[label];
+    row.count += 1;
+    if (result.roles[i] === "core") row.coreCount += 1;
+    else if (result.roles[i] === "border") row.borderCount += 1;
+    row.meanX += points[i].x;
+    row.meanY += points[i].y;
+  }
+  for (const row of rows) {
+    if (row.count > 0) {
+      row.meanX /= row.count;
+      row.meanY /= row.count;
+      row.share = row.count / total;
+    }
+  }
+  return rows;
+}
