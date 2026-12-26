@@ -1,15 +1,17 @@
+import { useRef } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { LineChart, ScatterChart } from "echarts/charts";
-import { GridComponent, TooltipComponent } from "echarts/components";
+import { GridComponent, TooltipComponent, DataZoomComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
+import { RotateCcw } from "lucide-react";
 import { classificationColors } from "../lib/chartColors";
 import type { DbscanResult } from "../lib/dbscan";
 import type { Point } from "../types";
 import { useChartPalette } from "./ThemeContext";
 
-echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -37,6 +39,7 @@ export function DbscanChart({
   xLabel: string;
   yLabel: string;
 }) {
+  const chartRef = useRef<ReactEChartsCore>(null);
   const palette = useChartPalette();
   const [minX, maxX] = bounds(points.map((p) => p.x));
   const [minY, maxY] = bounds(points.map((p) => p.y));
@@ -109,6 +112,10 @@ export function DbscanChart({
       axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (v: number) => fmt(v) },
       splitLine: { lineStyle: { color: palette.splitLine } },
     },
+    dataZoom: [
+      { type: "inside", xAxisIndex: 0, filterMode: "none" },
+      { type: "inside", yAxisIndex: 0, filterMode: "none" },
+    ],
     series: [
       ...clusterSeries,
       ...(noiseData.length
@@ -133,7 +140,20 @@ export function DbscanChart({
       role="img"
       aria-label={`DBSCAN cluster map finding ${result.clusterCount} clusters, ${result.coreCount} core points, ${result.borderCount} border points, and ${result.noiseCount} noise points.`}
     >
-      <ReactEChartsCore echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+      <button
+        className="chart-reset"
+        type="button"
+        title="Reset graph zoom"
+        aria-label="Reset graph zoom"
+        onClick={() => {
+          const instance = chartRef.current?.getEchartsInstance();
+          instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, start: 0, end: 100 });
+          instance?.dispatchAction({ type: "dataZoom", dataZoomIndex: 1, start: 0, end: 100 });
+        }}
+      >
+        <RotateCcw size={14} /> Reset view
+      </button>
+      <ReactEChartsCore ref={chartRef} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
       <p className="chart-hint">Filled circle = core point · hollow ring = border point · × = noise / outlier.</p>
     </div>
   );

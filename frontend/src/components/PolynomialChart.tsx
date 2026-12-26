@@ -2,14 +2,15 @@ import { useCallback, useRef, useState, type MouseEvent } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { CustomChart, LineChart, ScatterChart } from "echarts/charts";
-import { GridComponent, LegendComponent, TooltipComponent } from "echarts/components";
+import { GridComponent, LegendComponent, TooltipComponent, DataZoomComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { CustomSeriesRenderItem, EChartsOption } from "echarts";
+import { RotateCcw } from "lucide-react";
 import { polynomialCurvePoints, predictPolynomial, type PolynomialModel } from "../lib/polynomial";
 import { formatQueryCoordinate } from "../lib/chart-query";
 import { useChartPalette } from "./ThemeContext";
 
-echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, LegendComponent, TooltipComponent, DataZoomComponent, CanvasRenderer]);
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
@@ -144,6 +145,7 @@ export function PolynomialChart({
       axisLabel: { color: palette.axisLabel, fontSize: 11, formatter: (v: number) => fmt(v) },
       splitLine: { lineStyle: { color: palette.splitLine } },
     },
+    dataZoom: [{ type: "inside", xAxisIndex: 0, filterMode: "none" }],
     series: [
       ...(model && showResiduals
         ? [
@@ -205,6 +207,20 @@ export function PolynomialChart({
       role="img"
       aria-label={`Polynomial regression plot with ${points.length} points.${model ? ` Degree ${model.degree}, R² ${fmt(model.r2 ?? 0)}.` : ""}`}
     >
+      <button
+        className="chart-reset"
+        type="button"
+        title="Reset graph zoom"
+        aria-label="Reset graph zoom"
+        onClick={(event) => {
+          event.stopPropagation();
+          chartRef.current
+            ?.getEchartsInstance()
+            .dispatchAction({ type: "dataZoom", start: 0, end: 100 });
+        }}
+      >
+        <RotateCcw size={14} /> Reset view
+      </button>
       <ReactEChartsCore
         ref={chartRef}
         onChartReady={() => setReady(true)}
