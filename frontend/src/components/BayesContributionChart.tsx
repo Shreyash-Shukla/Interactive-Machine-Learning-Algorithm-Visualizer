@@ -12,6 +12,11 @@ echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasR
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(value);
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
+
 export function BayesContributionChart({
   evidence,
   xLabel,
@@ -41,11 +46,13 @@ export function BayesContributionChart({
       borderColor: palette.tooltipBorder,
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
-        const items = params as { axisValue: string; seriesName: string; value: number }[];
+        const items = params as { axisValue: string; seriesName: string; value: number; dataIndex: number }[];
         if (!items.length) return "";
-        return `<b>${items[0].axisValue}</b><br/>${items
-          .map((item) => `${item.seriesName}: <b>${fmt(item.value)}</b>`)
-          .join("<br/>")}`;
+        const row = evidence[items[0].dataIndex];
+        const total = row ? Math.log(row.prior) + row.logDensityX + row.logDensityY : null;
+        return `<b>${escapeHtml(items[0].axisValue)}</b><br/>${items
+          .map((item) => `${escapeHtml(item.seriesName)}: <b>${fmt(item.value)}</b>`)
+          .join("<br/>")}${total !== null ? `<br/>Total log score: <b>${fmt(total)}</b>` : ""}`;
       },
     },
     xAxis: {
