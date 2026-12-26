@@ -446,6 +446,7 @@ export function LossChart({
         : []),
     ],
   };
+  const hiddenOnLog = logScale ? snapshots.filter((s) => s.loss <= 0).length : 0;
   return (
     <div
       className={onSelectIndex ? "loss-chart-wrap interactive" : "loss-chart-wrap"}
@@ -460,7 +461,12 @@ export function LossChart({
       notMerge
       style={{ height: 178, width: "100%" }}
     />
-    {onSelectIndex && <p className="chart-hint">Click the curve to jump to a recorded {stepLabel.toLowerCase()}.</p>}
+    {(onSelectIndex || hiddenOnLog > 0) && (
+      <p className="chart-hint">
+        {onSelectIndex ? `Click the curve to jump to a recorded ${stepLabel.toLowerCase()}.` : ""}
+        {hiddenOnLog > 0 ? `${onSelectIndex ? " · " : ""}${hiddenOnLog} zero/non-positive ${hiddenOnLog === 1 ? "point" : "points"} hidden on log₁₀ scale.` : ""}
+      </p>
+    )}
     </div>
   );
 }
