@@ -432,7 +432,7 @@ export function LossChart({
         ? [
             {
               type: "scatter" as const,
-              name: "Current epoch",
+              name: `Current ${stepLabel.toLowerCase()}`,
               data: [[current.epoch, current.loss]],
               symbolSize: 11,
               itemStyle: {
