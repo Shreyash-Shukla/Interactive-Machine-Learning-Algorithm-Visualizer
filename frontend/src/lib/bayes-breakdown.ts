@@ -117,3 +117,25 @@ export function posteriorUncertainty(
   const label = margin >= 0.5 ? "High confidence" : margin >= 0.2 ? "Moderate confidence" : "Uncertain";
   return { entropyBits, maxEntropyBits, margin, label };
 }
+
+export type BayesFactorSummary = {
+  winner: string;
+  runnerUp: string;
+  oddsRatio: number;
+  logOddsRatio: number;
+};
+
+/** Compute the posterior odds ratio (and log-odds ratio) between the top two predicted classes. */
+export function topTwoBayesFactor(
+  evidence: readonly Pick<BayesEvidence, "label" | "posterior">[],
+): BayesFactorSummary | null {
+  if (evidence.length < 2) return null;
+  const sorted = [...evidence].sort((a, b) => b.posterior - a.posterior);
+  const top = sorted[0];
+  const second = sorted[1];
+  const p1 = Math.max(0, top.posterior);
+  const p2 = Math.max(0, second.posterior);
+  const oddsRatio = p2 > 0 ? p1 / p2 : Infinity;
+  const logOddsRatio = p2 > 0 && p1 > 0 ? Math.log(oddsRatio) : Infinity;
+  return { winner: top.label, runnerUp: second.label, oddsRatio, logOddsRatio };
+}

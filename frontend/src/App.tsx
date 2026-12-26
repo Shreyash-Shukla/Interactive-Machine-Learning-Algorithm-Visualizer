@@ -63,7 +63,7 @@ import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
-import { bayesBreakdown, fisherSeparation, posteriorUncertainty } from "./lib/bayes-breakdown";
+import { bayesBreakdown, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
 import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
@@ -169,6 +169,7 @@ function App() {
   const [copiedFormula, setCopiedFormula] = useState(false);
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
   const [copiedStats, setCopiedStats] = useState(false);
+  const [copiedBayesParams, setCopiedBayesParams] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2267,7 +2268,35 @@ function App() {
               query={classQuery}
             />
             <div className="top-residuals">
-              <div className="top-residuals-title">Learned Gaussian parameters</div>
+              <div className="panel-head-row" style={{ alignItems: "center" }}>
+                <div className="top-residuals-title" style={{ margin: 0 }}>Learned Gaussian parameters</div>
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["class", "count", "prior", `${xLabel}_mean`, `${xLabel}_std`, `${yLabel}_mean`, `${yLabel}_std`],
+                      naiveBayesModel.classes.map((cls) => [
+                        cls.label,
+                        cls.count,
+                        cls.prior.toFixed(4),
+                        cls.meanX.toFixed(4),
+                        Math.sqrt(cls.varianceX).toFixed(4),
+                        cls.meanY.toFixed(4),
+                        Math.sqrt(cls.varianceY).toFixed(4),
+                      ]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedBayesParams(true);
+                        window.setTimeout(() => setCopiedBayesParams(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy Naive Bayes parameters in this browser."));
+                  }}
+                >
+                  {copiedBayesParams ? "Copied!" : "Copy parameters"}
+                </button>
+              </div>
               <div className="comparison-scroll">
                 <table className="comparison-table" aria-label="Naive Bayes learned class parameters">
                   <thead>
@@ -2301,18 +2330,25 @@ function App() {
             </div></div>
             {(() => {
               const uncertainty = posteriorUncertainty(bayesEvidence);
+              const bf = topTwoBayesFactor(bayesEvidence);
               if (!uncertainty) return null;
               return (
                 <div className="convergence-strip" aria-label="Naive Bayes posterior uncertainty">
                   <span className="class-balance-chip"><strong>Entropy</strong><span>{format(uncertainty.entropyBits, 3)} / {format(uncertainty.maxEntropyBits, 2)} bits</span></span>
                   <span className="class-balance-chip"><strong>Top-2 margin</strong><span>{format(uncertainty.margin * 100, 1)} pts</span></span>
+                  {bf && (
+                    <span className="class-balance-chip" title={`Posterior odds ratio comparing ${bf.winner} against ${bf.runnerUp}`}>
+                      <strong>Odds vs {bf.runnerUp}</strong>
+                      <span>{Number.isFinite(bf.oddsRatio) ? `${bf.oddsRatio >= 1000 ? ">1,000" : format(bf.oddsRatio, 1)}×` : "∞"}</span>
+                    </span>
+                  )}
                   <span className="class-balance-chip"><strong>Confidence</strong><span>{uncertainty.label}</span></span>
                 </div>
               );
             })()}
-            <div className="bayes-rows">{bayesEvidence.map((row) => <div className="bayes-row" key={row.label}>
+            <div className="bayes-rows">{bayesEvidence.map((row, rank) => <div className="bayes-row" key={row.label}>
               <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
-                <strong>{row.label}</strong></div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
+                <strong>{row.label}</strong>{rank === 0 && <span className="closest-badge">Winner</span>}</div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
               <div className="bayes-factors">
                 <div><span>Prior</span><strong>{format(row.prior * 100, 1)}%</strong></div>
                 <div><span>{xLabel} log density</span><strong>{format(row.logDensityX, 3)}</strong></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown, fisherSeparation, gaussianCurveSamples, posteriorUncertainty } from "./bayes-breakdown";
+import { bayesBreakdown, fisherSeparation, gaussianCurveSamples, posteriorUncertainty, topTwoBayesFactor } from "./bayes-breakdown";
 import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
@@ -66,5 +66,23 @@ describe("bayesBreakdown", () => {
     expect(confident?.entropyBits).toBeLessThan(0.5);
     expect(confident?.margin).toBeCloseTo(0.8, 10);
     expect(confident?.label).toBe("High confidence");
+  });
+
+  it("computes the top-two posterior odds ratio and log-odds ratio", () => {
+    expect(topTwoBayesFactor([{ label: "A", posterior: 1 }])).toBeNull();
+    const bf = topTwoBayesFactor([
+      { label: "B", posterior: 0.2 },
+      { label: "A", posterior: 0.8 },
+    ]);
+    expect(bf?.winner).toBe("A");
+    expect(bf?.runnerUp).toBe("B");
+    expect(bf?.oddsRatio).toBeCloseTo(4, 10);
+    expect(bf?.logOddsRatio).toBeCloseTo(Math.log(4), 10);
+
+    const infinite = topTwoBayesFactor([
+      { label: "A", posterior: 1 },
+      { label: "B", posterior: 0 },
+    ]);
+    expect(infinite?.oddsRatio).toBe(Infinity);
   });
 });
