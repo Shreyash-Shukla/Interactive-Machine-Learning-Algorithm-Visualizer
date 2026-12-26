@@ -14,6 +14,11 @@ echarts.use([CustomChart, LineChart, ScatterChart, GridComponent, LegendComponen
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
+
 export function PolynomialChart({
   points,
   model,
@@ -104,7 +109,13 @@ export function PolynomialChart({
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const p = params as { seriesName: string; value: [number, number] };
-        return `${p.seriesName}<br/>${xLabel}: <b>${fmt(p.value[0])}</b><br/>${yLabel}: <b>${fmt(p.value[1])}</b>`;
+        const base = `${escapeHtml(p.seriesName)}<br/>${escapeHtml(xLabel)}: <b>${fmt(p.value[0])}</b><br/>${escapeHtml(yLabel)}: <b>${fmt(p.value[1])}</b>`;
+        if (model && p.seriesName === "Data points") {
+          const pred = predictPolynomial(model, p.value[0]);
+          const err = p.value[1] - pred;
+          return `${base}<br/>Predicted: <b>${fmt(pred)}</b><br/>Residual: <b>${err > 0 ? "+" : ""}${fmt(err)}</b>`;
+        }
+        return base;
       },
     },
     xAxis: {
