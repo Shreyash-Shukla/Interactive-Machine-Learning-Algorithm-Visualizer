@@ -424,6 +424,8 @@ export function LossChart({
   stepLabel = "Epoch",
   valueLabel = "MSE",
   logScale = false,
+  markerEpoch = null,
+  markerLabel = "95% gain",
   onSelectIndex,
 }: {
   snapshots: { epoch: number; loss: number }[];
@@ -432,6 +434,8 @@ export function LossChart({
   stepLabel?: string;
   valueLabel?: string;
   logScale?: boolean;
+  markerEpoch?: number | null;
+  markerLabel?: string;
   onSelectIndex?: (index: number) => void;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
@@ -456,6 +460,15 @@ export function LossChart({
     },
     [onSelectIndex, snapshots],
   );
+  const visibleLosses = [
+    ...snapshots,
+    ...(comparisonSnapshots ?? []),
+  ]
+    .map((s) => s.loss)
+    .filter((v) => !logScale || v > 0);
+  const markerYMin = visibleLosses.length ? Math.min(...visibleLosses) : 0;
+  const markerYMax = visibleLosses.length ? Math.max(...visibleLosses) : 1;
+  const showMarker = markerEpoch !== null && Number.isFinite(markerEpoch) && visibleLosses.length > 0;
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -467,7 +480,7 @@ export function LossChart({
       textStyle: { color: palette.tooltipText },
       formatter: (params: unknown) => {
         const items = (params as { seriesName: string; seriesType: string; value: [number, number] }[])
-          .filter((item) => item.seriesType === "line");
+          .filter((item) => item.seriesType === "line" && item.seriesName !== markerLabel);
         return items.length
           ? `${escapeHtml(stepLabel)} ${items[0].value[0]}<br/>${items.map((item) => `${escapeHtml(item.seriesName)}: <b>${fmt(item.value[1])}</b>`).join("<br/>")}`
           : "";
@@ -486,6 +499,22 @@ export function LossChart({
       ...axis,
     },
     series: [
+      ...(showMarker
+        ? [
+            {
+              type: "line" as const,
+              name: markerLabel,
+              data: [
+                [markerEpoch!, markerYMin],
+                [markerEpoch!, markerYMax],
+              ],
+              showSymbol: false,
+              silent: true,
+              lineStyle: { color: "#4e9a81", width: 1.5, type: "dashed" as const },
+              z: 2,
+            },
+          ]
+        : []),
       ...(comparisonSnapshots ? [{
         type: "line" as const,
         name: `Previous ${valueLabel}`,
@@ -538,10 +567,11 @@ export function LossChart({
       notMerge
       style={{ height: 178, width: "100%" }}
     />
-    {(onSelectIndex || hiddenOnLog > 0) && (
+    {(onSelectIndex || hiddenOnLog > 0 || showMarker) && (
       <p className="chart-hint">
         {onSelectIndex ? `Click the curve to jump to a recorded ${stepLabel.toLowerCase()}.` : ""}
-        {hiddenOnLog > 0 ? `${onSelectIndex ? " · " : ""}${hiddenOnLog} zero/non-positive ${hiddenOnLog === 1 ? "point" : "points"} hidden on log₁₀ scale.` : ""}
+        {showMarker ? `${onSelectIndex ? " · " : ""}Dashed green line = ${markerLabel} (${stepLabel.toLowerCase()} ${markerEpoch}).` : ""}
+        {hiddenOnLog > 0 ? `${onSelectIndex || showMarker ? " · " : ""}${hiddenOnLog} zero/non-positive ${hiddenOnLog === 1 ? "point" : "points"} hidden on log₁₀ scale.` : ""}
       </p>
     )}
     </div>

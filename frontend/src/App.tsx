@@ -66,7 +66,7 @@ import { bayesBreakdown, fisherSeparation, posteriorUncertainty } from "./lib/ba
 import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
-import { formatQueryCoordinate } from "./lib/chart-query";
+import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
 import { formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
 import { playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
@@ -2549,11 +2549,49 @@ function App() {
                 </div>
               </div>
             </div>
-            <div className="playback-hints" aria-label="Playback keyboard shortcuts">
-              <span><kbd>Space</kbd> Play / pause</span>
-              <span><kbd>←</kbd> <kbd>→</kbd> Step</span>
-              <span><kbd>Home</kbd> <kbd>End</kbd> Jump</span>
-              <span><kbd>R</kbd> Restart</span>
+            <div className="panel-head-row" style={{ flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              <div className="playback-hints" aria-label="Playback keyboard shortcuts">
+                <span><kbd>Space</kbd> Play / pause</span>
+                <span><kbd>←</kbd> <kbd>→</kbd> Step</span>
+                <span><kbd>Home</kbd> <kbd>End</kbd> Jump</span>
+                <span><kbd>R</kbd> Restart</span>
+              </div>
+              {playback && playback.snapshots.length > 1 && (
+                <div className="quick-presets" role="group" aria-label="Jump to playback milestone">
+                  {([
+                    ["Start", 0],
+                    ["25%", Math.round((playback.snapshots.length - 1) * 0.25)],
+                    ["50%", Math.round((playback.snapshots.length - 1) * 0.5)],
+                    ["75%", Math.round((playback.snapshots.length - 1) * 0.75)],
+                    ["End", playback.snapshots.length - 1],
+                  ] as const).map(([label, targetIdx]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={index === targetIdx}
+                      className={index === targetIdx ? "is-active" : ""}
+                      onClick={() => { setPlaying(false); setIndex(targetIdx); }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {algorithm === "linear" && training && convergence?.epoch95 !== null && convergence?.epoch95 !== undefined && (() => {
+                    const targetIdx = nearestSnapshotIndex(training.snapshots, convergence.epoch95);
+                    if (targetIdx === null) return null;
+                    return (
+                      <button
+                        type="button"
+                        aria-pressed={index === targetIdx}
+                        className={index === targetIdx ? "is-active" : ""}
+                        title={`Jump to epoch ${convergence.epoch95} where 95% of MSE reduction is reached`}
+                        onClick={() => { setPlaying(false); setIndex(targetIdx); }}
+                      >
+                        95% gain
+                      </button>
+                    );
+                  })()}
+                </div>
+              )}
             </div>
           </section>}
 
@@ -2636,6 +2674,8 @@ function App() {
                 <LossChart snapshots={training.snapshots} current={snapshot}
                   comparisonSnapshots={comparisonTraining?.training.snapshots}
                   logScale={lossLogScale}
+                  markerEpoch={convergence?.epoch95 ?? null}
+                  markerLabel="95% gain"
                   onSelectIndex={(target) => { setPlaying(false); setIndex(target); }} />
               ) : (
                 <div className="empty-loss">
