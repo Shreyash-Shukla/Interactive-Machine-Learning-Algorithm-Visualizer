@@ -338,6 +338,9 @@ export function ClassificationChart({ points, classes, query, prediction, neighb
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Class map with ${points.length} labeled points across ${classes.length} classes. ${regions ? "Sampled decision regions are shown. " : ""}${prediction ? `The query is classified as ${prediction}.` : "Enter both features or click the chart to classify a point."}`}>
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+    <p className="chart-hint">
+      Triangle = query{centroids.length ? " · diamond = class mean" : ""}{splitTree ? " · dashed lines = tree splits" : ""}{misclassified.length ? " · red ring = misclassified" : ""}.
+    </p>
   </div>;
 }
 
@@ -375,5 +378,8 @@ export function LogisticChart({ points, classes, snapshot, regions, misclassifie
   };
   return <div onClick={onClick} className={`chart-wrap${ready && onSelectPoint ? " interactive" : ""}`} role="img" aria-label={`Logistic regression boundary map with ${points.length} labeled points. ${snapshot ? `Epoch ${snapshot.epoch}, training accuracy ${Math.round(snapshot.accuracy * 100)}%.` : "No model loaded."}`}>
     <ReactEChartsCore ref={chartRef} onChartReady={onChartReady} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
+    <p className="chart-hint">
+      Dashed line = {Math.round(threshold * 100)}% decision boundary{query && prediction ? " · triangle = query" : ""}{misclassified.length ? " · red ring = misclassified" : ""}.
+    </p>
   </div>;
 }
