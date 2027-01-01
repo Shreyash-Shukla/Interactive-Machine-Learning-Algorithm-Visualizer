@@ -2825,6 +2825,41 @@ function App() {
                 </tbody>
               </table>
             </div>
+            <div className="top-residuals">
+              <div className="top-residuals-title">Per-class held-out metrics</div>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Per-class precision, recall, and F1">
+                  <thead>
+                    <tr>
+                      <th scope="col">Class</th>
+                      <th scope="col">Support</th>
+                      <th scope="col">Precision</th>
+                      <th scope="col">Recall</th>
+                      <th scope="col">F1</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {classifierEval.perClass.map((item) => {
+                      const color = classificationColors[classes.indexOf(item.label) % classificationColors.length];
+                      return (
+                        <tr key={item.label}>
+                          <th scope="row">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <i style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: color, display: "inline-block" }} />
+                              {item.label}
+                            </span>
+                          </th>
+                          <td>{item.correct}/{item.total}</td>
+                          <td>{item.precision === null ? "—" : `${format(item.precision * 100, 1)}%`}</td>
+                          <td>{item.recall === null ? "—" : `${format(item.recall * 100, 1)}%`}</td>
+                          <td>{item.f1 === null ? "—" : `${format(item.f1 * 100, 1)}%`}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </section>}
 
           {hyperparameterSweep && hyperparameterSweep.length > 1 && (() => {
