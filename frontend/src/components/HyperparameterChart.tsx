@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ReactEChartsCore from "echarts-for-react/esm/core";
 import * as echarts from "echarts/core";
 import { BarChart } from "echarts/charts";
@@ -161,7 +162,10 @@ export function KnnSweepChart({
   activeK: number;
   onSelect: (k: number) => void;
 }) {
+  const [metric, setMetric] = useState<"rmse" | "mae" | "r2">("rmse");
   const palette = useChartPalette();
+  const metricLabel = metric === "rmse" ? "RMSE" : metric === "mae" ? "MAE" : "R²";
+  const valueOf = (row: KnnSweepRow) => (metric === "rmse" ? row.rmse : metric === "mae" ? row.mae : row.r2);
   const option: EChartsOption = {
     animation: false,
     backgroundColor: "transparent",
@@ -188,7 +192,8 @@ export function KnnSweepChart({
     },
     yAxis: {
       type: "value",
-      name: "RMSE",
+      name: metricLabel,
+      max: metric === "r2" ? 1 : undefined,
       nameTextStyle: { color: palette.axisLabel, fontSize: 10 },
       axisLine: { lineStyle: { color: palette.axisLine } },
       axisTick: { show: false },
@@ -197,12 +202,12 @@ export function KnnSweepChart({
     },
     series: [
       {
-        name: "CV RMSE",
+        name: `CV ${metricLabel}`,
         type: "bar",
         barMaxWidth: 46,
         cursor: "pointer",
         data: rows.map((row) => ({
-          value: row.rmse,
+          value: valueOf(row),
           itemStyle: {
             color: row.k === activeK ? palette.primaryLine : palette.splitLine,
             borderRadius: [3, 3, 0, 0],
@@ -221,7 +226,15 @@ export function KnnSweepChart({
   };
 
   return (
-    <div className="sweep-wrap" role="group" aria-label="KNN regression cross-validation RMSE across K values.">
+    <div className="sweep-wrap" role="group" aria-label={`KNN regression cross-validation ${metricLabel} across K values.`}>
+      <div className="panel-head-row" style={{ marginBottom: 4, alignItems: "center" }}>
+        <span className="field-label" style={{ margin: 0 }}>Sweep metric</span>
+        <div className="segmented-toggle" role="group" aria-label="KNN sweep metric">
+          <button type="button" aria-pressed={metric === "rmse"} className={metric === "rmse" ? "is-active" : ""} onClick={() => setMetric("rmse")}>RMSE</button>
+          <button type="button" aria-pressed={metric === "mae"} className={metric === "mae" ? "is-active" : ""} onClick={() => setMetric("mae")}>MAE</button>
+          <button type="button" aria-pressed={metric === "r2"} className={metric === "r2" ? "is-active" : ""} onClick={() => setMetric("r2")}>R²</button>
+        </div>
+      </div>
       <ReactEChartsCore
         echarts={echarts}
         option={option}
@@ -230,16 +243,19 @@ export function KnnSweepChart({
         style={{ height: 185, width: "100%" }}
       />
       <div className="sweep-pills" aria-label="Select K neighbors">
-        {rows.map((row) => (
-          <button
-            key={row.k}
-            type="button"
-            className={row.k === activeK ? "is-active" : ""}
-            onClick={() => onSelect(row.k)}
-          >
-            K={row.k} · RMSE {fmtNum(row.rmse)}
-          </button>
-        ))}
+        {rows.map((row) => {
+          const val = valueOf(row);
+          return (
+            <button
+              key={row.k}
+              type="button"
+              className={row.k === activeK ? "is-active" : ""}
+              onClick={() => onSelect(row.k)}
+            >
+              K={row.k} · {metricLabel} {val === null ? "—" : fmtNum(val)}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
