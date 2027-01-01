@@ -35,7 +35,7 @@ import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
-import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
+import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeDepthProfile, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
@@ -2667,6 +2667,8 @@ function App() {
             </div>
             {(() => {
               const purity = summarizeLeafPurity(decisionTree);
+              const depthProfile = summarizeDepthProfile(decisionTree);
+              const giniReduction = Math.max(0, decisionTree.impurity - purity.weightedGini);
               const totalLeaves = purity.pureLeaves + purity.mixedLeaves;
               const purePct = totalLeaves > 0 ? (purity.pureLeaves / totalLeaves) * 100 : 0;
               return (
@@ -2675,6 +2677,16 @@ function App() {
                     <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
                     <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
                     <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
+                    <span className="class-balance-chip" title={`Root Gini (${format(decisionTree.impurity, 3)}) minus weighted leaf Gini (${format(purity.weightedGini, 3)})`}>
+                      <strong>Gini drop</strong>
+                      <span>{format(giniReduction, 3)}</span>
+                    </span>
+                    {depthProfile.map((lvl) => (
+                      <span className="class-balance-chip" key={lvl.depth}>
+                        <strong>D{lvl.depth}</strong>
+                        <span>{lvl.splits}s / {lvl.leaves}l</span>
+                      </span>
+                    ))}
                     {treeResult && (
                       <>
                         <span className="class-balance-chip"><strong>Active path</strong><span>{treeResult.path.length} {treeResult.path.length === 1 ? "split" : "splits"}</span></span>

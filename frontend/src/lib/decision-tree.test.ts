@@ -5,6 +5,7 @@ import {
   formatTreeRules,
   giniImpurity,
   predictDecisionTree,
+  summarizeDepthProfile,
   summarizeLeafPurity,
   summarizeTree,
   traceTreePath,
@@ -111,5 +112,11 @@ describe("Decision Tree classifier", () => {
       mixedLeaves: 0,
       weightedGini: 0,
     });
+
+    expect(summarizeDepthProfile(tree)).toEqual([
+      { depth: 0, splits: 1, leaves: 0 },
+      { depth: 1, splits: 1, leaves: 1 },
+      { depth: 2, splits: 0, leaves: 2 },
+    ]);
   });
 });

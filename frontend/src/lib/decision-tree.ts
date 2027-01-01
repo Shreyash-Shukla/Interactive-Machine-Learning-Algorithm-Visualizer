@@ -348,3 +348,30 @@ export function summarizeLeafPurity(tree: TreeNode): LeafPuritySummary {
     weightedGini: totalPoints > 0 ? giniWeightedSum / totalPoints : 0,
   };
 }
+
+export type DepthLevelStats = {
+  depth: number;
+  splits: number;
+  leaves: number;
+};
+
+/** Summarize how many split nodes and leaf nodes appear at each depth level (0..maxDepth). */
+export function summarizeDepthProfile(tree: TreeNode): DepthLevelStats[] {
+  const levels = new Map<number, DepthLevelStats>();
+  function walk(node: TreeNode) {
+    let entry = levels.get(node.depth);
+    if (!entry) {
+      entry = { depth: node.depth, splits: 0, leaves: 0 };
+      levels.set(node.depth, entry);
+    }
+    if (node.kind === "leaf") {
+      entry.leaves += 1;
+      return;
+    }
+    entry.splits += 1;
+    walk(node.left);
+    walk(node.right);
+  }
+  walk(tree);
+  return [...levels.values()].sort((a, b) => a.depth - b.depth);
+}
