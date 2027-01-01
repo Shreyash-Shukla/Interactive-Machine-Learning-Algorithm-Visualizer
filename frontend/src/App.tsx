@@ -63,7 +63,7 @@ import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
-import { bayesBreakdown, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
+import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
 import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
@@ -2471,6 +2471,7 @@ function App() {
             </div></div>
             {(() => {
               const fisher = fisherSeparation(naiveBayesModel.classes);
+              const overlap = closestOverlappingPairs(naiveBayesModel.classes);
               if (!fisher) return null;
               const stronger = fisher.x >= fisher.y ? xLabel : yLabel;
               return (
@@ -2478,6 +2479,18 @@ function App() {
                   <span className="class-balance-chip"><strong>{xLabel} Fisher ratio</strong><span>{format(fisher.x, 2)}</span></span>
                   <span className="class-balance-chip"><strong>{yLabel} Fisher ratio</strong><span>{format(fisher.y, 2)}</span></span>
                   <span className="class-balance-chip"><strong>Stronger separator</strong><span>{stronger}</span></span>
+                  {overlap && (
+                    <>
+                      <span className="class-balance-chip" title={`Standardized mean separation |Δμ| / pooled σ along ${xLabel}`}>
+                        <strong>Closest on {xLabel}</strong>
+                        <span>{overlap.x.a} ↔ {overlap.x.b} ({Number.isFinite(overlap.x.separation) ? `${format(overlap.x.separation, 2)}σ` : "∞"})</span>
+                      </span>
+                      <span className="class-balance-chip" title={`Standardized mean separation |Δμ| / pooled σ along ${yLabel}`}>
+                        <strong>Closest on {yLabel}</strong>
+                        <span>{overlap.y.a} ↔ {overlap.y.b} ({Number.isFinite(overlap.y.separation) ? `${format(overlap.y.separation, 2)}σ` : "∞"})</span>
+                      </span>
+                    </>
+                  )}
                 </div>
               );
             })()}

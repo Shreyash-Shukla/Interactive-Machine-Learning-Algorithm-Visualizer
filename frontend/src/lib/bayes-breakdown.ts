@@ -139,3 +139,47 @@ export function topTwoBayesFactor(
   const logOddsRatio = p2 > 0 && p1 > 0 ? Math.log(oddsRatio) : Infinity;
   return { winner: top.label, runnerUp: second.label, oddsRatio, logOddsRatio };
 }
+
+export type FeatureOverlapPair = {
+  a: string;
+  b: string;
+  /** Standardized mean separation |μa − μb| / sqrt(0.5 * (σa² + σb²)). Higher = less overlap. */
+  separation: number;
+};
+
+export type AxisOverlapSummary = {
+  x: FeatureOverlapPair;
+  y: FeatureOverlapPair;
+};
+
+/**
+ * Find the closest (most overlapping) pair of classes along each feature axis
+ * using symmetric standardized mean separation (analogous to Cohen's d).
+ */
+export function closestOverlappingPairs(
+  classes: readonly NaiveBayesClassStats[],
+): AxisOverlapSummary | null {
+  if (classes.length < 2) return null;
+  const findClosest = (
+    meanOf: (c: NaiveBayesClassStats) => number,
+    varOf: (c: NaiveBayesClassStats) => number,
+  ): FeatureOverlapPair => {
+    let best: FeatureOverlapPair | null = null;
+    for (let i = 0; i < classes.length; i += 1) {
+      for (let j = i + 1; j < classes.length; j += 1) {
+        const pooledStd = Math.sqrt(0.5 * (varOf(classes[i]) + varOf(classes[j])));
+        const separation = pooledStd > 0
+          ? Math.abs(meanOf(classes[i]) - meanOf(classes[j])) / pooledStd
+          : Infinity;
+        if (!best || separation < best.separation) {
+          best = { a: classes[i].label, b: classes[j].label, separation };
+        }
+      }
+    }
+    return best!;
+  };
+  return {
+    x: findClosest((c) => c.meanX, (c) => c.varianceX),
+    y: findClosest((c) => c.meanY, (c) => c.varianceY),
+  };
+}

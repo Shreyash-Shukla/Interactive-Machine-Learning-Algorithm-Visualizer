@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown, fisherSeparation, gaussianCurveSamples, posteriorUncertainty, topTwoBayesFactor } from "./bayes-breakdown";
+import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, gaussianCurveSamples, posteriorUncertainty, topTwoBayesFactor } from "./bayes-breakdown";
 import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
@@ -84,5 +84,20 @@ describe("bayesBreakdown", () => {
       { label: "B", posterior: 0 },
     ]);
     expect(infinite?.oddsRatio).toBe(Infinity);
+  });
+
+  it("finds the closest overlapping class pair per axis via standardized separation", () => {
+    expect(closestOverlappingPairs([])).toBeNull();
+    const model = fitNaiveBayes([
+      { x: 0, y: 0, label: "A" }, { x: 2, y: 2, label: "A" },
+      { x: 1, y: 10, label: "B" }, { x: 3, y: 12, label: "B" },
+      { x: 10, y: 10, label: "C" }, { x: 12, y: 12, label: "C" },
+    ]);
+    const overlap = closestOverlappingPairs(model.classes);
+    expect(overlap).not.toBeNull();
+    expect([overlap!.x.a, overlap!.x.b]).toEqual(["A", "B"]);
+    expect([overlap!.y.a, overlap!.y.b]).toEqual(["B", "C"]);
+    expect(overlap!.x.separation).toBeCloseTo(1, 5);
+    expect(overlap!.y.separation).toBeCloseTo(0, 5);
   });
 });
