@@ -375,3 +375,47 @@ export function summarizeDepthProfile(tree: TreeNode): DepthLevelStats[] {
   walk(tree);
   return [...levels.values()].sort((a, b) => a.depth - b.depth);
 }
+
+export type LeafSummaryRow = {
+  rule: string;
+  depth: number;
+  prediction: string;
+  winningCount: number;
+  total: number;
+  purity: number;
+  impurity: number;
+};
+
+/** Collect every terminal leaf with its full condition rule, purity, and Gini impurity. */
+export function collectTreeLeaves(
+  tree: TreeNode,
+  xLabel: string,
+  yLabel: string,
+): LeafSummaryRow[] {
+  const fmt = (v: number) =>
+    new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 }).format(v);
+  const rows: LeafSummaryRow[] = [];
+
+  function walk(node: TreeNode, conditions: string[]) {
+    if (node.kind === "leaf") {
+      const winningCount = node.counts.find((c) => c.label === node.prediction)?.count ?? 0;
+      rows.push({
+        rule: conditions.length ? conditions.join(" AND ") : "All points",
+        depth: node.depth,
+        prediction: node.prediction,
+        winningCount,
+        total: node.total,
+        purity: node.total > 0 ? winningCount / node.total : 0,
+        impurity: node.impurity,
+      });
+      return;
+    }
+    const name = node.feature === "x" ? xLabel : yLabel;
+    const thr = fmt(node.threshold);
+    walk(node.left, [...conditions, `${name} ≤ ${thr}`]);
+    walk(node.right, [...conditions, `${name} > ${thr}`]);
+  }
+
+  walk(tree, []);
+  return rows;
+}

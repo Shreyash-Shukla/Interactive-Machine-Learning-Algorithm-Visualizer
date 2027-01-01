@@ -35,7 +35,7 @@ import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
 import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
-import { featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeDepthProfile, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
+import { collectTreeLeaves, featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeDepthProfile, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
 import { TreeRules } from "./components/TreeRules";
@@ -2851,6 +2851,36 @@ function App() {
               </div>
             </div>}
             <TreeRules tree={decisionTree} classes={classes.slice(0, 8)} xLabel={xLabel} yLabel={yLabel} activeDirections={activeTreeDirections} />
+            <details className="histogram-details">
+              <summary className="histogram-summary">
+                <span>Leaf summary table ({treeSummary.leaves} {treeSummary.leaves === 1 ? "leaf" : "leaves"})</span>
+                <ChevronDown size={14} />
+              </summary>
+              <div className="comparison-scroll">
+                <table className="comparison-table" aria-label="Decision tree leaf summary">
+                  <thead>
+                    <tr>
+                      <th scope="col">Condition rule</th>
+                      <th scope="col">Prediction</th>
+                      <th scope="col">Samples</th>
+                      <th scope="col">Purity</th>
+                      <th scope="col">Gini</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {collectTreeLeaves(decisionTree, xLabel, yLabel).map((leaf, idx) => (
+                      <tr key={idx}>
+                        <th scope="row" style={{ fontWeight: 500 }}>{leaf.rule}</th>
+                        <td>{leaf.prediction}</td>
+                        <td>{leaf.winningCount}/{leaf.total}</td>
+                        <td>{format(leaf.purity * 100, 1)}%</td>
+                        <td>{format(leaf.impurity, 3)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </section>
             );
           })()}

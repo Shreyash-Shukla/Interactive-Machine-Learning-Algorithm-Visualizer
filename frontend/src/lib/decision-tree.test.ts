@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  collectTreeLeaves,
   featureImportance,
   fitDecisionTree,
   formatTreeRules,
@@ -118,5 +119,10 @@ describe("Decision Tree classifier", () => {
       { depth: 1, splits: 1, leaves: 1 },
       { depth: 2, splits: 0, leaves: 2 },
     ]);
+
+    const leaves = collectTreeLeaves(tree, "Petal L", "Petal W");
+    expect(leaves).toHaveLength(3);
+    expect(leaves[0]).toMatchObject({ rule: "Petal L ≤ 3.25", prediction: "A", total: 2, purity: 1, impurity: 0 });
+    expect(leaves[2]).toMatchObject({ rule: "Petal L > 3.25 AND Petal W > 5", prediction: "C", total: 2, purity: 1, impurity: 0 });
   });
 });
