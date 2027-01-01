@@ -410,6 +410,13 @@ function App() {
       : null),
     [algorithm, selectionError, logisticSnapshot, classPoints, displayClasses, logisticThreshold],
   );
+  const linearMilestones = useMemo(() => {
+    if (algorithm !== "linear" || !training) return [];
+    const snaps = training.snapshots;
+    if (snaps.length < 2) return [];
+    const idxs = [...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (snaps.length - 1))))];
+    return idxs.map((snapIdx) => ({ snapIdx, snap: snaps[snapIdx] }));
+  }, [algorithm, training]);
   const perceptronMilestones = useMemo(() => {
     if (algorithm !== "perceptron" || !perceptronTraining || displayClasses.length !== 2) return [];
     const snaps = perceptronTraining.snapshots;
@@ -3274,6 +3281,33 @@ function App() {
                   <small>of {training?.total_epochs ?? epochs} epochs</small>
                 </div>
               </div>
+              {linearMilestones.length > 0 && (
+                <div className="top-residuals">
+                  <div className="top-residuals-title">Epoch milestones (click to jump)</div>
+                  <div className="comparison-scroll">
+                    <table className="comparison-table" aria-label="Linear regression epoch milestones">
+                      <thead><tr><th scope="col">Epoch</th><th scope="col">Slope (m)</th><th scope="col">Intercept (b)</th><th scope="col">MSE</th><th scope="col">R²</th></tr></thead>
+                      <tbody>{linearMilestones.map(({ snapIdx, snap }) => (
+                        <tr key={snapIdx}>
+                          <th scope="row">
+                            <button
+                              type="button"
+                              className={`inline-degree-btn${snapIdx === index ? " is-active" : ""}`}
+                              onClick={() => { setPlaying(false); setIndex(snapIdx); }}
+                            >
+                              Epoch {snap.epoch}
+                            </button>
+                          </th>
+                          <td>{format(snap.slope, 3)}</td>
+                          <td>{format(snap.intercept, 3)}</td>
+                          <td>{format(snap.mse)}</td>
+                          <td>{format(snap.r2, 3)}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </section>
             <section className="panel loss-panel">
               <div className="panel-head-row">
