@@ -170,6 +170,7 @@ function App() {
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
+  const [copiedGuideMd, setCopiedGuideMd] = useState(false);
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
   const [copiedStats, setCopiedStats] = useState(false);
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
@@ -4138,21 +4139,51 @@ function App() {
               <p>{algorithmGuides[algorithm].summary}</p>
               <div className="panel-head-row" style={{ alignItems: "center" }}>
                 <code className="guide-formula">{algorithmGuides[algorithm].formula}</code>
-                <button
-                  type="button"
-                  className="inline-degree-btn"
-                  onClick={() => {
-                    const guide = algorithmGuides[algorithm];
-                    void navigator.clipboard.writeText(`${algorithmNames[algorithm]}\n${guide.formula}\n${guide.summary}`)
-                      .then(() => {
-                        setCopiedFormula(true);
-                        window.setTimeout(() => setCopiedFormula(false), 1800);
-                      })
-                      .catch(() => setError("Could not copy formula in this browser."));
-                  }}
-                >
-                  {copiedFormula ? "Copied!" : "Copy formula"}
-                </button>
+                <div className="quick-presets">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const guide = algorithmGuides[algorithm];
+                      void navigator.clipboard.writeText(`${algorithmNames[algorithm]}\n${guide.formula}\n${guide.summary}`)
+                        .then(() => {
+                          setCopiedFormula(true);
+                          window.setTimeout(() => setCopiedFormula(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy formula in this browser."));
+                    }}
+                  >
+                    {copiedFormula ? "Copied!" : "Copy formula"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const g = algorithmGuides[algorithm];
+                      const md = [
+                        `### ${algorithmNames[algorithm]}`,
+                        "",
+                        g.summary,
+                        "",
+                        `\`${g.formula}\``,
+                        "",
+                        g.intuition,
+                        "",
+                        "**Strengths**",
+                        ...g.strengths.map((s) => `- ${s}`),
+                        "",
+                        "**Limitations**",
+                        ...g.limitations.map((l) => `- ${l}`),
+                      ].join("\n");
+                      void navigator.clipboard.writeText(md)
+                        .then(() => {
+                          setCopiedGuideMd(true);
+                          window.setTimeout(() => setCopiedGuideMd(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy algorithm guide in this browser."));
+                    }}
+                  >
+                    {copiedGuideMd ? "MD copied!" : "Copy Markdown"}
+                  </button>
+                </div>
               </div>
               <p className="guide-intuition">{algorithmGuides[algorithm].intuition}</p>
               <div className="guide-columns">
