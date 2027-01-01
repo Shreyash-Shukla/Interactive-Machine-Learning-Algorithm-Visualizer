@@ -176,6 +176,7 @@ function App() {
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
   const [copiedStats, setCopiedStats] = useState(false);
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
+  const [copiedBayesPosterior, setCopiedBayesPosterior] = useState(false);
   const [copiedCentroids, setCopiedCentroids] = useState(false);
   const [copiedCentroidDists, setCopiedCentroidDists] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
@@ -2662,9 +2663,36 @@ function App() {
           </section>}
 
           {naiveBayesResult && <section className="panel bayes-details">
-            <div className="panel-title"><div><h3>How Bayes weighs the classes</h3>
-              <span>Prior × evidence from {xLabel} × evidence from {yLabel} → posterior</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>How Bayes weighs the classes</h3>
+                <span>Prior × evidence from {xLabel} × evidence from {yLabel} → posterior</span>
+              </div></div>
+              <button
+                type="button"
+                className="inline-degree-btn"
+                onClick={() => {
+                  const csv = serializeCsv(
+                    ["class", "prior", `log_density_${xLabel}`, `log_density_${yLabel}`, "total_log_score", "posterior"],
+                    bayesEvidence.map((row) => [
+                      row.label,
+                      row.prior.toFixed(6),
+                      row.logDensityX.toFixed(6),
+                      row.logDensityY.toFixed(6),
+                      (Math.log(row.prior) + row.logDensityX + row.logDensityY).toFixed(6),
+                      row.posterior.toFixed(6),
+                    ]),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedBayesPosterior(true);
+                      window.setTimeout(() => setCopiedBayesPosterior(false), 1800);
+                    })
+                    .catch(() => setError("Could not copy Bayes posterior breakdown in this browser."));
+                }}
+              >
+                {copiedBayesPosterior ? "Copied!" : "Copy posterior"}
+              </button>
+            </div>
             {(() => {
               const uncertainty = posteriorUncertainty(bayesEvidence);
               const bf = topTwoBayesFactor(bayesEvidence);
