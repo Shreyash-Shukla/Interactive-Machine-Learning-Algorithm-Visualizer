@@ -170,6 +170,7 @@ function App() {
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
+  const [copiedElbow, setCopiedElbow] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
   const [copiedGuideMd, setCopiedGuideMd] = useState(false);
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
@@ -3824,7 +3825,7 @@ function App() {
             <section className="panel metrics-panel">
               <div className="panel-title"><div><h3>Cluster summary</h3><span>At the selected iteration</span></div></div>
               <div className="metrics-grid">
-                <div className="metric"><span>Inertia</span><strong>{clusterSnapshot ? format(clusterSnapshot.inertia) : "—"}</strong><small>Sum of squared scaled distances</small></div>
+                <div className="metric"><span>Inertia</span><strong>{clusterSnapshot ? format(clusterSnapshot.inertia) : "—"}</strong><small>{clusterSnapshot && clusterSnapshot.assignments.length > 0 ? `${format(clusterSnapshot.inertia / clusterSnapshot.assignments.length, 4)} per point` : "Sum of squared scaled distances"}</small></div>
                 <div className="metric"><span>Iteration</span><strong>{clusterSnapshot?.iteration ?? "—"}</strong><small>of {clusterTraining?.total_iterations ?? maxIterations}</small></div>
                 <div className="metric"><span>Clusters</span><strong>{clusterTraining?.settings.clusters ?? clusters}</strong><small>Requested groups</small></div>
                 <div className="metric"><span>Assigned points</span><strong>{clusterSnapshot?.assignments.length ?? "—"}</strong><small>From the selected data</small></div>
@@ -4020,6 +4021,29 @@ function App() {
                     <button type="button" aria-pressed={elbowMetric === "silhouette"} className={elbowMetric === "silhouette" ? "is-active" : ""} onClick={() => setElbowMetric("silhouette")}>Silhouette</button>
                   </div>
                 )}
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["k", "inertia", "silhouette", "is_elbow_hint"],
+                      kmeansElbow.map((row) => [
+                        row.k,
+                        row.inertia.toFixed(6),
+                        row.silhouette === null ? "" : row.silhouette.toFixed(4),
+                        row.k === elbowK ? "true" : "false",
+                      ]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedElbow(true);
+                        window.setTimeout(() => setCopiedElbow(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy elbow scores in this browser."));
+                  }}
+                >
+                  {copiedElbow ? "Copied!" : "Copy elbow CSV"}
+                </button>
               </div>
             </div>
             <ElbowChart
