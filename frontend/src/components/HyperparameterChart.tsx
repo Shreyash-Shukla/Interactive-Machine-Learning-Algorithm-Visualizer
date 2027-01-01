@@ -123,16 +123,30 @@ export function HyperparameterChart({
         style={{ height: 185, width: "100%" }}
       />
       <div className="sweep-pills" aria-label={`Select ${paramLabel}`}>
-        {scores.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className={item.value === activeValue ? "is-active" : ""}
-            onClick={() => onSelect(item.value)}
-          >
-            {paramLabel}={item.value} · {fmtPct(item.accuracy)}
-          </button>
-        ))}
+        {(() => {
+          const bestAcc = Math.max(...scores.map((s) => s.accuracy));
+          return scores.map((item) => {
+            const isBest = Math.abs(item.accuracy - bestAcc) < 1e-9;
+            const gapPts = (item.trainAccuracy - item.accuracy) * 100;
+            const overfit = gapPts >= 15;
+            const title = [
+              `Train ${fmtPct(item.trainAccuracy)} · CV ${fmtPct(item.accuracy)}`,
+              isBest ? "Best CV accuracy" : "",
+              overfit ? `Possible overfitting (+${Math.round(gapPts * 10) / 10} pts gap)` : "",
+            ].filter(Boolean).join(" · ");
+            return (
+              <button
+                key={item.value}
+                type="button"
+                title={title}
+                className={item.value === activeValue ? "is-active" : ""}
+                onClick={() => onSelect(item.value)}
+              >
+                {isBest ? "★ " : ""}{paramLabel}={item.value} · {fmtPct(item.accuracy)}{overfit ? " ⚠" : ""}
+              </button>
+            );
+          });
+        })()}
       </div>
     </div>
   );
