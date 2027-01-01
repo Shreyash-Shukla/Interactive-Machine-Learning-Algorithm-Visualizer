@@ -2931,13 +2931,15 @@ function App() {
                 className="ghost export-button"
                 onClick={() => {
                   const csv = serializeCsv(
-                    ["model", "setting", "correct", "evaluated", "cv_accuracy"],
+                    ["model", "setting", "correct", "evaluated", "cv_accuracy", "is_best", "delta_vs_best"],
                     classifierBenchmarks.map((row) => [
                       row.name,
                       row.setting,
                       row.correct,
                       row.evaluated,
                       row.accuracy.toFixed(4),
+                      row.isBest ? "true" : "false",
+                      row.deltaVsBest.toFixed(4),
                     ]),
                   );
                   void navigator.clipboard.writeText(csv)
@@ -3931,11 +3933,13 @@ function App() {
                 className="ghost export-button"
                 onClick={() => {
                   const csv = serializeCsv(
-                    ["model", "setting", "cv_rmse", "cv_mae", "cv_r2"],
+                    ["model", "setting", "cv_rmse", "delta_vs_best", "is_best", "cv_mae", "cv_r2"],
                     regressorBenchmarks.map((row) => [
                       row.name,
                       row.setting,
                       row.rmse.toFixed(4),
+                      row.deltaVsBest.toFixed(4),
+                      row.isBest ? "true" : "false",
                       row.mae.toFixed(4),
                       row.r2 === null ? "" : row.r2.toFixed(4),
                     ]),
