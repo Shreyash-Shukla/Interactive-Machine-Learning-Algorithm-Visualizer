@@ -168,3 +168,16 @@ export function findTukeyOutliers(
   });
   return results;
 }
+
+/** Recompute Pearson correlation after excluding flagged Tukey outlier indices. */
+export function correlationWithoutOutliers(
+  points: readonly Point[],
+  outliers: readonly Pick<OutlierRecord, "index">[],
+): number | null {
+  if (outliers.length === 0) return null;
+  const excluded = new Set(outliers.map((o) => o.index));
+  const kept = points.filter((_, idx) => !excluded.has(idx));
+  if (kept.length < 2) return null;
+  const summary = summarizeDataset(kept);
+  return summary?.correlation ?? null;
+}

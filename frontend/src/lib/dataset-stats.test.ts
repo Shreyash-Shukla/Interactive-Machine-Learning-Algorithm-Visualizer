@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeHistogram, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./dataset-stats";
+import { computeHistogram, correlationWithoutOutliers, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./dataset-stats";
 
 describe("summarizeDataset", () => {
   it("returns null for an empty dataset", () => {
@@ -92,6 +92,11 @@ describe("summarizeDataset", () => {
 
     const outliers = findTukeyOutliers(pts, withOutlier!);
     expect(outliers).toEqual([{ index: 6, x: 100, y: 12, axes: ["x"] }]);
+
+    const cleanR = correlationWithoutOutliers(pts, outliers);
+    expect(cleanR).not.toBeNull();
+    expect(cleanR!).toBeGreaterThan(withOutlier!.correlation!);
+    expect(correlationWithoutOutliers(pts, [])).toBeNull();
   });
 
   it("bins values into equal-width histograms preserving total count", () => {

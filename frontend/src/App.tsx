@@ -64,7 +64,7 @@ import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
-import { describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
+import { correlationWithoutOutliers, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
 import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
@@ -4071,22 +4071,34 @@ function App() {
                 </div>
               </>
             )}
-            {tukeyOutliers.length > 0 && (
-              <div className="convergence-strip" aria-label="Flagged Tukey outliers">
-                <span className="overfit-chip">
-                  {tukeyOutliers.length} Tukey outlier{tukeyOutliers.length === 1 ? "" : "s"}
-                </span>
-                {tukeyOutliers.slice(0, 5).map((item) => (
-                  <span className="class-balance-chip" key={item.index}>
-                    <strong>#{item.index + 1}</strong>
-                    <span>({format(item.x)}, {format(item.y)}) · {item.axes.map((a) => (a === "x" ? xLabel : yLabel)).join(" & ")}</span>
+            {tukeyOutliers.length > 0 && (() => {
+              const cleanR = correlationWithoutOutliers(usesLabeledData ? classPoints : points, tukeyOutliers);
+              const deltaR = cleanR !== null && datasetSummary.correlation !== null
+                ? cleanR - datasetSummary.correlation
+                : null;
+              return (
+                <div className="convergence-strip" aria-label="Flagged Tukey outliers">
+                  <span className="overfit-chip">
+                    {tukeyOutliers.length} Tukey outlier{tukeyOutliers.length === 1 ? "" : "s"}
                   </span>
-                ))}
-                {tukeyOutliers.length > 5 && (
-                  <span className="class-balance-chip"><strong>+{tukeyOutliers.length - 5} more</strong></span>
-                )}
-              </div>
-            )}
+                  {cleanR !== null && (
+                    <span className="class-balance-chip" title="Pearson correlation recomputed after removing flagged Tukey outliers">
+                      <strong>r w/o outliers</strong>
+                      <span>{format(cleanR, 3)}{deltaR !== null ? ` (${deltaR >= 0 ? "+" : ""}${format(deltaR, 3)})` : ""}</span>
+                    </span>
+                  )}
+                  {tukeyOutliers.slice(0, 5).map((item) => (
+                    <span className="class-balance-chip" key={item.index}>
+                      <strong>#{item.index + 1}</strong>
+                      <span>({format(item.x)}, {format(item.y)}) · {item.axes.map((a) => (a === "x" ? xLabel : yLabel)).join(" & ")}</span>
+                    </span>
+                  ))}
+                  {tukeyOutliers.length > 5 && (
+                    <span className="class-balance-chip"><strong>+{tukeyOutliers.length - 5} more</strong></span>
+                  )}
+                </div>
+              );
+            })()}
             <details className="histogram-details">
               <summary className="histogram-summary">
                 <span>Feature distributions (histograms)</span>
