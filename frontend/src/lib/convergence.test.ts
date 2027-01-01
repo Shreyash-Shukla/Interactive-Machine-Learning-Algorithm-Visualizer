@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "../types";
-import { summarizeConvergence } from "./convergence";
+import { describeR2, summarizeConvergence } from "./convergence";
 
 const makeSnap = (epoch: number, mse: number, gm: number, gb: number): Snapshot => ({
   epoch, slope: 0, intercept: 0, mse, mae: 0, r2: null, loss: mse,
@@ -26,5 +26,13 @@ describe("summarizeConvergence", () => {
     expect(summarizeConvergence([makeSnap(0, 50, -0.5, 0), makeSnap(10, 40, -0.4, 0)])!.status).toBe("still-descending");
     expect(summarizeConvergence([makeSnap(0, 0, 0, 0)])!.status).toBe("flat");
     expect(summarizeConvergence([])).toBeNull();
+  });
+
+  it("describes R² goodness-of-fit ratings clearly", () => {
+    expect(describeR2(null)).toBe("Not defined");
+    expect(describeR2(0.92)).toBe("Strong fit");
+    expect(describeR2(0.65)).toBe("Moderate fit");
+    expect(describeR2(0.25)).toBe("Weak fit");
+    expect(describeR2(-0.1)).toBe("Below mean baseline");
   });
 });

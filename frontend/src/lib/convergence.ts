@@ -43,3 +43,12 @@ export function summarizeConvergence(snapshots: readonly Snapshot[]): Convergenc
     finalGradNorm,
   };
 }
+
+/** Describe R² goodness of fit in plain educational language. */
+export function describeR2(r2: number | null): string {
+  if (r2 === null || !Number.isFinite(r2)) return "Not defined";
+  if (r2 >= 0.8) return "Strong fit";
+  if (r2 >= 0.5) return "Moderate fit";
+  if (r2 >= 0) return "Weak fit";
+  return "Below mean baseline";
+}

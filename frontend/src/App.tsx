@@ -57,7 +57,7 @@ import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
-import { summarizeConvergence } from "./lib/convergence";
+import { describeR2, summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
@@ -3266,7 +3266,7 @@ function App() {
                 <div className="metric">
                   <span>R² score</span>
                   <strong>{snapshot ? format(snapshot.r2, 3) : "—"}</strong>
-                  <small>Explained variation</small>
+                  <small>{snapshot ? describeR2(snapshot.r2) : "Explained variation"}</small>
                 </div>
                 <div className="metric">
                   <span>Current epoch</span>
