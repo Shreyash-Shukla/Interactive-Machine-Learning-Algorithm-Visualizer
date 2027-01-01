@@ -3317,8 +3317,11 @@ function App() {
                 <tr><th scope="row">Learning rate</th><td>{customTraining.settings.learning_rate}</td><td>{comparisonTraining.training.settings.learning_rate}</td></tr>
                 <tr><th scope="row">Epochs</th><td>{customTraining.total_epochs}</td><td>{comparisonTraining.training.total_epochs}</td></tr>
                 <tr><th scope="row">Final MSE</th><td>{format(customTraining.final_metrics.mse)}</td><td>{format(comparisonTraining.training.final_metrics.mse)}</td></tr>
+                <tr><th scope="row">Final RMSE</th><td>{format(Math.sqrt(Math.max(0, customTraining.final_metrics.mse)))}</td><td>{format(Math.sqrt(Math.max(0, comparisonTraining.training.final_metrics.mse)))}</td></tr>
                 <tr><th scope="row">Final MAE</th><td>{format(customTraining.final_metrics.mae)}</td><td>{format(comparisonTraining.training.final_metrics.mae)}</td></tr>
                 <tr><th scope="row">Final R²</th><td>{format(customTraining.final_metrics.r2, 3)}</td><td>{format(comparisonTraining.training.final_metrics.r2, 3)}</td></tr>
+                <tr><th scope="row">Final slope (m)</th><td>{format(customTraining.final_slope, 4)}</td><td>{format(comparisonTraining.training.final_slope, 4)}</td></tr>
+                <tr><th scope="row">Final intercept (b)</th><td>{format(customTraining.final_intercept, 4)}</td><td>{format(comparisonTraining.training.final_intercept, 4)}</td></tr>
               </tbody>
             </table></div>
             <p className="comparison-key"><span className="current-line" /> Current loss <span className="previous-line" /> {comparisonTraining.label} loss</p>
