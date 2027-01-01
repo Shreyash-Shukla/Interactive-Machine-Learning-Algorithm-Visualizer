@@ -2545,15 +2545,25 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {naiveBayesModel.classes.map((cls) => (
-                      <tr key={cls.label}>
-                        <th scope="row">{cls.label}</th>
-                        <td>{cls.count}</td>
-                        <td>{format(cls.prior * 100, 1)}%</td>
-                        <td>{format(cls.meanX, 3)} ± {format(Math.sqrt(cls.varianceX), 3)}</td>
-                        <td>{format(cls.meanY, 3)} ± {format(Math.sqrt(cls.varianceY), 3)}</td>
-                      </tr>
-                    ))}
+                    {naiveBayesModel.classes.map((cls) => {
+                      const isWinner = naiveBayesResult?.prediction === cls.label;
+                      const color = classificationColors[classes.indexOf(cls.label) % classificationColors.length];
+                      return (
+                        <tr key={cls.label} className={isWinner ? "is-winner-row" : undefined}>
+                          <th scope="row">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                              <i style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: color, display: "inline-block" }} />
+                              {cls.label}
+                              {isWinner && <span className="closest-badge">Predicted</span>}
+                            </span>
+                          </th>
+                          <td>{cls.count}</td>
+                          <td>{format(cls.prior * 100, 1)}%</td>
+                          <td>{format(cls.meanX, 3)} ± {format(Math.sqrt(cls.varianceX), 3)}</td>
+                          <td>{format(cls.meanY, 3)} ± {format(Math.sqrt(cls.varianceY), 3)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
