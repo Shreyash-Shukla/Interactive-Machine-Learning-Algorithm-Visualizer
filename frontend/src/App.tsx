@@ -177,6 +177,7 @@ function App() {
   const [copiedStats, setCopiedStats] = useState(false);
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
   const [copiedCentroids, setCopiedCentroids] = useState(false);
+  const [copiedCentroidDists, setCopiedCentroidDists] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
   const [copiedRoc, setCopiedRoc] = useState(false);
   const [matrixMode, setMatrixMode] = useState<"counts" | "percent">("counts");
@@ -2405,9 +2406,36 @@ function App() {
           </section>}
 
           {centroidResult && classQuery && <section className="panel centroid-details">
-            <div className="panel-title"><div><h3>Distances to class centers</h3>
-              <span>Scaled Euclidean distance from ({format(classQuery.x)}, {format(classQuery.y)}) to each class mean</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Distances to class centers</h3>
+                <span>Scaled Euclidean distance from ({format(classQuery.x)}, {format(classQuery.y)}) to each class mean</span>
+              </div></div>
+              <button
+                type="button"
+                className="inline-degree-btn"
+                onClick={() => {
+                  const csv = serializeCsv(
+                    ["rank", "class", `mean_${xLabel}`, `mean_${yLabel}`, "scaled_distance", `${xLabel}_d2_share_pct`, `${yLabel}_d2_share_pct`],
+                    centroidResult.distances.map((row, rank) => {
+                      const dxSq = row.scaledDeltaX * row.scaledDeltaX;
+                      const dySq = row.scaledDeltaY * row.scaledDeltaY;
+                      const totalSq = dxSq + dySq;
+                      const xShare = totalSq > 0 ? Math.round((dxSq / totalSq) * 100) : 0;
+                      const yShare = totalSq > 0 ? 100 - xShare : 0;
+                      return [rank + 1, row.label, row.x.toFixed(4), row.y.toFixed(4), row.distance.toFixed(4), xShare, yShare];
+                    }),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedCentroidDists(true);
+                      window.setTimeout(() => setCopiedCentroidDists(false), 1800);
+                    })
+                    .catch(() => setError("Could not copy centroid distances in this browser."));
+                }}
+              >
+                {copiedCentroidDists ? "Copied!" : "Copy distances"}
+              </button>
+            </div>
             <div className="neighbor-head"><span>Class center</span><span>Mean (X, Y)</span><span>Scaled distance</span></div>
             <ol className="neighbor-rows">{centroidResult.distances.map((row, rank) => {
               const dxSq = row.scaledDeltaX * row.scaledDeltaX;
