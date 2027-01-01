@@ -174,6 +174,8 @@ function App() {
   const [copiedStats, setCopiedStats] = useState(false);
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
   const [copiedCentroids, setCopiedCentroids] = useState(false);
+  const [copiedMatrix, setCopiedMatrix] = useState(false);
+  const [matrixMode, setMatrixMode] = useState<"counts" | "percent">("counts");
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
   const runGeneration = useRef(0);
@@ -2747,9 +2749,36 @@ function App() {
                   </span>
                 </div>
               </div>
-              <div className="eval-score" aria-live="polite">
-                <span>Accuracy{classifierEval.macroF1 !== null ? ` · Macro F1 ${format(classifierEval.macroF1 * 100, 1)}%` : ""}</span>
-                <strong>{format(classifierEval.accuracy * 100, 1)}%</strong>
+              <div className="panel-head-actions">
+                <div className="segmented-toggle" role="group" aria-label="Confusion matrix display mode">
+                  <button type="button" aria-pressed={matrixMode === "counts"} className={matrixMode === "counts" ? "is-active" : ""} onClick={() => setMatrixMode("counts")}>Counts</button>
+                  <button type="button" aria-pressed={matrixMode === "percent"} className={matrixMode === "percent" ? "is-active" : ""} onClick={() => setMatrixMode("percent")}>Row %</button>
+                </div>
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["actual\\predicted", ...classifierEval.classes],
+                      classifierEval.classes.map((actual, r) => [
+                        actual,
+                        ...classifierEval.matrix[r],
+                      ]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedMatrix(true);
+                        window.setTimeout(() => setCopiedMatrix(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy confusion matrix in this browser."));
+                  }}
+                >
+                  {copiedMatrix ? "Copied!" : "Copy matrix"}
+                </button>
+                <div className="eval-score" aria-live="polite">
+                  <span>Accuracy{classifierEval.macroF1 !== null ? ` · Macro F1 ${format(classifierEval.macroF1 * 100, 1)}%` : ""}</span>
+                  <strong>{format(classifierEval.accuracy * 100, 1)}%</strong>
+                </div>
               </div>
             </div>
             <div className="eval-class-list">
@@ -2771,16 +2800,28 @@ function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {classifierEval.classes.map((actualLabel, rowIdx) => (
-                    <tr key={actualLabel}>
-                      <th scope="row">{actualLabel}</th>
-                      {classifierEval.matrix[rowIdx].map((count, colIdx) => (
-                        <td key={classifierEval.classes[colIdx]} className={rowIdx === colIdx ? "is-diagonal" : count === 0 ? "is-zero" : ""}>
-                          {count}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                  {classifierEval.classes.map((actualLabel, rowIdx) => {
+                    const rowSum = classifierEval.matrix[rowIdx].reduce((s, c) => s + c, 0);
+                    return (
+                      <tr key={actualLabel}>
+                        <th scope="row">{actualLabel}</th>
+                        {classifierEval.matrix[rowIdx].map((count, colIdx) => {
+                          const cellText = matrixMode === "percent"
+                            ? (rowSum > 0 ? `${format((count / rowSum) * 100, 1)}%` : "—")
+                            : count;
+                          return (
+                            <td
+                              key={classifierEval.classes[colIdx]}
+                              title={`${actualLabel} → ${classifierEval.classes[colIdx]}: ${count}/${rowSum}`}
+                              className={rowIdx === colIdx ? "is-diagonal" : count === 0 ? "is-zero" : ""}
+                            >
+                              {cellText}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
