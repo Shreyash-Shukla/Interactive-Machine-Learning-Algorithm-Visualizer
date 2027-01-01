@@ -29,6 +29,7 @@ export function PolynomialChart({
   showResiduals = false,
   outliers = [],
   onSelectX,
+  exportName,
 }: {
   points: { x: number; y: number }[];
   model: PolynomialModel | null;
@@ -38,6 +39,7 @@ export function PolynomialChart({
   showResiduals?: boolean;
   outliers?: { x: number; y: number }[];
   onSelectX?: (x: string) => void;
+  exportName?: string;
 }) {
   const palette = useChartPalette();
   const chartRef = useRef<ReactEChartsCore>(null);
@@ -221,7 +223,7 @@ export function PolynomialChart({
       role="img"
       aria-label={`Polynomial regression plot with ${points.length} points.${model ? ` Degree ${model.degree}, R² ${fmt(model.r2 ?? 0)}.` : ""}`}
     >
-      <ChartToolbar chartRef={chartRef} filename="ml-lab-polynomial-regression" />
+      <ChartToolbar chartRef={chartRef} filename="ml-lab-polynomial-regression" datasetName={exportName} />
       <ReactEChartsCore
         ref={chartRef}
         onChartReady={() => setReady(true)}

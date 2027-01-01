@@ -33,11 +33,13 @@ export function DbscanChart({
   result,
   xLabel,
   yLabel,
+  exportName,
 }: {
   points: readonly Point[];
   result: DbscanResult;
   xLabel: string;
   yLabel: string;
+  exportName?: string;
 }) {
   const chartRef = useRef<ReactEChartsCore>(null);
   const palette = useChartPalette();
@@ -140,7 +142,7 @@ export function DbscanChart({
       role="img"
       aria-label={`DBSCAN cluster map finding ${result.clusterCount} clusters, ${result.coreCount} core points, ${result.borderCount} border points, and ${result.noiseCount} noise points.`}
     >
-      <ChartToolbar chartRef={chartRef} filename="ml-lab-dbscan" resetBothAxes />
+      <ChartToolbar chartRef={chartRef} filename="ml-lab-dbscan" datasetName={exportName} resetBothAxes />
       <ReactEChartsCore ref={chartRef} echarts={echarts} option={option} notMerge style={{ height: "100%", width: "100%" }} />
       <p className="chart-hint">Filled circle = core point · hollow ring = border point · × = noise / outlier.</p>
     </div>

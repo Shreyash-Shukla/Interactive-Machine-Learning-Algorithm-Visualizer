@@ -1614,6 +1614,7 @@ function App() {
               showErrorBand={showErrorBand}
               olsReference={showOlsReference ? olsReference : null}
               outliers={showOutliers ? tukeyOutliers : []}
+              exportName={dataset?.name ?? example.title}
             /> : algorithm === "polynomial" ? <PolynomialChart
               points={points}
               model={polyModel}
@@ -1622,20 +1623,21 @@ function App() {
               yLabel={yLabel}
               showResiduals={showResiduals}
               outliers={showOutliers ? tukeyOutliers : []}
+              exportName={dataset?.name ?? example.title}
               onSelectX={!selectionError ? (x) => setLinearInput(x) : undefined}
             /> : algorithm === "kmeans" ? <ClusterChart
               points={points} snapshot={clusterSnapshot} history={clusterTraining?.snapshots ?? []} clusters={clusterTraining?.settings.clusters ?? clusters}
-              xLabel={xLabel} yLabel={yLabel}
+              xLabel={xLabel} yLabel={yLabel} exportName={dataset?.name ?? example.title}
             /> : algorithm === "dbscan" && dbscanResult ? <DbscanChart
-              points={points} result={dbscanResult} xLabel={xLabel} yLabel={yLabel}
+              points={points} result={dbscanResult} xLabel={xLabel} yLabel={yLabel} exportName={dataset?.name ?? example.title}
             /> : algorithm === "knn" ? <KnnChart points={points} query={knnX} prediction={knnResult?.prediction ?? null}
-              neighbors={knnResult?.neighbors ?? []} k={neighbors} weighting={knnWeighting} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel}
+              neighbors={knnResult?.neighbors ?? []} k={neighbors} weighting={knnWeighting} showCurve={showKnnCurve} xLabel={xLabel} yLabel={yLabel} exportName={dataset?.name ?? example.title}
               onSelectX={!selectionError ? (x) => setKnnInput(x) : undefined} /> : algorithm === "logistic" || algorithm === "perceptron" ?
               <LogisticChart points={classPoints} classes={displayClasses} snapshot={algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot}
                 regions={regions} misclassified={showMisclassified ? misclassifiedPoints : []}
                 threshold={algorithm === "logistic" ? logisticThreshold : 0.5}
                 query={(algorithm === "perceptron" ? perceptronPrediction : logisticPrediction) ? classQuery : null}
-                prediction={perceptronPrediction?.prediction ?? logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel}
+                prediction={perceptronPrediction?.prediction ?? logisticPrediction?.prediction ?? null} xLabel={xLabel} yLabel={yLabel} exportName={dataset?.name ?? example.title}
                 onSelectPoint={!selectionError && (algorithm === "perceptron" ? perceptronSnapshot : logisticSnapshot) ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} /> :
               <ClassificationChart points={classPoints} classes={classes.slice(0, 8)} query={classResult || centroidResult || naiveBayesResult || treeResult ? classQuery : null}
                 prediction={classResult?.prediction ?? centroidResult?.prediction ?? naiveBayesResult?.prediction ?? treeResult?.prediction ?? null} neighbors={classResult?.neighbors ?? []}
@@ -1644,7 +1646,7 @@ function App() {
                 splitTree={decisionTree}
                 misclassified={showMisclassified ? misclassifiedPoints : []}
                 regions={regions}
-                xLabel={xLabel} yLabel={yLabel}
+                xLabel={xLabel} yLabel={yLabel} exportName={dataset?.name ?? example.title}
                 onSelectPoint={!selectionError ? (x, y) => { setClassInputX(x); setClassInputY(y); } : undefined} />}
             {usesLabeledData && <div className="classification-legend">
               {displayClasses.map((label, index) => <span key={label}>

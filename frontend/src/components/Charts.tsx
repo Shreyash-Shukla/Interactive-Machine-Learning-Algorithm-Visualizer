@@ -55,6 +55,7 @@ export function RegressionChart({
   showErrorBand = false,
   olsReference = null,
   outliers = [],
+  exportName,
 }: {
   points: Point[];
   snapshot: Snapshot | null;
@@ -64,6 +65,7 @@ export function RegressionChart({
   showErrorBand?: boolean;
   olsReference?: OlsLine | null;
   outliers?: Point[];
+  exportName?: string;
 }) {
   const ref = useRef<ReactEChartsCore>(null);
   const palette = useChartPalette();
@@ -285,7 +287,7 @@ export function RegressionChart({
   };
   return (
     <div className="chart-wrap" role="group" aria-label={`Regression plot with ${points.length} points. ${snapshot ? `Epoch ${snapshot.epoch}: slope ${fmt(snapshot.slope)}, intercept ${fmt(snapshot.intercept)}.` : "No model loaded."}`}>
-      <ChartToolbar chartRef={ref} filename="ml-lab-linear-regression" />
+      <ChartToolbar chartRef={ref} filename="ml-lab-linear-regression" datasetName={exportName} />
       <ReactEChartsCore
         echarts={echarts}
         ref={ref}

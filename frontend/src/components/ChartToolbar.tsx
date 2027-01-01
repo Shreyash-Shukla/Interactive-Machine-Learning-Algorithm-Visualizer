@@ -3,18 +3,27 @@ import type ReactEChartsCore from "echarts-for-react/esm/core";
 import { ImageDown, RotateCcw } from "lucide-react";
 import { useChartPalette } from "./ThemeContext";
 
+function sanitizeChartSlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "chart";
+}
+
 export function ChartToolbar({
   chartRef,
   filename = "ml-lab-chart",
+  datasetName,
   resetBothAxes = false,
 }: {
   chartRef: RefObject<ReactEChartsCore | null>;
   filename?: string;
+  datasetName?: string;
   resetBothAxes?: boolean;
 }) {
   const palette = useChartPalette();
   const isLight = palette.regionMixBase[0] > 200;
   const exportBg = isLight ? "#ffffff" : "#111216";
+  const resolvedName = datasetName
+    ? `${filename}-${sanitizeChartSlug(datasetName)}`
+    : filename;
 
   function handleReset(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -39,7 +48,7 @@ export function ChartToolbar({
     });
     const link = document.createElement("a");
     link.href = dataUrl;
-    link.download = `${filename}.png`;
+    link.download = `${resolvedName}.png`;
     document.body.appendChild(link);
     link.click();
     link.remove();
