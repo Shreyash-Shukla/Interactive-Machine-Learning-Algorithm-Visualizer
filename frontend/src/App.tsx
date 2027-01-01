@@ -4003,13 +4003,20 @@ function App() {
                 className="ghost export-button"
                 onClick={() => {
                   const fmtAxis = (name: string, st: typeof datasetSummary.x) =>
-                    `${name}: mean ${format(st.mean)}, median ${format(st.median)}, IQR ${format(st.iqr)}, SD ${format(st.std)}, range [${format(st.min)}, ${format(st.max)}], ${describeSkewness(st.skewness)}, ${st.outlierCount} outlier${st.outlierCount === 1 ? "" : "s"}`;
+                    `${name}: mean ${format(st.mean)}, median ${format(st.median)}, Q1 ${format(st.q1)}, Q3 ${format(st.q3)}, IQR ${format(st.iqr)}, SD ${format(st.std)}, range [${format(st.min)}, ${format(st.max)}], ${describeSkewness(st.skewness)}, ${st.outlierCount} outlier${st.outlierCount === 1 ? "" : "s"}`;
+                  const cleanR = tukeyOutliers.length > 0
+                    ? correlationWithoutOutliers(usesLabeledData ? classPoints : points, tukeyOutliers)
+                    : null;
                   const lines = [
                     `Dataset: ${dataset?.name ?? example.title} (${datasetSummary.count} rows)`,
                     fmtAxis(xLabel, datasetSummary.x),
                     fmtAxis(yLabel, datasetSummary.y),
                     `Correlation: r = ${format(datasetSummary.correlation, 3)} (${describeCorrelation(datasetSummary.correlation)})${datasetSummary.correlation !== null ? `, r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}`,
                   ];
+                  if (cleanR !== null) {
+                    const deltaR = datasetSummary.correlation !== null ? cleanR - datasetSummary.correlation : null;
+                    lines.push(`Correlation w/o Tukey outliers: r = ${format(cleanR, 3)}${deltaR !== null ? ` (${deltaR >= 0 ? "+" : ""}${format(deltaR, 3)})` : ""}`);
+                  }
                   if (datasetSummary.classCounts) {
                     lines.push(`Classes: ${datasetSummary.classCounts.map((c) => `${c.label}=${c.count} (${format(c.share * 100, 0)}%)`).join(", ")}`);
                   }
