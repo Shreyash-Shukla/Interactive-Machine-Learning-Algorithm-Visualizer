@@ -167,6 +167,7 @@ function App() {
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedTreePath, setCopiedTreePath] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
+  const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
@@ -2042,7 +2043,35 @@ function App() {
               const labels = ["z (w₁)", "z² (w₂)", "z³ (w₃)", "z⁴ (w₄)"];
               return (
                 <div className="top-residuals">
-                  <div className="top-residuals-title">Standardized term weights {polyAlpha > 0 ? `(shrunk by Ridge λ = ${polyAlpha})` : "(unregularized)"}</div>
+                  <div className="panel-head-row" style={{ alignItems: "center" }}>
+                    <div className="top-residuals-title" style={{ margin: 0 }}>Standardized term weights {polyAlpha > 0 ? `(shrunk by Ridge λ = ${polyAlpha})` : "(unregularized)"}</div>
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["power", "term", "scaled_coeff", "degree", "ridge_lambda", "mean_x", "scale_x"],
+                          polyModel.scaledCoeffs.map((coef, power) => [
+                            power,
+                            power === 0 ? "intercept" : power === 1 ? "z" : `z^${power}`,
+                            coef.toFixed(6),
+                            polyModel.degree,
+                            polyModel.alpha,
+                            polyModel.meanX.toFixed(6),
+                            polyModel.scaleX.toFixed(6),
+                          ]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedPolyCoeffs(true);
+                            window.setTimeout(() => setCopiedPolyCoeffs(false), 1800);
+                          })
+                          .catch(() => setError("Could not copy polynomial coefficients in this browser."));
+                      }}
+                    >
+                      {copiedPolyCoeffs ? "Copied!" : "Copy coefficients"}
+                    </button>
+                  </div>
                   <div className="importance-bars" aria-label="Polynomial coefficient magnitudes">
                     {terms.map((coef, i) => (
                       <div className="importance-row" key={labels[i]}>
