@@ -3712,10 +3712,33 @@ function App() {
                 const end = clusterTraining.snapshots[clusterTraining.snapshots.length - 1].inertia;
                 const drop = start > 0 ? Math.max(0, ((start - end) / start) * 100) : 0;
                 const early = clusterTraining.total_iterations < clusterTraining.settings.max_iterations;
+                const prevSnap = index > 0 ? clusterTraining.snapshots[index - 1] : null;
+                const reassigned = prevSnap && clusterSnapshot
+                  ? clusterSnapshot.assignments.reduce(
+                      (count, group, i) => count + (group !== prevSnap.assignments[i] ? 1 : 0),
+                      0,
+                    )
+                  : null;
+                const lastIdx = clusterTraining.snapshots.length - 1;
                 return (
                   <div className="convergence-strip" aria-label="K-Means convergence summary">
                     <span className="class-balance-chip"><strong>Status</strong><span>{early ? "Converged early" : "Hit max iterations"}</span></span>
                     <span className="class-balance-chip"><strong>Inertia drop</strong><span>{format(drop, 1)}% ({format(start)} → {format(end)})</span></span>
+                    {reassigned !== null && (
+                      <span className="class-balance-chip" title="Points whose cluster assignment changed since the previous recorded iteration">
+                        <strong>Reassigned</strong>
+                        <span>{reassigned} pts</span>
+                      </span>
+                    )}
+                    {index < lastIdx && (
+                      <button
+                        type="button"
+                        className="inline-degree-btn"
+                        onClick={() => { setPlaying(false); setIndex(lastIdx); }}
+                      >
+                        Jump to final (iter {clusterTraining.snapshots[lastIdx].iteration})
+                      </button>
+                    )}
                   </div>
                 );
               })()}
