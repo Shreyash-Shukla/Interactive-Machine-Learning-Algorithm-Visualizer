@@ -177,6 +177,7 @@ function App() {
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
   const [copiedCentroids, setCopiedCentroids] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
+  const [copiedRoc, setCopiedRoc] = useState(false);
   const [matrixMode, setMatrixMode] = useState<"counts" | "percent">("counts");
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -3735,6 +3736,34 @@ function App() {
                   <button type="button" aria-pressed={logisticDiagnosticView === "roc"} className={logisticDiagnosticView === "roc" ? "is-active" : ""} onClick={() => setLogisticDiagnosticView("roc")}>ROC</button>
                   <button type="button" aria-pressed={logisticDiagnosticView === "threshold"} className={logisticDiagnosticView === "threshold" ? "is-active" : ""} onClick={() => setLogisticDiagnosticView("threshold")}>P / R / F1</button>
                 </div>
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = logisticDiagnosticView === "roc"
+                      ? serializeCsv(
+                          ["fpr", "tpr"],
+                          logisticRoc.points.map(([fpr, tpr]) => [fpr.toFixed(6), tpr.toFixed(6)]),
+                        )
+                      : serializeCsv(
+                          ["threshold", "precision", "recall", "f1"],
+                          sweepLogisticThresholds(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]]).map((row) => [
+                            row.threshold.toFixed(2),
+                            row.precision === null ? "" : row.precision.toFixed(4),
+                            row.recall === null ? "" : row.recall.toFixed(4),
+                            row.f1 === null ? "" : row.f1.toFixed(4),
+                          ]),
+                        );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedRoc(true);
+                        window.setTimeout(() => setCopiedRoc(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy curve data in this browser."));
+                  }}
+                >
+                  {copiedRoc ? "Copied!" : logisticDiagnosticView === "roc" ? "Copy ROC CSV" : "Copy sweep CSV"}
+                </button>
                 <div className="eval-score" aria-live="polite">
                   <span>AUC · {describeAuc(logisticRoc.auc)}</span>
                   <strong>{format(logisticRoc.auc, 3)}</strong>
