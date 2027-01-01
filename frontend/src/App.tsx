@@ -867,13 +867,17 @@ function App() {
         { label: "Converged", value: perceptronTraining.converged ? "Yes" : "No" },
       );
     } else if (algorithm === "logistic" && logisticSnapshot && logisticTraining) {
-      headline = `Epoch ${logisticSnapshot.epoch}/${logisticTraining.total_epochs}: ${format(logisticSnapshot.w1, 3)}x + ${format(logisticSnapshot.w2, 3)}y + ${format(logisticSnapshot.bias, 3)} = 0`;
+      headline = `Epoch ${logisticSnapshot.epoch}/${logisticTraining.total_epochs}: ${format(logisticSnapshot.w1, 3)}x + ${format(logisticSnapshot.w2, 3)}y + ${format(logisticSnapshot.bias, 3)} = 0 (P ≥ ${logisticThreshold.toFixed(2)})`;
       metrics.push(
         { label: "Log loss", value: format(logisticSnapshot.loss, 4) },
         { label: "Accuracy", value: `${format(logisticSnapshot.accuracy * 100, 1)}%` },
+        { label: "Threshold", value: logisticThreshold.toFixed(2) },
       );
       if (logisticEval?.f1 !== null && logisticEval?.f1 !== undefined) {
         metrics.push({ label: "F1", value: `${format(logisticEval.f1 * 100, 1)}%` });
+      }
+      if (logisticRoc) {
+        metrics.push({ label: "ROC AUC", value: format(logisticRoc.auc, 3) });
       }
     } else if (algorithm === "dbscan" && dbscanResult) {
       headline = `ε = ${dbscanResult.eps}, MinPts = ${dbscanResult.minPts} → ${dbscanResult.clusterCount} clusters`;
@@ -3689,8 +3693,13 @@ function App() {
                 const best = findBestF1Threshold(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]]);
                 if (!best || Math.abs(best.threshold - logisticThreshold) < 0.001) return null;
                 return (
-                  <button type="button" className="inline-degree-btn" onClick={() => setLogisticThreshold(best.threshold)}>
-                    Best F1 ({best.threshold.toFixed(2)})
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    title={`Set threshold to ${best.threshold.toFixed(2)} for F1 = ${format(best.f1 * 100, 1)}%`}
+                    onClick={() => setLogisticThreshold(best.threshold)}
+                  >
+                    Best F1 ({best.threshold.toFixed(2)} → {format(best.f1 * 100, 1)}%)
                   </button>
                 );
               })()}
