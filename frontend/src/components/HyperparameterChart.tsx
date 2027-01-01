@@ -293,7 +293,15 @@ export function PolynomialSweepChart({
         const items = params as { dataIndex: number }[];
         if (!items.length) return "";
         const row = rows[items[0].dataIndex];
-        return `Degree <b>${row.degree}</b><br/>Train RMSE: <b>${fmtNum(row.trainRmse)}</b><br/>CV RMSE: <b>${row.cvRmse === null ? "Not defined" : fmtNum(row.cvRmse)}</b>`;
+        const gap = row.cvRmse !== null ? row.cvRmse - row.trainRmse : null;
+        return [
+          `Degree <b>${row.degree}</b>`,
+          `Train RMSE: <b>${fmtNum(row.trainRmse)}</b>`,
+          `CV RMSE: <b>${row.cvRmse === null ? "Not defined" : fmtNum(row.cvRmse)}</b>`,
+          ...(gap !== null ? [`Gap (CV − Train): <b>${gap >= 0 ? "+" : ""}${fmtNum(gap)}</b>`] : []),
+          ...(row.adjR2 !== null ? [`Adj R²: <b>${fmtNum(row.adjR2)}</b>`] : []),
+          ...(row.aic !== null ? [`AIC: <b>${fmtNum(row.aic)}</b>`] : []),
+        ].join("<br/>");
       },
     },
     xAxis: {
