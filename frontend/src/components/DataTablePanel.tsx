@@ -5,7 +5,7 @@ import { computePageWindow } from "../lib/pagination";
 import type { LabeledPoint, Point } from "../types";
 
 type SortKey = "index" | "x" | "y" | "label";
-const PAGE_SIZE = 25;
+const PAGE_SIZES = [10, 25, 50] as const;
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(value);
@@ -25,6 +25,7 @@ export function DataTablePanel({
   const [ascending, setAscending] = useState(true);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(25);
 
   const { allFiltered, matchCount } = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -54,7 +55,7 @@ export function DataTablePanel({
     return { allFiltered: filtered, matchCount: filtered.length };
   }, [points, sortKey, ascending, query, hasLabels]);
 
-  const win = computePageWindow(matchCount, page, PAGE_SIZE);
+  const win = computePageWindow(matchCount, page, pageSize);
   const pageRows = allFiltered.slice(win.startIndex, win.endIndex);
 
   function exportFilteredCsv() {
@@ -174,32 +175,63 @@ export function DataTablePanel({
           </tbody>
         </table>
       </div>
-      {win.totalPages > 1 && (
-        <div className="panel-head-row" style={{ marginTop: 8, alignItems: "center" }}>
+      {(win.totalPages > 1 || matchCount > 10) && (
+        <div className="panel-head-row" style={{ marginTop: 8, alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <span className="table-filter-count" aria-live="polite">
             Showing {win.startIndex + 1}–{win.endIndex} of {win.totalItems}
           </span>
-          <div className="quick-presets" role="group" aria-label="Table pagination">
-            <button
-              type="button"
-              disabled={win.page <= 1}
-              aria-label="Previous page"
-              onClick={() => setPage(win.page - 1)}
-            >
-              <ChevronLeft size={13} aria-hidden="true" /> Prev
-            </button>
-            <span className="table-filter-count">
-              Page {win.page} / {win.totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={win.page >= win.totalPages}
-              aria-label="Next page"
-              onClick={() => setPage(win.page + 1)}
-            >
-              Next <ChevronRight size={13} aria-hidden="true" />
-            </button>
+          <div className="quick-presets" role="group" aria-label="Rows per page">
+            {PAGE_SIZES.map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={pageSize === size}
+                className={pageSize === size ? "is-active" : ""}
+                onClick={() => { setPageSize(size); setPage(1); }}
+              >
+                {size}/pg
+              </button>
+            ))}
           </div>
+          {win.totalPages > 1 && (
+            <div className="quick-presets" role="group" aria-label="Table pagination">
+              <button
+                type="button"
+                disabled={win.page <= 1}
+                aria-label="First page"
+                onClick={() => setPage(1)}
+              >
+                First
+              </button>
+              <button
+                type="button"
+                disabled={win.page <= 1}
+                aria-label="Previous page"
+                onClick={() => setPage(win.page - 1)}
+              >
+                <ChevronLeft size={13} aria-hidden="true" /> Prev
+              </button>
+              <span className="table-filter-count">
+                Page {win.page} / {win.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={win.page >= win.totalPages}
+                aria-label="Next page"
+                onClick={() => setPage(win.page + 1)}
+              >
+                Next <ChevronRight size={13} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={win.page >= win.totalPages}
+                aria-label="Last page"
+                onClick={() => setPage(win.totalPages)}
+              >
+                Last
+              </button>
+            </div>
+          )}
         </div>
       )}
     </details>
