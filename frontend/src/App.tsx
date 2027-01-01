@@ -3482,13 +3482,26 @@ function App() {
                 <div className="metric"><span>Learning rate</span><strong>{perceptronTraining.learningRate}</strong><small>Standardized coords</small></div>
               </div>
               {(() => {
-                const bestSnap = perceptronTraining.snapshots.reduce((best, s) => (s.accuracy > best.accuracy ? s : best));
+                const bestIdx = perceptronTraining.snapshots.reduce(
+                  (best, s, i) => (s.accuracy > perceptronTraining.snapshots[best].accuracy ? i : best),
+                  0,
+                );
+                const bestSnap = perceptronTraining.snapshots[bestIdx];
                 const weightNorm = Math.hypot(perceptronSnapshot.normalized_w1, perceptronSnapshot.normalized_w2);
                 const totalMistakes = perceptronTraining.snapshots.reduce((sum, s) => sum + s.mistakes, 0);
                 return (
                   <div className="convergence-strip" aria-label="Perceptron training summary">
                     <span className="class-balance-chip"><strong>Status</strong><span>{perceptronTraining.converged ? "Linearly separated" : "Not separated"}</span></span>
                     <span className="class-balance-chip"><strong>Best accuracy</strong><span>{format(bestSnap.accuracy * 100, 1)}% (ep {bestSnap.epoch})</span></span>
+                    {bestIdx !== index && (
+                      <button
+                        type="button"
+                        className="inline-degree-btn"
+                        onClick={() => { setPlaying(false); setIndex(bestIdx); }}
+                      >
+                        Best epoch ({bestSnap.epoch})
+                      </button>
+                    )}
                     <span className="class-balance-chip"><strong>Weight norm ‖w‖</strong><span>{format(weightNorm, 3)}</span></span>
                     <span className="class-balance-chip"><strong>Sum mistakes</strong><span>{totalMistakes}</span></span>
                     {(Math.abs(perceptronSnapshot.w2) > 1e-12 || Math.abs(perceptronSnapshot.w1) > 1e-12) && (
