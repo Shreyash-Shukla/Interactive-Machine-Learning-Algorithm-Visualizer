@@ -3144,11 +3144,32 @@ function App() {
               </> : <><strong>Training complete</strong><small>No further parameter update</small></>}</li>
             </ol>
             <p className="optimizer-note">Each update subtracts learning rate × gradient. Replay frames may skip epochs; this shows the immediate next update from the selected state.</p>
-            {convergence && <div className="convergence-strip" aria-label="Convergence summary">
-              <span className="class-balance-chip"><strong>Status</strong><span>{convergence.status === "converged" ? "Converged" : convergence.status === "flat" ? "Flat loss" : "Still descending"}</span></span>
-              <span className="class-balance-chip"><strong>MSE drop</strong><span>{format(convergence.reductionPct, 1)}% ({format(convergence.initialLoss)} → {format(convergence.finalLoss)})</span></span>
-              {convergence.epoch95 !== null && <span className="class-balance-chip"><strong>95% gain by</strong><span>Epoch {convergence.epoch95}</span></span>}
-            </div>}
+            {convergence && (() => {
+              const gradNorm = Math.hypot(snapshot.slope_gradient, snapshot.intercept_gradient);
+              const stepSize = training.settings.learning_rate * gradNorm;
+              const bestIdx = training.snapshots.reduce(
+                (best, s, i) => (s.mse < training.snapshots[best].mse ? i : best),
+                0,
+              );
+              return (
+                <div className="convergence-strip" aria-label="Convergence summary">
+                  <span className="class-balance-chip"><strong>Status</strong><span>{convergence.status === "converged" ? "Converged" : convergence.status === "flat" ? "Flat loss" : "Still descending"}</span></span>
+                  <span className="class-balance-chip"><strong>MSE drop</strong><span>{format(convergence.reductionPct, 1)}% ({format(convergence.initialLoss)} → {format(convergence.finalLoss)})</span></span>
+                  <span className="class-balance-chip" title="Euclidean norm of standardized gradients [∂L/∂m̃, ∂L/∂b̃]"><strong>‖∇L‖</strong><span>{formatOptimizer(gradNorm)}</span></span>
+                  <span className="class-balance-chip" title="Update magnitude η · ‖∇L‖ in standardized parameter space"><strong>Step η·‖∇L‖</strong><span>{formatOptimizer(stepSize)}</span></span>
+                  {convergence.epoch95 !== null && <span className="class-balance-chip"><strong>95% gain by</strong><span>Epoch {convergence.epoch95}</span></span>}
+                  {bestIdx !== index && (
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => { setPlaying(false); setIndex(bestIdx); }}
+                    >
+                      Best epoch ({training.snapshots[bestIdx].epoch})
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
             {scalingStats && scalingStats.stdX > 0 && <p className="optimizer-note">
               Original units: <strong>m = m̃·(σᵧ/σₓ) = {format(snapshot.slope, 3)}</strong> · <strong>b = μᵧ + b̃·σᵧ − m·μₓ = {format(snapshot.intercept, 3)}</strong> (μₓ={format(scalingStats.meanX)}, σₓ={format(scalingStats.stdX)}, μᵧ={format(scalingStats.meanY)}, σᵧ={format(scalingStats.stdY)}).
             </p>}
