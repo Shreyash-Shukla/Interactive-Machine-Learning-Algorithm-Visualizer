@@ -3394,6 +3394,20 @@ function App() {
                     <span className="class-balance-chip"><strong>Best accuracy</strong><span>{format(bestSnap.accuracy * 100, 1)}% (ep {bestSnap.epoch})</span></span>
                     <span className="class-balance-chip"><strong>Weight norm ‖w‖</strong><span>{format(weightNorm, 3)}</span></span>
                     <span className="class-balance-chip"><strong>Sum mistakes</strong><span>{totalMistakes}</span></span>
+                    {(Math.abs(perceptronSnapshot.w2) > 1e-12 || Math.abs(perceptronSnapshot.w1) > 1e-12) && (
+                      <span className="class-balance-chip">
+                        <strong>Line form</strong>
+                        <span>
+                          {Math.abs(perceptronSnapshot.w2) > 1e-12
+                            ? (() => {
+                                const m = -perceptronSnapshot.w1 / perceptronSnapshot.w2;
+                                const c = -perceptronSnapshot.bias / perceptronSnapshot.w2;
+                                return `y = ${format(m, 3)}x ${c < 0 ? "−" : "+"} ${format(Math.abs(c), 3)}`;
+                              })()
+                            : `x = ${format(-perceptronSnapshot.bias / perceptronSnapshot.w1, 3)}`}
+                        </span>
+                      </span>
+                    )}
                   </div>
                 );
               })()}
@@ -3500,6 +3514,23 @@ function App() {
                 <div className="metric"><span>Positive class</span><strong>{displayClasses[1] ?? "—"}</strong><small>Target probability P = 1</small></div>
                 <div className="metric"><span>Current epoch</span><strong>{logisticSnapshot?.epoch ?? "—"}</strong><small>of {logisticTraining?.total_epochs ?? logisticEpochs} epochs</small></div>
               </div>
+              {logisticSnapshot && (Math.abs(logisticSnapshot.w1) > 1e-12 || Math.abs(logisticSnapshot.w2) > 1e-12) && (() => {
+                const tLogit = Math.log(logisticThreshold / (1 - logisticThreshold));
+                const shiftedBias = logisticSnapshot.bias - tLogit;
+                const lineText = Math.abs(logisticSnapshot.w2) > 1e-12
+                  ? (() => {
+                      const m = -logisticSnapshot.w1 / logisticSnapshot.w2;
+                      const c = -shiftedBias / logisticSnapshot.w2;
+                      return `y = ${format(m, 3)}x ${c < 0 ? "−" : "+"} ${format(Math.abs(c), 3)}`;
+                    })()
+                  : `x = ${format(-shiftedBias / logisticSnapshot.w1, 3)}`;
+                return (
+                  <div className="convergence-strip" aria-label="Logistic boundary line geometry">
+                    <span className="class-balance-chip"><strong>Line form (P={logisticThreshold.toFixed(2)})</strong><span>{lineText}</span></span>
+                    <span className="class-balance-chip"><strong>Weight norm ‖w̃‖</strong><span>{format(Math.hypot(logisticSnapshot.normalized_w1, logisticSnapshot.normalized_w2), 3)}</span></span>
+                  </div>
+                );
+              })()}
             </section>
             <section className="panel loss-panel">
               <div className="panel-head-row">
