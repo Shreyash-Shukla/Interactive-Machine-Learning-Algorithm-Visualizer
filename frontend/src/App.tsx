@@ -1813,6 +1813,22 @@ function App() {
                   onChange={(event) => setDbscanMinPts(Number(event.target.value))} />
               </div>
             </div>
+            <div className="quick-presets" role="group" aria-label="Quick compare MinPts at active epsilon" style={{ marginTop: 8, flexWrap: "wrap" }}>
+              {[2, 3, 4, 5, 6].map((mp) => {
+                const preview = runDbscan(points, dbscanEps, mp);
+                return (
+                  <button
+                    key={mp}
+                    type="button"
+                    aria-pressed={dbscanMinPts === mp}
+                    className={dbscanMinPts === mp ? "is-active" : ""}
+                    onClick={() => setDbscanMinPts(mp)}
+                  >
+                    MinPts={mp}: {preview.clusterCount}c / {preview.noiseCount}n
+                  </button>
+                );
+              })}
+            </div>
             <div className="dataset-summary-grid">
               <div className="summary-stat"><span>Core points</span><strong>{dbscanResult.coreCount}</strong><small>≥ {dbscanMinPts} neighbors within ε</small></div>
               <div className="summary-stat"><span>Border points</span><strong>{dbscanResult.borderCount}</strong><small>Reachable from a core point</small></div>
