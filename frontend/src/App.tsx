@@ -2292,12 +2292,25 @@ function App() {
             {classResult && <p className="side-hint">Neighbor votes: {classResult.votes.map((vote) => `${vote.label} ${vote.count}`).join(" · ")}. Ties go to the class of the closest neighbor.</p>}
             {naiveBayesResult && <p className="side-hint">Posterior probabilities: {naiveBayesResult.posteriors.map((p) => `${p.label} ${format(p.probability * 100, 1)}%`).join(" · ")}.</p>}
             {treeResult && <p className="side-hint">Decision path: {treeResult.path.map((step) => `${step.feature === "x" ? xLabel : yLabel} ${step.operator} ${format(step.threshold, 3)}`).join(" → ")} → {treeResult.prediction} ({treeResult.leafCounts.map((c) => `${c.label} ${c.count}`).join(", ")}).</p>}
-            {perceptronPrediction && displayClasses.length === 2 && <p className="side-hint">
-              Raw score w·x + b = {format(perceptronPrediction.score, 3)} → {perceptronPrediction.score >= 0 ? `≥ 0 (${displayClasses[1]})` : `< 0 (${displayClasses[0]})`}.
-            </p>}
-            {logisticPrediction && displayClasses.length === 2 && <p className="side-hint">
-              P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}.
-            </p>}
+            {perceptronPrediction && perceptronSnapshot && displayClasses.length === 2 && (() => {
+              const norm = Math.hypot(perceptronSnapshot.w1, perceptronSnapshot.w2);
+              const dist = norm > 0 ? Math.abs(perceptronPrediction.score) / norm : null;
+              return (
+                <p className="side-hint">
+                  Raw score w·x + b = {format(perceptronPrediction.score, 3)} → {perceptronPrediction.score >= 0 ? `≥ 0 (${displayClasses[1]})` : `< 0 (${displayClasses[0]})`}{dist !== null ? ` · distance to boundary ≈ ${format(dist, 3)}` : ""}.
+                </p>
+              );
+            })()}
+            {logisticPrediction && logisticSnapshot && displayClasses.length === 2 && (() => {
+              const norm = Math.hypot(logisticSnapshot.w1, logisticSnapshot.w2);
+              const tLogit = Math.log(logisticThreshold / (1 - logisticThreshold));
+              const dist = norm > 0 ? Math.abs(logisticPrediction.logit - tLogit) / norm : null;
+              return (
+                <p className="side-hint">
+                  P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}{dist !== null ? ` · distance to boundary ≈ ${format(dist, 3)}` : ""}.
+                </p>
+              );
+            })()}
             {algorithm === "centroid" && <p className="side-hint">The diamonds show class centers. The closest center determines the prediction; exact ties use the first class in the data. No training epochs are needed.</p>}
             {algorithm === "naive-bayes" && <p className="side-hint">Diamonds mark class feature means. The normal distribution evaluates likelihood for each class, multiplied by prior probability. No backend request is needed.</p>}
             {algorithm === "decision-tree" && <p className="side-hint">Dashed lines show learned split thresholds inside their parent regions. Higher depth fits finer boxes but can overfit small samples.</p>}
