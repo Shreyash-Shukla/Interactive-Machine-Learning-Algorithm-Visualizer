@@ -184,6 +184,7 @@ function App() {
   const [copiedBayesParams, setCopiedBayesParams] = useState(false);
   const [copiedBayesPosterior, setCopiedBayesPosterior] = useState(false);
   const [copiedCentroids, setCopiedCentroids] = useState(false);
+  const [copiedPairwise, setCopiedPairwise] = useState<"centroid" | "kmeans" | null>(null);
   const [copiedCentroidDists, setCopiedCentroidDists] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
   const [copiedRoc, setCopiedRoc] = useState(false);
@@ -2728,6 +2729,27 @@ function App() {
                         <span>{pairInfo.closestPair.a} ↔ {pairInfo.closestPair.b} ({format(pairInfo.closestPair.distance, 3)})</span>
                       </span>
                     )}
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["class", ...pairInfo.labels],
+                          pairInfo.labels.map((rowLabel, i) => [
+                            rowLabel,
+                            ...pairInfo.matrix[i].map((d) => d.toFixed(6)),
+                          ]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedPairwise("centroid");
+                            window.setTimeout(() => setCopiedPairwise((p) => (p === "centroid" ? null : p)), 1800);
+                          })
+                          .catch(() => setError("Could not copy pairwise center distances in this browser."));
+                      }}
+                    >
+                      {copiedPairwise === "centroid" ? "Copied!" : "Copy matrix"}
+                    </button>
                     <button
                       type="button"
                       className="inline-degree-btn"
