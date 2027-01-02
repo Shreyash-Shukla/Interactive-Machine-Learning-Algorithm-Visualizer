@@ -2397,9 +2397,11 @@ function App() {
               const norm = Math.hypot(logisticSnapshot.w1, logisticSnapshot.w2);
               const tLogit = Math.log(logisticThreshold / (1 - logisticThreshold));
               const dist = norm > 0 ? Math.abs(logisticPrediction.logit - tLogit) / norm : null;
+              const odds = Math.exp(Math.min(20, Math.max(-20, logisticPrediction.logit)));
+              const oddsLabel = logisticPrediction.logit > 7 ? ">1,000:1" : logisticPrediction.logit < -7 ? "<0.001:1" : `${format(odds, 2)}:1`;
               return (
                 <p className="side-hint">
-                  P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · logit z = {format(logisticPrediction.logit, 3)}{dist !== null ? ` · distance to boundary ≈ ${format(dist, 3)}` : ""}.
+                  P({displayClasses[1]}) = {format(logisticPrediction.probabilityPositive * 100, 1)}% · P({displayClasses[0]}) = {format(logisticPrediction.probabilityNegative * 100, 1)}% · odds = {oddsLabel} · logit z = {format(logisticPrediction.logit, 3)}{dist !== null ? ` · distance to boundary ≈ ${format(dist, 3)}` : ""}.
                 </p>
               );
             })()}
