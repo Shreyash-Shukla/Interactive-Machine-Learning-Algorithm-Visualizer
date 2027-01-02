@@ -3187,6 +3187,20 @@ function App() {
               </div>
             </div>
             <div className="eval-class-list">
+              {algorithm === "knn-class" && hyperparameterSweep && (() => {
+                const active = hyperparameterSweep.find((s) => s.value === neighbors);
+                if (!active) return null;
+                const gapPts = (active.trainAccuracy - active.accuracy) * 100;
+                return (
+                  <span
+                    className={gapPts >= 15 ? "overfit-chip" : "class-balance-chip"}
+                    title="Difference between training accuracy and held-out CV accuracy; ≥15 pts suggests overfitting"
+                  >
+                    <strong>Train {format(active.trainAccuracy * 100, 1)}%</strong>
+                    <span>gap {gapPts >= 0 ? "+" : ""}{format(gapPts, 1)} pts</span>
+                  </span>
+                );
+              })()}
               {classifierEval.perClass.map((item) => {
                 const color = classificationColors[classes.indexOf(item.label) % classificationColors.length];
                 return <span className="class-balance-chip" key={item.label}>
