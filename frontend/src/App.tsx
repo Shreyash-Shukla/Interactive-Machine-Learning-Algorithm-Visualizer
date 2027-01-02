@@ -3564,9 +3564,41 @@ function App() {
             />
           </section>}
           {algorithm === "linear" && snapshot && <section className="panel residual-panel">
-            <div className="panel-title"><div><h3>Residuals</h3>
-              <span>Actual minus predicted at epoch {snapshot.epoch} · RMSE {format(Math.sqrt(snapshot.mse))}. Points near zero have smaller errors.</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Residuals</h3>
+                <span>Actual minus predicted at epoch {snapshot.epoch} · RMSE {format(Math.sqrt(snapshot.mse))}. Points near zero have smaller errors.</span>
+              </div></div>
+              <button
+                type="button"
+                className="inline-degree-btn"
+                onClick={() => {
+                  const rows = points.map((p) => {
+                    const predicted = snapshot.slope * p.x + snapshot.intercept;
+                    const error = p.y - predicted;
+                    return { x: p.x, actual: p.y, predicted, error };
+                  });
+                  const totalSq = rows.reduce((acc, r) => acc + r.error * r.error, 0);
+                  const csv = serializeCsv(
+                    [xLabel, "actual", "predicted", "residual", "sq_error_share"],
+                    rows.map((r) => [
+                      r.x,
+                      r.actual,
+                      r.predicted.toFixed(6),
+                      r.error.toFixed(6),
+                      totalSq > 0 ? ((r.error * r.error) / totalSq).toFixed(6) : "0",
+                    ]),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedResiduals("linear");
+                      window.setTimeout(() => setCopiedResiduals((p) => (p === "linear" ? null : p)), 1800);
+                    })
+                    .catch(() => setError("Could not copy residuals in this browser."));
+                }}
+              >
+                {copiedResiduals === "linear" ? "Copied!" : "Copy CSV"}
+              </button>
+            </div>
             <ResidualChart points={points} snapshot={snapshot} xLabel={xLabel} />
             {linearResidualStats && (
               <div className="convergence-strip" aria-label="Residual diagnostics">
