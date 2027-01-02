@@ -34,7 +34,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
-import { computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
+import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
 import { collectTreeLeaves, featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeDepthProfile, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -4240,6 +4240,15 @@ function App() {
                         <>
                           <span className="class-balance-chip"><strong>Log loss drop</strong><span>{format(dropPct, 1)}% ({format(first.loss, 3)} → {format(last.loss, 3)})</span></span>
                           <span className="class-balance-chip"><strong>Acc gain</strong><span>{accGain >= 0 ? "+" : ""}{format(accGain, 1)} pts</span></span>
+                          {displayClasses.length === 2 && (() => {
+                            const brier = computeBrierScore(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]]);
+                            return brier !== null ? (
+                              <span className="class-balance-chip" title="Mean squared probability error mean((p − y)²); 0 is perfect, 0.25 is coin-flip baseline">
+                                <strong>Brier</strong>
+                                <span>{format(brier, 4)}</span>
+                              </span>
+                            ) : null;
+                          })()}
                         </>
                       );
                     })()}

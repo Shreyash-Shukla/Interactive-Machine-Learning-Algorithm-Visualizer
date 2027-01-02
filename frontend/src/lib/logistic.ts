@@ -297,6 +297,27 @@ export function describeAuc(auc: number): string {
   return "Near random";
 }
 
+/**
+ * Compute Brier score = mean((p - y)^2), measuring probability calibration quality.
+ * 0.0 is perfect, 0.25 is uninformative constant p = 0.5 on balanced data.
+ */
+export function computeBrierScore(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): number | null {
+  if (!points.length) return null;
+  const posLabel = classes[1];
+  let sumSq = 0;
+  for (const p of points) {
+    const prob = sigmoid(snapshot.w1 * p.x + snapshot.w2 * p.y + snapshot.bias);
+    const y = p.label === posLabel ? 1 : 0;
+    const err = prob - y;
+    sumSq += err * err;
+  }
+  return sumSq / points.length;
+}
+
 /** Sample decision regions across the chart plane for the active logistic regression snapshot. */
 export function logisticDecisionRegions(
   points: LabeledPoint[],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { computeRocCurve, describeAuc, findBestF1Threshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData, sweepLogisticThresholds } from "./logistic";
+import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData, sweepLogisticThresholds } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -138,5 +138,18 @@ describe("logistic regression helpers", () => {
     expect(sweep[0].threshold).toBe(0.1);
     expect(sweep[sweep.length - 1].threshold).toBe(0.9);
     expect(sweep.find((p) => p.threshold === 0.5)?.f1).toBe(1);
+  });
+
+  it("computes Brier calibration score cleanly", () => {
+    const separable = [
+      { x: 1, y: 1, label: "No" },
+      { x: 9, y: 9, label: "Yes" },
+    ];
+    const brier = computeBrierScore(sampleSnapshot, separable, ["No", "Yes"]);
+    expect(brier).not.toBeNull();
+    expect(brier!).toBeLessThan(0.001);
+    const flat = computeBrierScore({ ...sampleSnapshot, w1: 0, w2: 0, bias: 0 }, separable, ["No", "Yes"]);
+    expect(flat).toBeCloseTo(0.25, 10);
+    expect(computeBrierScore(sampleSnapshot, [], ["No", "Yes"])).toBeNull();
   });
 });
