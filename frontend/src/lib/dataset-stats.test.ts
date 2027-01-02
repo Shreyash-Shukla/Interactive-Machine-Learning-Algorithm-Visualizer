@@ -14,7 +14,7 @@ describe("summarizeDataset", () => {
     ]);
     expect(positive).not.toBeNull();
     expect(positive?.count).toBe(3);
-    expect(positive?.x).toEqual({
+    expect(positive?.x).toMatchObject({
       min: 1,
       max: 3,
       mean: 2,
@@ -26,7 +26,9 @@ describe("summarizeDataset", () => {
       outlierCount: 0,
       skewness: 0,
     });
-    expect(positive?.y).toEqual({
+    expect(positive?.x.kurtosis).toBeCloseTo(-1.5, 10);
+    expect(positive?.x.cv).toBeCloseTo(Math.sqrt(2 / 3) / 2, 10);
+    expect(positive?.y).toMatchObject({
       min: 3,
       max: 7,
       mean: 5,
@@ -38,6 +40,8 @@ describe("summarizeDataset", () => {
       outlierCount: 0,
       skewness: 0,
     });
+    expect(positive?.y.kurtosis).toBeCloseTo(-1.5, 10);
+    expect(positive?.y.cv).toBeCloseTo(Math.sqrt(8 / 3) / 5, 10);
     expect(positive?.correlation).toBeCloseTo(1, 6);
     expect(positive?.classCounts).toBeNull();
     expect(describeCorrelation(positive!.correlation)).toBe("Strong positive");

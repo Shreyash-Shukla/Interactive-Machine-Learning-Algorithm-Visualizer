@@ -11,6 +11,8 @@ export type AxisStats = {
   iqr: number;
   outlierCount: number;
   skewness: number;
+  kurtosis: number;
+  cv: number | null;
 };
 export type ClassBalance = { label: string; count: number; share: number };
 export type DatasetSummary = {
@@ -50,7 +52,11 @@ function computeAxisStats(values: number[]): AxisStats {
   const skewness = std > 0
     ? values.reduce((sum, value) => sum + ((value - mean) / std) ** 3, 0) / count
     : 0;
-  return { min, max, mean, std, median, q1, q3, iqr, outlierCount, skewness };
+  const kurtosis = std > 0
+    ? values.reduce((sum, value) => sum + ((value - mean) / std) ** 4, 0) / count - 3
+    : 0;
+  const cv = Math.abs(mean) > 1e-12 ? std / Math.abs(mean) : null;
+  return { min, max, mean, std, median, q1, q3, iqr, outlierCount, skewness, kurtosis, cv };
 }
 
 /** Summarize feature ranges, dispersion, Pearson correlation, and optional class balance. */

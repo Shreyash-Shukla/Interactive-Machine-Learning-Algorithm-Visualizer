@@ -5038,13 +5038,13 @@ function App() {
                 <span>{xLabel}</span>
                 <strong>Mean {format(datasetSummary.x.mean)}</strong>
                 <small>Median {format(datasetSummary.x.median)} · Q1 {format(datasetSummary.x.q1)} / Q3 {format(datasetSummary.x.q3)} · IQR {format(datasetSummary.x.iqr)}</small>
-                <small>SD {format(datasetSummary.x.std)} · Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · {describeSkewness(datasetSummary.x.skewness)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>SD {format(datasetSummary.x.std)}{datasetSummary.x.cv !== null ? ` (CV ${format(datasetSummary.x.cv * 100, 1)}%)` : ""} · Range {format(datasetSummary.x.min)} to {format(datasetSummary.x.max)} · {describeSkewness(datasetSummary.x.skewness)} · Kurt {format(datasetSummary.x.kurtosis, 2)}{datasetSummary.x.outlierCount > 0 ? ` · ${datasetSummary.x.outlierCount} outlier${datasetSummary.x.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>{yLabel}</span>
                 <strong>Mean {format(datasetSummary.y.mean)}</strong>
                 <small>Median {format(datasetSummary.y.median)} · Q1 {format(datasetSummary.y.q1)} / Q3 {format(datasetSummary.y.q3)} · IQR {format(datasetSummary.y.iqr)}</small>
-                <small>SD {format(datasetSummary.y.std)} · Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · {describeSkewness(datasetSummary.y.skewness)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
+                <small>SD {format(datasetSummary.y.std)}{datasetSummary.y.cv !== null ? ` (CV ${format(datasetSummary.y.cv * 100, 1)}%)` : ""} · Range {format(datasetSummary.y.min)} to {format(datasetSummary.y.max)} · {describeSkewness(datasetSummary.y.skewness)} · Kurt {format(datasetSummary.y.kurtosis, 2)}{datasetSummary.y.outlierCount > 0 ? ` · ${datasetSummary.y.outlierCount} outlier${datasetSummary.y.outlierCount === 1 ? "" : "s"}` : ""}</small>
               </div>
               <div className="summary-stat">
                 <span>Linear correlation (r)</span>
