@@ -172,6 +172,7 @@ function App() {
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedOlsEq, setCopiedOlsEq] = useState(false);
   const [copiedPrediction, setCopiedPrediction] = useState<"linear" | "polynomial" | null>(null);
+  const [copiedNeighbors, setCopiedNeighbors] = useState<"reg" | "clf" | null>(null);
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
@@ -2456,16 +2457,43 @@ function App() {
                 <span>{knnResult ? "Distance is the absolute difference in X; each Y contributes equally to the average." :
                   "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
               </div></div>
-              {classResult && classResult.votes.length > 0 && (() => {
-                const isUnanimous = classResult.votes.length === 1;
-                const isTie = classResult.votes.length >= 2 && Math.abs(classResult.votes[0].weight - classResult.votes[1].weight) < 1e-9;
-                return (
-                  <span className={isTie ? "overfit-chip" : "class-balance-chip"}>
-                    <strong>Vote</strong>
-                    <span>{isUnanimous ? "Unanimous" : isTie ? "Tie-break" : "Majority"}</span>
-                  </span>
-                );
-              })()}
+              <div className="panel-head-actions">
+                {knnResult && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => {
+                      const exact = knnResult.neighbors.filter((n) => n.distance === 0).length;
+                      const rawW = knnWeighting === "distance"
+                        ? knnResult.neighbors.map((n) => (exact > 0 ? (n.distance === 0 ? 1 : 0) : 1 / n.distance))
+                        : knnResult.neighbors.map(() => 1);
+                      const sumW = rawW.reduce((s, w) => s + w, 0) || 1;
+                      const csv = serializeCsv(
+                        ["rank", "index", xLabel, yLabel, "distance", "weight_share"],
+                        knnResult.neighbors.map((n, i) => [i + 1, n.index, n.point.x, n.point.y, n.distance.toFixed(6), (rawW[i] / sumW).toFixed(6)]),
+                      );
+                      void navigator.clipboard.writeText(csv)
+                        .then(() => {
+                          setCopiedNeighbors("reg");
+                          window.setTimeout(() => setCopiedNeighbors((p) => (p === "reg" ? null : p)), 1800);
+                        })
+                        .catch(() => setError("Could not copy neighbors in this browser."));
+                    }}
+                  >
+                    {copiedNeighbors === "reg" ? "Copied!" : "Copy CSV"}
+                  </button>
+                )}
+                {classResult && classResult.votes.length > 0 && (() => {
+                  const isUnanimous = classResult.votes.length === 1;
+                  const isTie = classResult.votes.length >= 2 && Math.abs(classResult.votes[0].weight - classResult.votes[1].weight) < 1e-9;
+                  return (
+                    <span className={isTie ? "overfit-chip" : "class-balance-chip"}>
+                      <strong>Vote</strong>
+                      <span>{isUnanimous ? "Unanimous" : isTie ? "Tie-break" : "Majority"}</span>
+                    </span>
+                  );
+                })()}
+              </div>
             </div>
             {classResult && <div className="importance-bars" aria-label="Neighbor vote share">
               {(() => {
