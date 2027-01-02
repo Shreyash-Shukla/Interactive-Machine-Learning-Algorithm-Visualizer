@@ -72,7 +72,7 @@ import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
 import { formatExperimentMarkdown, formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
 import { algorithmShortcutDelta, playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
-import { computeOlsReference, computeScalingStats } from "./lib/ols";
+import { computeOlsInference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -472,7 +472,7 @@ function App() {
     [datasetSummary, usesLabeledData, classPoints, points],
   );
   const olsReference = useMemo(
-    () => (algorithm === "linear" && !selectionError ? computeOlsReference(points) : null),
+    () => (algorithm === "linear" && !selectionError ? computeOlsInference(points) : null),
     [algorithm, selectionError, points],
   );
   const scalingStats = useMemo(
@@ -3499,6 +3499,30 @@ function App() {
                     </tbody>
                   </table>
                 </div>
+                {olsReference.seSlope !== null && olsReference.seIntercept !== null && (
+                  <div className="convergence-strip" aria-label="OLS parameter uncertainty">
+                    <span className="class-balance-chip" title="Standard error of closed-form OLS slope">
+                      <strong>SE(m)</strong>
+                      <span>{format(olsReference.seSlope, 4)}</span>
+                    </span>
+                    {olsReference.tSlope !== null && (
+                      <span className="class-balance-chip" title="t-statistic testing H₀: slope = 0">
+                        <strong>t(m)</strong>
+                        <span>{format(olsReference.tSlope, 2)}</span>
+                      </span>
+                    )}
+                    <span className="class-balance-chip" title="Standard error of closed-form OLS intercept">
+                      <strong>SE(b)</strong>
+                      <span>{format(olsReference.seIntercept, 4)}</span>
+                    </span>
+                    {olsReference.tIntercept !== null && (
+                      <span className="class-balance-chip" title="t-statistic testing H₀: intercept = 0">
+                        <strong>t(b)</strong>
+                        <span>{format(olsReference.tIntercept, 2)}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </section>}
