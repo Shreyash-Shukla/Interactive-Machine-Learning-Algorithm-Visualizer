@@ -3538,7 +3538,11 @@ function App() {
                 <div className="metric">
                   <span>Mean squared error</span>
                   <strong>{snapshot ? format(snapshot.mse) : "—"}</strong>
-                  <small>{snapshot ? `RMSE ${format(Math.sqrt(Math.max(0, snapshot.mse)))}` : "Average squared error"}</small>
+                  <small>
+                    {snapshot
+                      ? `RMSE ${format(Math.sqrt(Math.max(0, snapshot.mse)))}${points.length > 2 ? ` · RSE ${format(Math.sqrt((snapshot.mse * points.length) / (points.length - 2)))}` : ""}`
+                      : "Average squared error"}
+                  </small>
                 </div>
                 <div className="metric">
                   <span>Mean absolute error</span>
