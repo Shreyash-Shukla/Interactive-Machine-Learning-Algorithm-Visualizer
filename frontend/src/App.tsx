@@ -2493,6 +2493,39 @@ function App() {
                     {copiedNeighbors === "reg" ? "Copied!" : "Copy CSV"}
                   </button>
                 )}
+                {classResult && (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => {
+                      const exact = classResult.neighbors.filter((n) => n.distance === 0).length;
+                      const rawW = knnWeighting === "distance"
+                        ? classResult.neighbors.map((n) => (exact > 0 ? (n.distance === 0 ? 1 : 0) : 1 / n.distance))
+                        : classResult.neighbors.map(() => 1);
+                      const sumW = rawW.reduce((s, w) => s + w, 0) || 1;
+                      const csv = serializeCsv(
+                        ["rank", "index", xLabel, yLabel, "label", "distance", "vote_weight_share"],
+                        classResult.neighbors.map((n, i) => [
+                          i + 1,
+                          n.index,
+                          n.point.x,
+                          n.point.y,
+                          n.point.label,
+                          n.distance.toFixed(6),
+                          (rawW[i] / sumW).toFixed(6),
+                        ]),
+                      );
+                      void navigator.clipboard.writeText(csv)
+                        .then(() => {
+                          setCopiedNeighbors("clf");
+                          window.setTimeout(() => setCopiedNeighbors((p) => (p === "clf" ? null : p)), 1800);
+                        })
+                        .catch(() => setError("Could not copy neighbors in this browser."));
+                    }}
+                  >
+                    {copiedNeighbors === "clf" ? "Copied!" : "Copy CSV"}
+                  </button>
+                )}
                 {classResult && classResult.votes.length > 0 && (() => {
                   const isUnanimous = classResult.votes.length === 1;
                   const isTie = classResult.votes.length >= 2 && Math.abs(classResult.votes[0].weight - classResult.votes[1].weight) < 1e-9;
