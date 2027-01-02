@@ -2962,15 +2962,22 @@ function App() {
                 </div>
               );
             })()}
-            <div className="bayes-rows">{bayesEvidence.map((row, rank) => <div className="bayes-row" key={row.label}>
-              <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
-                <strong>{row.label}</strong>{rank === 0 && <span className="closest-badge">Winner</span>}</div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
-              <div className="bayes-factors">
-                <div><span>Prior</span><strong>{format(row.prior * 100, 1)}%</strong></div>
-                <div><span>{xLabel} log density</span><strong>{format(row.logDensityX, 3)}</strong></div>
-                <div><span>{yLabel} log density</span><strong>{format(row.logDensityY, 3)}</strong></div>
+            <div className="bayes-rows">{bayesEvidence.map((row, rank) => {
+              const clsStats = naiveBayesResult.stats.find((s) => s.label === row.label);
+              const zX = clsStats && classX !== null ? (classX - clsStats.meanX) / Math.sqrt(clsStats.varianceX) : null;
+              const zY = clsStats && classY !== null ? (classY - clsStats.meanY) / Math.sqrt(clsStats.varianceY) : null;
+              return (
+              <div className="bayes-row" key={row.label}>
+                <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
+                  <strong>{row.label}</strong>{rank === 0 && <span className="closest-badge">Winner</span>}</div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
+                <div className="bayes-factors">
+                  <div><span>Prior</span><strong>{format(row.prior * 100, 1)}%</strong></div>
+                  <div><span>{xLabel} log density{zX !== null ? ` (z=${zX >= 0 ? "+" : ""}${format(zX, 2)})` : ""}</span><strong>{format(row.logDensityX, 3)}</strong></div>
+                  <div><span>{yLabel} log density{zY !== null ? ` (z=${zY >= 0 ? "+" : ""}${format(zY, 2)})` : ""}</span><strong>{format(row.logDensityY, 3)}</strong></div>
+                </div>
               </div>
-            </div>)}</div>
+              );
+            })}</div>
             <BayesContributionChart evidence={bayesEvidence} xLabel={xLabel} yLabel={yLabel} />
             <p className="bayes-note">The feature values are log densities, not percentages. The model adds those to log(prior), then normalizes scores into posterior probabilities.</p>
           </section>}
