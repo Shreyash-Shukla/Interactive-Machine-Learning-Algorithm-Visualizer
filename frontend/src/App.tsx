@@ -3767,6 +3767,18 @@ function App() {
                   <div className="convergence-strip" aria-label="Logistic boundary line geometry">
                     <span className="class-balance-chip"><strong>Line form (P={logisticThreshold.toFixed(2)})</strong><span>{lineText}</span></span>
                     <span className="class-balance-chip"><strong>Weight norm ‖w̃‖</strong><span>{format(Math.hypot(logisticSnapshot.normalized_w1, logisticSnapshot.normalized_w2), 3)}</span></span>
+                    {logisticTraining && logisticTraining.snapshots.length >= 2 && (() => {
+                      const first = logisticTraining.snapshots[0];
+                      const last = logisticTraining.snapshots[logisticTraining.snapshots.length - 1];
+                      const dropPct = first.loss > 0 ? Math.max(0, ((first.loss - last.loss) / first.loss) * 100) : 0;
+                      const accGain = (last.accuracy - first.accuracy) * 100;
+                      return (
+                        <>
+                          <span className="class-balance-chip"><strong>Log loss drop</strong><span>{format(dropPct, 1)}% ({format(first.loss, 3)} → {format(last.loss, 3)})</span></span>
+                          <span className="class-balance-chip"><strong>Acc gain</strong><span>{accGain >= 0 ? "+" : ""}{format(accGain, 1)} pts</span></span>
+                        </>
+                      );
+                    })()}
                   </div>
                 );
               })()}
