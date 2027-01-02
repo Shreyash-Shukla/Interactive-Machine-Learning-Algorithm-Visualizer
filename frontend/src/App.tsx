@@ -53,7 +53,7 @@ import { PolynomialChart } from "./components/PolynomialChart";
 import { adjustedR2, diagnosePolynomialFit, fitPolynomial, formatPolynomialEquation, predictPolynomial, sweepPolynomialDegrees } from "./lib/polynomial";
 import { DbscanChart, KDistanceChart } from "./components/DbscanChart";
 import { computeKDistances, runDbscan, suggestDbscanEps, summarizeDbscanClusters } from "./lib/dbscan";
-import { perceptronConfusionMetrics, trainPerceptron } from "./lib/perceptron";
+import { perceptronConfusionMetrics, perceptronGeometricMargin, trainPerceptron } from "./lib/perceptron";
 import { ThemeContext } from "./components/ThemeContext";
 import { loadInitialTheme, nextTheme, saveTheme, type Theme } from "./lib/theme";
 import { buildUrlSearch, readUrlState } from "./lib/url-state";
@@ -4181,6 +4181,21 @@ function App() {
               <div className="summary-stat"><span>Recall</span><strong>{perceptronEval.recall === null ? "—" : `${format(perceptronEval.recall * 100, 1)}%`}</strong><small>{perceptronEval.tp} / {perceptronEval.tp + perceptronEval.fn} actual {displayClasses[1]}</small></div>
               <div className="summary-stat"><span>F1 score</span><strong>{perceptronEval.f1 === null ? "—" : `${format(perceptronEval.f1 * 100, 1)}%`}</strong><small>Harmonic mean of precision &amp; recall</small></div>
             </div>
+            {(() => {
+              const margin = perceptronGeometricMargin(perceptronSnapshot, classPoints, [displayClasses[0], displayClasses[1]]);
+              if (margin === null) return null;
+              return (
+                <div className="convergence-strip" aria-label="Perceptron geometric margin">
+                  <span
+                    className={margin >= 0 ? "class-balance-chip" : "overfit-chip"}
+                    title="Signed distance min yᵢ(w·xᵢ+b)/‖w‖ from the closest point to the boundary"
+                  >
+                    <strong>{margin >= 0 ? "Separating margin" : "Worst violation"}</strong>
+                    <span>{margin >= 0 ? "+" : ""}{format(margin, 3)}</span>
+                  </span>
+                </div>
+              );
+            })()}
             <div className="comparison-scroll">
               <table className="confusion-table" aria-label="Perceptron confusion matrix">
                 <thead><tr><th scope="col">Actual \ Predicted</th><th scope="col">{displayClasses[0]}</th><th scope="col">{displayClasses[1]}</th></tr></thead>

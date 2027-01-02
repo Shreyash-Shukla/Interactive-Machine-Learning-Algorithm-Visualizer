@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { perceptronConfusionMetrics, trainPerceptron } from "./perceptron";
+import { perceptronConfusionMetrics, perceptronGeometricMargin, trainPerceptron } from "./perceptron";
 
 describe("trainPerceptron", () => {
   it("converges to 0 mistakes on linearly separable binary data", () => {
@@ -27,6 +27,10 @@ describe("trainPerceptron", () => {
       recall: 1,
       f1: 1,
     });
+    const margin = perceptronGeometricMargin(last, separable, ["A", "B"]);
+    expect(margin).not.toBeNull();
+    expect(margin!).toBeGreaterThan(0);
+    expect(perceptronGeometricMargin(result!.snapshots[0], separable, ["A", "B"])).toBeNull();
   });
 
   it("returns null when class count is not exactly two", () => {

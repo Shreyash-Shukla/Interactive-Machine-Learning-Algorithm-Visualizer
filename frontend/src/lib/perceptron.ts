@@ -132,3 +132,26 @@ export function perceptronConfusionMetrics(
     : null;
   return { tn, fp, fn, tp, precision, recall, f1 };
 }
+
+/**
+ * Compute the signed geometric margin min_i y_i * (w·x_i + b) / ||w|| in original units.
+ * Positive values indicate a separating hyperplane with that clearance on both sides;
+ * negative values measure the worst misclassified point's distance past the boundary.
+ */
+export function perceptronGeometricMargin(
+  snapshot: PerceptronSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): number | null {
+  if (!points.length) return null;
+  const norm = Math.hypot(snapshot.w1, snapshot.w2);
+  if (norm === 0 || !Number.isFinite(norm)) return null;
+  const posLabel = classes[1];
+  let minMargin = Infinity;
+  for (const pt of points) {
+    const y = pt.label === posLabel ? 1 : -1;
+    const margin = (y * (snapshot.w1 * pt.x + snapshot.w2 * pt.y + snapshot.bias)) / norm;
+    if (margin < minMargin) minMargin = margin;
+  }
+  return Number.isFinite(minMargin) ? minMargin : null;
+}
