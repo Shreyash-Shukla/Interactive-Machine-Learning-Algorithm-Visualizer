@@ -4714,12 +4714,33 @@ function App() {
                 <div className="top-residuals">
                   <div className="panel-head-row" style={{ alignItems: "center" }}>
                     <div className="top-residuals-title" style={{ margin: 0 }}>Pairwise scaled center distances</div>
-                    {pair.closestPair && (
-                      <span className="class-balance-chip">
-                        <strong>Closest pair</strong>
-                        <span>C{pair.closestPair.a + 1} ↔ C{pair.closestPair.b + 1} ({format(pair.closestPair.distance, 3)})</span>
-                      </span>
-                    )}
+                    <div className="panel-head-actions">
+                      {pair.closestPair && (
+                        <span className="class-balance-chip">
+                          <strong>Closest pair</strong>
+                          <span>C{pair.closestPair.a + 1} ↔ C{pair.closestPair.b + 1} ({format(pair.closestPair.distance, 3)})</span>
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="inline-degree-btn"
+                        onClick={() => {
+                          const labels = clusterSnapshot.centroids.map((_, idx) => `C${idx + 1}`);
+                          const csv = serializeCsv(
+                            ["cluster", ...labels],
+                            labels.map((label, i) => [label, ...pair.matrix[i].map((d) => d.toFixed(6))]),
+                          );
+                          void navigator.clipboard.writeText(csv)
+                            .then(() => {
+                              setCopiedPairwise("kmeans");
+                              window.setTimeout(() => setCopiedPairwise((p) => (p === "kmeans" ? null : p)), 1800);
+                            })
+                            .catch(() => setError("Could not copy pairwise center distances in this browser."));
+                        }}
+                      >
+                        {copiedPairwise === "kmeans" ? "Copied!" : "Copy matrix"}
+                      </button>
+                    </div>
                   </div>
                   <div className="comparison-scroll">
                     <table className="confusion-table" aria-label="Pairwise K-Means centroid distances">
