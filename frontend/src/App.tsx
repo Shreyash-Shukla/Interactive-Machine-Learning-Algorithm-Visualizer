@@ -167,6 +167,7 @@ function App() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedTreePath, setCopiedTreePath] = useState(false);
+  const [copiedLeaves, setCopiedLeaves] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
@@ -2968,6 +2969,35 @@ function App() {
                 <span>Leaf summary table ({treeSummary.leaves} {treeSummary.leaves === 1 ? "leaf" : "leaves"})</span>
                 <ChevronDown size={14} />
               </summary>
+              <div className="panel-head-row" style={{ marginTop: 6, justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const leaves = collectTreeLeaves(decisionTree, xLabel, yLabel);
+                    const csv = serializeCsv(
+                      ["rule", "depth", "prediction", "winning_count", "total", "purity", "gini"],
+                      leaves.map((l) => [
+                        l.rule,
+                        l.depth,
+                        l.prediction,
+                        l.winningCount,
+                        l.total,
+                        l.purity.toFixed(4),
+                        l.impurity.toFixed(4),
+                      ]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedLeaves(true);
+                        window.setTimeout(() => setCopiedLeaves(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy leaf summary in this browser."));
+                  }}
+                >
+                  {copiedLeaves ? "Copied!" : "Copy CSV"}
+                </button>
+              </div>
               <div className="comparison-scroll">
                 <table className="comparison-table" aria-label="Decision tree leaf summary">
                   <thead>
