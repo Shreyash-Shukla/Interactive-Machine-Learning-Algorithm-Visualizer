@@ -2966,10 +2966,14 @@ function App() {
               const clsStats = naiveBayesResult.stats.find((s) => s.label === row.label);
               const zX = clsStats && classX !== null ? (classX - clsStats.meanX) / Math.sqrt(clsStats.varianceX) : null;
               const zY = clsStats && classY !== null ? (classY - clsStats.meanY) / Math.sqrt(clsStats.varianceY) : null;
+              const color = classificationColors[classes.indexOf(row.label) % classificationColors.length];
               return (
               <div className="bayes-row" key={row.label}>
-                <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: classificationColors[classes.indexOf(row.label)] }} />
+                <div className="bayes-row-head"><div className="bayes-identity"><i style={{ backgroundColor: color }} />
                   <strong>{row.label}</strong>{rank === 0 && <span className="closest-badge">Winner</span>}</div><div><span>Posterior</span><strong>{format(row.posterior * 100, 1)}%</strong></div></div>
+                <div className="importance-track" style={{ marginTop: 8 }} aria-hidden="true">
+                  <div className="importance-fill" style={{ width: `${Math.max(1, row.posterior * 100)}%`, backgroundColor: color }} />
+                </div>
                 <div className="bayes-factors">
                   <div><span>Prior</span><strong>{format(row.prior * 100, 1)}%</strong></div>
                   <div><span>{xLabel} log density{zX !== null ? ` (z=${zX >= 0 ? "+" : ""}${format(zX, 2)})` : ""}</span><strong>{format(row.logDensityX, 3)}</strong></div>
