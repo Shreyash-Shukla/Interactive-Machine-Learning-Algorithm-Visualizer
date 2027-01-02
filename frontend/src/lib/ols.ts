@@ -82,6 +82,43 @@ export function computeOlsInference(points: readonly Point[]): OlsInference | nu
   return { ...ols, n, rse, seSlope, seIntercept, tSlope, tIntercept };
 }
 
+export type LeverageSummary = {
+  threshold: number;
+  highCount: number;
+  maxLeverage: number;
+  maxIndex: number;
+};
+
+/**
+ * Compute simple linear regression hat-matrix leverage h_i = 1/n + (x_i - meanX)^2 / Sxx.
+ * Flags points with h_i > 4/n (twice the average leverage 2/n).
+ */
+export function computeLeverageSummary(points: readonly Point[]): LeverageSummary | null {
+  const n = points.length;
+  if (n < 3) return null;
+  const meanX = points.reduce((sum, p) => sum + p.x, 0) / n;
+  let sxx = 0;
+  for (const p of points) {
+    const dx = p.x - meanX;
+    sxx += dx * dx;
+  }
+  if (sxx <= 0 || !Number.isFinite(sxx)) return null;
+  const threshold = 4 / n;
+  let highCount = 0;
+  let maxLeverage = -1;
+  let maxIndex = 0;
+  for (let i = 0; i < n; i += 1) {
+    const dx = points[i].x - meanX;
+    const h = 1 / n + (dx * dx) / sxx;
+    if (h > threshold) highCount += 1;
+    if (h > maxLeverage) {
+      maxLeverage = h;
+      maxIndex = i;
+    }
+  }
+  return { threshold, highCount, maxLeverage, maxIndex };
+}
+
 export type ScalingStats = {
   meanX: number;
   stdX: number;

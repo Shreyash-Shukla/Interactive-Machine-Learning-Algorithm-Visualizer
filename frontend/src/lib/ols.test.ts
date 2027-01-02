@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOlsInference, computeOlsReference, computeScalingStats } from "./ols";
+import { computeLeverageSummary, computeOlsInference, computeOlsReference, computeScalingStats } from "./ols";
 
 describe("computeOlsReference", () => {
   it("recovers an exact linear relationship with zero MSE", () => {
@@ -76,5 +76,23 @@ describe("computeOlsReference", () => {
     expect(inf!.rse).toBeNull();
     expect(inf!.seSlope).toBeNull();
     expect(inf!.tSlope).toBeNull();
+  });
+
+  it("computes hat-matrix leverage and flags high-leverage points (> 4/n)", () => {
+    const points = [
+      { x: 0, y: 1 },
+      { x: 1, y: 2 },
+      { x: 1, y: 2 },
+      { x: 1, y: 2 },
+      { x: 1, y: 2 },
+      { x: 10, y: 11 },
+    ];
+    const lev = computeLeverageSummary(points);
+    expect(lev).not.toBeNull();
+    expect(lev!.maxIndex).toBe(5);
+    expect(lev!.threshold).toBeCloseTo(4 / 6, 10);
+    expect(lev!.highCount).toBe(1);
+    expect(lev!.maxLeverage).toBeGreaterThan(lev!.threshold);
+    expect(computeLeverageSummary([{ x: 1, y: 2 }, { x: 2, y: 3 }])).toBeNull();
   });
 });

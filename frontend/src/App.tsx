@@ -72,7 +72,7 @@ import { formatQueryCoordinate, nearestSnapshotIndex } from "./lib/chart-query";
 import { formatExperimentMarkdown, formatExperimentSummary, serializeCsv } from "./lib/export-utils";
 import { diagnosticsFromErrors, residualDiagnostics, topResiduals } from "./lib/residuals";
 import { algorithmShortcutDelta, playbackShortcutAction, shouldIgnorePlaybackKey } from "./lib/playback-shortcuts";
-import { computeOlsInference, computeScalingStats } from "./lib/ols";
+import { computeLeverageSummary, computeOlsInference, computeScalingStats } from "./lib/ols";
 import { Button } from "./components/ui/button";
 import examplesJson from "./data/examples.json";
 import clusterExamplesJson from "./data/cluster_examples.json";
@@ -473,6 +473,10 @@ function App() {
   );
   const olsReference = useMemo(
     () => (algorithm === "linear" && !selectionError ? computeOlsInference(points) : null),
+    [algorithm, selectionError, points],
+  );
+  const leverageSummary = useMemo(
+    () => (algorithm === "linear" && !selectionError ? computeLeverageSummary(points) : null),
     [algorithm, selectionError, points],
   );
   const scalingStats = useMemo(
@@ -3742,6 +3746,15 @@ function App() {
                   <strong>Within ±1 / ±2 SD</strong>
                   <span>{format(linearResidualStats.within1SdShare * 100, 0)}% / {format(linearResidualStats.within2SdShare * 100, 0)}%</span>
                 </span>
+                {leverageSummary && (
+                  <span
+                    className={leverageSummary.highCount > 0 ? "overfit-chip" : "class-balance-chip"}
+                    title={`Hat-matrix leverage hᵢ = 1/n + (xᵢ−μₓ)²/Sxx. Threshold = 4/n (${format(leverageSummary.threshold, 3)}).`}
+                  >
+                    <strong>High leverage</strong>
+                    <span>{leverageSummary.highCount} (max h={format(leverageSummary.maxLeverage, 2)})</span>
+                  </span>
+                )}
               </div>
             )}
             {largestResiduals.length > 0 && <div className="top-residuals">
