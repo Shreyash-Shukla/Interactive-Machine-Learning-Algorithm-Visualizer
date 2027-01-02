@@ -183,3 +183,31 @@ export function closestOverlappingPairs(
     y: findClosest((c) => c.meanY, (c) => c.varianceY),
   };
 }
+
+export type PriorImpactSummary = {
+  likelihoodWinner: string;
+  posteriorWinner: string;
+  logLikelihoodRatio: number;
+  priorFlipped: boolean;
+};
+
+/**
+ * Compare the top class under uniform priors (pure likelihood) vs actual priors
+ * to show whether class priors changed the Naive Bayes prediction.
+ */
+export function priorImpactSummary(evidence: readonly BayesEvidence[]): PriorImpactSummary | null {
+  if (evidence.length < 2) return null;
+  const byPosterior = [...evidence].sort((a, b) => b.posterior - a.posterior);
+  const byLikelihood = [...evidence].sort(
+    (a, b) => (b.logDensityX + b.logDensityY) - (a.logDensityX + a.logDensityY),
+  );
+  const top1 = byLikelihood[0];
+  const top2 = byLikelihood[1];
+  const llr = (top1.logDensityX + top1.logDensityY) - (top2.logDensityX + top2.logDensityY);
+  return {
+    likelihoodWinner: top1.label,
+    posteriorWinner: byPosterior[0].label,
+    logLikelihoodRatio: llr,
+    priorFlipped: top1.label !== byPosterior[0].label,
+  };
+}

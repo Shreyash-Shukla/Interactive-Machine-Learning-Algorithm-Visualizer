@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, gaussianCurveSamples, posteriorUncertainty, topTwoBayesFactor } from "./bayes-breakdown";
+import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, gaussianCurveSamples, posteriorUncertainty, priorImpactSummary, topTwoBayesFactor } from "./bayes-breakdown";
 import { classifyNaiveBayes, fitNaiveBayes } from "./naive-bayes";
 
 describe("bayesBreakdown", () => {
@@ -99,5 +99,18 @@ describe("bayesBreakdown", () => {
     expect([overlap!.y.a, overlap!.y.b]).toEqual(["B", "C"]);
     expect(overlap!.x.separation).toBeCloseTo(1, 5);
     expect(overlap!.y.separation).toBeCloseTo(0, 5);
+  });
+
+  it("detects when class priors flip the pure-likelihood prediction", () => {
+    expect(priorImpactSummary([])).toBeNull();
+    const flipped = priorImpactSummary([
+      { label: "Common", prior: 0.9, logDensityX: -1.5, logDensityY: -1.5, posterior: 0.7 },
+      { label: "Rare", prior: 0.1, logDensityX: -1.0, logDensityY: -1.0, posterior: 0.3 },
+    ]);
+    expect(flipped).not.toBeNull();
+    expect(flipped!.likelihoodWinner).toBe("Rare");
+    expect(flipped!.posteriorWinner).toBe("Common");
+    expect(flipped!.priorFlipped).toBe(true);
+    expect(flipped!.logLikelihoodRatio).toBeCloseTo(1, 10);
   });
 });

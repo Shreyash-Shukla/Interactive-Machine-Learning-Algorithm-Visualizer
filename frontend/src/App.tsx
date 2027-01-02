@@ -64,7 +64,7 @@ import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
 import { centroidPathLengths } from "./lib/centroid-paths";
 import { decisionRegions } from "./lib/decision-regions";
-import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
+import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, priorImpactSummary, topTwoBayesFactor } from "./lib/bayes-breakdown";
 import { correlationWithoutOutliers, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
 import { evaluateClassifier, findMisclassifiedPoints, sweepHyperparameter } from "./lib/classifier-eval";
 import { compareClassifiers, compareRegressors } from "./lib/compare-models";
@@ -2796,6 +2796,7 @@ function App() {
             {(() => {
               const uncertainty = posteriorUncertainty(bayesEvidence);
               const bf = topTwoBayesFactor(bayesEvidence);
+              const impact = priorImpactSummary(bayesEvidence);
               if (!uncertainty) return null;
               return (
                 <div className="convergence-strip" aria-label="Naive Bayes posterior uncertainty">
@@ -2805,6 +2806,17 @@ function App() {
                     <span className="class-balance-chip" title={`Posterior odds ratio comparing ${bf.winner} against ${bf.runnerUp}`}>
                       <strong>Odds vs {bf.runnerUp}</strong>
                       <span>{Number.isFinite(bf.oddsRatio) ? `${bf.oddsRatio >= 1000 ? ">1,000" : format(bf.oddsRatio, 1)}×` : "∞"}</span>
+                    </span>
+                  )}
+                  {impact && (
+                    <span
+                      className={impact.priorFlipped ? "overfit-chip" : "class-balance-chip"}
+                      title={impact.priorFlipped
+                        ? `Under equal priors, ${impact.likelihoodWinner} would win by log-likelihood ratio ${format(impact.logLikelihoodRatio, 2)}.`
+                        : `Pure likelihood agrees with posterior (log-likelihood ratio ${format(impact.logLikelihoodRatio, 2)}).`}
+                    >
+                      <strong>{impact.priorFlipped ? "Prior flipped" : "Equal-prior"}</strong>
+                      <span>{impact.priorFlipped ? `${impact.likelihoodWinner} → ${impact.posteriorWinner}` : `LLR ${format(impact.logLikelihoodRatio, 2)}`}</span>
                     </span>
                   )}
                   <span className="class-balance-chip"><strong>Confidence</strong><span>{uncertainty.label}</span></span>
