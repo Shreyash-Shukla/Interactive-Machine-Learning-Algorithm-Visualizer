@@ -2044,15 +2044,28 @@ function App() {
             })()}
             {polySweep.length > 0 && (() => {
               const diagnosis = diagnosePolynomialFit(polySweep, polyDegree);
+              const linearRow = polySweep.find((r) => r.degree === 1);
+              const activeRow = polySweep.find((r) => r.degree === polyDegree);
+              const vsLinearPct = polyDegree > 1 && linearRow?.cvRmse && activeRow?.cvRmse !== null && activeRow?.cvRmse !== undefined && linearRow.cvRmse > 0
+                ? ((linearRow.cvRmse - activeRow.cvRmse) / linearRow.cvRmse) * 100
+                : null;
               return (
               <>
-                {diagnosis && (
+                {(diagnosis || vsLinearPct !== null) && (
                   <div className="convergence-strip" role="status" aria-live="polite" style={{ alignItems: "center" }}>
-                    <span className={diagnosis.status === "overfitting" ? "overfit-chip" : "class-balance-chip"}>
-                      <strong>Fit check</strong>
-                      <span>{diagnosis.label}</span>
-                    </span>
-                    {diagnosis.bestDegree !== polyDegree && (
+                    {diagnosis && (
+                      <span className={diagnosis.status === "overfitting" ? "overfit-chip" : "class-balance-chip"}>
+                        <strong>Fit check</strong>
+                        <span>{diagnosis.label}</span>
+                      </span>
+                    )}
+                    {vsLinearPct !== null && (
+                      <span className="class-balance-chip" title="Held-out CV RMSE change relative to Degree 1 (linear)">
+                        <strong>vs Linear (d=1)</strong>
+                        <span>{vsLinearPct >= 0 ? `−${format(vsLinearPct, 1)}% RMSE` : `+${format(Math.abs(vsLinearPct), 1)}% RMSE`}</span>
+                      </span>
+                    )}
+                    {diagnosis && diagnosis.bestDegree !== polyDegree && (
                       <button
                         type="button"
                         className="inline-degree-btn"
