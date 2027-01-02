@@ -28,7 +28,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { ApiError, login, train, trainKMeans, trainLogistic } from "./lib/api";
+import { ApiError, checkHealth, login, train, trainKMeans, trainLogistic } from "./lib/api";
 import { numeric, parseDataset, selectedLabeledPoints, selectedPoints, validateClassificationSelection, validateSelection } from "./lib/dataset";
 import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn";
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
@@ -112,6 +112,7 @@ function App() {
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline" | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -597,6 +598,17 @@ function App() {
   }, [playing, speed, playback]);
 
   useEffect(() => {
+    if (!loginOpen) return;
+    let cancelled = false;
+    void checkHealth(4000).then((ok) => {
+      if (!cancelled) setBackendStatus(ok ? "online" : "offline");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [loginOpen]);
+
+  useEffect(() => {
     const onGlobalKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (shouldIgnorePlaybackKey(event.target, event.key)) return;
@@ -793,6 +805,7 @@ function App() {
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
         setToken(null);
+        setBackendStatus("checking");
         setLoginOpen(true);
         setLoginError("Your session expired. Please sign in again.");
       } else
@@ -1100,7 +1113,10 @@ function App() {
             <button
               className="ghost small"
               type="button"
-              onClick={() => setLoginOpen(true)}
+              onClick={() => {
+                setBackendStatus("checking");
+                setLoginOpen(true);
+              }}
             >
               <LockKeyhole size={15} /> Admin login
             </button>
@@ -5218,7 +5234,10 @@ function App() {
         open={loginOpen}
         onOpenChange={(open) => {
           setLoginOpen(open);
-          if (!open) {
+          if (open) {
+            setBackendStatus("checking");
+          } else {
+            setBackendStatus(null);
             setLoginError("");
             setPassword("");
             setShowPassword(false);
@@ -5278,6 +5297,11 @@ function App() {
             </Dialog.Close>
             <div className="dialog-foot">
               <Check size={14} /> Secure, short-lived session
+              {backendStatus && (
+                <span style={{ marginLeft: "auto", fontSize: 12, color: backendStatus === "online" ? "#4e9a81" : "var(--muted)" }}>
+                  {backendStatus === "checking" ? "Checking API…" : backendStatus === "online" ? "Backend online" : "Backend starting / offline"}
+                </span>
+              )}
             </div>
           </Dialog.Content>
         </Dialog.Portal>

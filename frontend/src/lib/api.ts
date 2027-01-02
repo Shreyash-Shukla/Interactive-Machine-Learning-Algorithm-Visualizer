@@ -77,3 +77,22 @@ export const trainLogistic = (
   epochs: number,
   token: string,
 ) => call<LogisticTraining>("/api/logistic/train", { points, learning_rate, epochs }, token);
+
+/** Lightweight reachability check for the Admin login dialog; never throws. */
+export async function checkHealth(timeoutMs = 4000): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${base}/api/health`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    if (!response.ok) return false;
+    const payload = (await response.json().catch(() => null)) as { status?: string } | null;
+    return payload?.status === "ok";
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
