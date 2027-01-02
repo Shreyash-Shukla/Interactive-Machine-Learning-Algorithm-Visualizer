@@ -183,6 +183,7 @@ function App() {
   const [copiedMatrix, setCopiedMatrix] = useState(false);
   const [copiedRoc, setCopiedRoc] = useState(false);
   const [copiedCurve, setCopiedCurve] = useState<"linear" | "logistic" | "perceptron" | "kmeans" | null>(null);
+  const [copiedResiduals, setCopiedResiduals] = useState<"linear" | "polynomial" | null>(null);
   const [matrixMode, setMatrixMode] = useState<"counts" | "percent">("counts");
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -2136,9 +2137,36 @@ function App() {
             const polyDiag = diagnosticsFromErrors(polyResiduals.map((r) => r.error));
             return (
           <section className="panel residual-panel">
-            <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
-              <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
+                <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
+              </div></div>
+              <button
+                type="button"
+                className="inline-degree-btn"
+                onClick={() => {
+                  const totalSq = polyResiduals.reduce((acc, r) => acc + r.error * r.error, 0);
+                  const csv = serializeCsv(
+                    [xLabel, "actual", "predicted", "residual", "sq_error_share"],
+                    polyResiduals.map((r) => [
+                      r.x,
+                      r.actual,
+                      r.predicted.toFixed(6),
+                      r.error.toFixed(6),
+                      totalSq > 0 ? ((r.error * r.error) / totalSq).toFixed(6) : "0",
+                    ]),
+                  );
+                  void navigator.clipboard.writeText(csv)
+                    .then(() => {
+                      setCopiedResiduals("polynomial");
+                      window.setTimeout(() => setCopiedResiduals((p) => (p === "polynomial" ? null : p)), 1800);
+                    })
+                    .catch(() => setError("Could not copy residuals in this browser."));
+                }}
+              >
+                {copiedResiduals === "polynomial" ? "Copied!" : "Copy CSV"}
+              </button>
+            </div>
             <ResidualChart points={points} snapshot={null} xLabel={xLabel} customResiduals={polyResiduals} />
             <div className="convergence-strip" aria-label="Polynomial residual diagnostics">
               <span className="class-balance-chip"><strong>Bias (mean)</strong><span>{polyDiag.mean > 0 ? "+" : ""}{format(polyDiag.mean, 3)}</span></span>
