@@ -4707,6 +4707,21 @@ function App() {
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
             {silhouette && <SilhouettePlot silhouette={silhouette} />}
+            {silhouette && silhouette.samples.length > 0 && (() => {
+              const scores = silhouette.samples.map((s) => s.score);
+              const minS = Math.min(...scores);
+              const maxS = Math.max(...scores);
+              const negCount = scores.filter((s) => s < 0).length;
+              return (
+                <div className="convergence-strip" aria-label="Silhouette score range">
+                  <span className="class-balance-chip"><strong>Silhouette range</strong><span>{format(minS, 3)} to {format(maxS, 3)}</span></span>
+                  <span className={negCount > 0 ? "overfit-chip" : "class-balance-chip"} title="Points with negative silhouette score are closer to another cluster than their own">
+                    <strong>Negative s</strong>
+                    <span>{negCount} pts</span>
+                  </span>
+                </div>
+              );
+            })()}
             {(() => {
               const pair = kmeansCentroidMatrix(points, clusterSnapshot.centroids);
               if (!pair) return null;
