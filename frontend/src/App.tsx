@@ -2007,6 +2007,22 @@ function App() {
                     {copiedEquation ? "Copied!" : "Copy equation"}
                   </button>
                 )}
+                {polyModel && linearX !== null && polyPrediction !== null && Number.isFinite(polyPrediction) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = `${xLabel} = ${format(linearX, 4)} → predicted ${yLabel} = ${format(polyPrediction, 4)} (Poly degree ${polyModel.degree}${polyAlpha > 0 ? `, Ridge λ=${polyAlpha}` : ""})`;
+                      void navigator.clipboard.writeText(text)
+                        .then(() => {
+                          setCopiedPrediction("polynomial");
+                          window.setTimeout(() => setCopiedPrediction((p) => (p === "polynomial" ? null : p)), 1800);
+                        })
+                        .catch(() => setError("Could not copy prediction in this browser."));
+                    }}
+                  >
+                    {copiedPrediction === "polynomial" ? "Copied!" : "Copy prediction"}
+                  </button>
+                )}
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
               </div>
