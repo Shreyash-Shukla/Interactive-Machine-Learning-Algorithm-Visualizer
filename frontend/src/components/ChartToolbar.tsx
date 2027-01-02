@@ -1,6 +1,6 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import type ReactEChartsCore from "echarts-for-react/esm/core";
-import { ImageDown, RotateCcw } from "lucide-react";
+import { Check, Copy, ImageDown, RotateCcw } from "lucide-react";
 import { useChartPalette } from "./ThemeContext";
 
 function sanitizeChartSlug(name: string): string {
@@ -18,9 +18,10 @@ export function ChartToolbar({
   datasetName?: string;
   resetBothAxes?: boolean;
 }) {
+  const [copiedPng, setCopiedPng] = useState(false);
   const palette = useChartPalette();
   const isLight = palette.regionMixBase[0] > 200;
-  const exportBg = isLight ? "#ffffff" : "#111216";
+  const exportBg = isLight ? "#f6f6f8" : "#131316";
   const resolvedName = datasetName
     ? `${filename}-${sanitizeChartSlug(datasetName)}`
     : filename;
@@ -54,11 +55,44 @@ export function ChartToolbar({
     link.remove();
   }
 
+  async function handleCopyPng(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    const instance = chartRef.current?.getEchartsInstance();
+    if (!instance || typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) return;
+    try {
+      const dataUrl = instance.getDataURL({
+        type: "png",
+        pixelRatio: 2,
+        backgroundColor: exportBg,
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setCopiedPng(true);
+      window.setTimeout(() => setCopiedPng(false), 1800);
+    } catch {
+      // Clipboard image write may be blocked by browser policy.
+    }
+  }
+
+  const canCopyImage = typeof ClipboardItem !== "undefined" && typeof navigator !== "undefined" && !!navigator.clipboard?.write;
+
   return (
     <div
       className="chart-reset"
       style={{ display: "inline-flex", gap: 6, padding: 0, background: "transparent", border: "none" }}
     >
+      {canCopyImage && (
+        <button
+          className="chart-reset"
+          style={{ position: "static" }}
+          type="button"
+          title="Copy chart image to clipboard"
+          aria-label="Copy chart image to clipboard"
+          onClick={(event) => void handleCopyPng(event)}
+        >
+          {copiedPng ? <Check size={14} /> : <Copy size={14} />} {copiedPng ? "Copied" : "Copy"}
+        </button>
+      )}
       <button
         className="chart-reset"
         style={{ position: "static" }}
