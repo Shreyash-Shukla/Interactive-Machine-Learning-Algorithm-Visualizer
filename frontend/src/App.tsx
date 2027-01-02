@@ -61,7 +61,7 @@ import { describeR2, summarizeConvergence } from "./lib/convergence";
 import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
-import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, kmeansVarianceBreakdown, summarizeClusters } from "./lib/cluster-stats";
 import { centroidPathLengths } from "./lib/centroid-paths";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, priorImpactSummary, topTwoBayesFactor } from "./lib/bayes-breakdown";
@@ -4565,6 +4565,15 @@ function App() {
                   <div className="convergence-strip" aria-label="K-Means convergence summary">
                     <span className="class-balance-chip"><strong>Status</strong><span>{early ? "Converged early" : "Hit max iterations"}</span></span>
                     <span className="class-balance-chip"><strong>Inertia drop</strong><span>{format(drop, 1)}% ({format(start)} → {format(end)})</span></span>
+                    {clusterSnapshot && (() => {
+                      const vb = kmeansVarianceBreakdown(points, clusterSnapshot);
+                      return vb && vb.explainedRatio !== null ? (
+                        <span className="class-balance-chip" title={`BSS ${format(vb.bss, 2)} / TSS ${format(vb.tss, 2)} (WCSS ${format(vb.wcss, 2)})`}>
+                          <strong>Explained var</strong>
+                          <span>{format(vb.explainedRatio * 100, 1)}%</span>
+                        </span>
+                      ) : null;
+                    })()}
                     {reassigned !== null && (
                       <span className="class-balance-chip" title="Points whose cluster assignment changed since the previous recorded iteration">
                         <strong>Reassigned</strong>

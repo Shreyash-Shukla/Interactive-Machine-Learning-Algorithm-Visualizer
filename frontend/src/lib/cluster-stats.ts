@@ -154,3 +154,38 @@ export function kmeansCentroidMatrix(
   }
   return { matrix, closestPair };
 }
+
+export type VarianceBreakdown = {
+  tss: number;
+  wcss: number;
+  bss: number;
+  explainedRatio: number | null;
+};
+
+/**
+ * Compute Total Sum of Squares (TSS), Within-Cluster Sum of Squares (WCSS),
+ * Between-Cluster Sum of Squares (BSS = TSS - WCSS), and explained variance (BSS / TSS)
+ * in the same scaled coordinate space used by K-Means spread diagnostics.
+ */
+export function kmeansVarianceBreakdown(
+  points: Point[],
+  snapshot: Pick<ClusterSnapshot, "centroids" | "assignments">,
+): VarianceBreakdown | null {
+  if (!points.length || snapshot.assignments.length !== points.length) return null;
+  const scale = computeAxisScales(points);
+  const meanX = points.reduce((s, p) => s + p.x, 0) / points.length;
+  const meanY = points.reduce((s, p) => s + p.y, 0) / points.length;
+  let tss = 0;
+  let wcss = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const p = points[i];
+    tss += ((p.x - meanX) / scale[0]) ** 2 + ((p.y - meanY) / scale[1]) ** 2;
+    const c = snapshot.centroids[snapshot.assignments[i]];
+    if (c) {
+      wcss += ((p.x - c[0]) / scale[0]) ** 2 + ((p.y - c[1]) / scale[1]) ** 2;
+    }
+  }
+  const bss = Math.max(0, tss - wcss);
+  const explainedRatio = tss > 0 ? Math.max(0, Math.min(1, bss / tss)) : null;
+  return { tss, wcss, bss, explainedRatio };
+}

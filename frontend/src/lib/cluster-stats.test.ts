@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCentroidDrifts, computeSilhouette, describeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./cluster-stats";
+import { computeCentroidDrifts, computeSilhouette, describeSilhouette, kmeansCentroidMatrix, kmeansVarianceBreakdown, summarizeClusters } from "./cluster-stats";
 
 describe("summarizeClusters", () => {
   it("counts assignments and measures root mean square scaled distance", () => {
@@ -59,5 +59,24 @@ describe("summarizeClusters", () => {
     expect(pair!.matrix[0][1]).toBeCloseTo(1, 10);
     expect(pair!.closestPair).toEqual({ a: 0, b: 1, distance: 1 });
     expect(kmeansCentroidMatrix(pts, [[0, 0]])).toBeNull();
+  });
+
+  it("computes WCSS, BSS, and variance explained ratio for K-Means", () => {
+    const pts = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 10, y: 10 }];
+    const exact = kmeansVarianceBreakdown(pts, {
+      centroids: [[0, 0], [10, 10]],
+      assignments: [0, 0, 1, 1],
+    });
+    expect(exact).not.toBeNull();
+    expect(exact!.wcss).toBeCloseTo(0, 10);
+    expect(exact!.bss).toBeCloseTo(exact!.tss, 10);
+    expect(exact!.explainedRatio).toBeCloseTo(1, 10);
+
+    const single = kmeansVarianceBreakdown(pts, {
+      centroids: [[5, 5]],
+      assignments: [0, 0, 0, 0],
+    });
+    expect(single!.explainedRatio).toBeCloseTo(0, 10);
+    expect(kmeansVarianceBreakdown([], { centroids: [], assignments: [] })).toBeNull();
   });
 });
