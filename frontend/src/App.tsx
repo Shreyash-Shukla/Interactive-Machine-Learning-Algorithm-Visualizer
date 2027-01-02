@@ -4093,9 +4093,31 @@ function App() {
             <section className="panel loss-panel">
               <div className="panel-head-row">
                 <div className="panel-title"><div><h3>Inertia over time</h3><span>Lower values mean points are closer to their centers ({inertiaLogScale ? "log₁₀" : "linear"} scale).</span></div></div>
-                <div className="segmented-toggle" role="group" aria-label="Inertia chart Y scale">
-                  <button type="button" aria-pressed={!inertiaLogScale} className={!inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(false)}>Linear</button>
-                  <button type="button" aria-pressed={inertiaLogScale} className={inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(true)}>Log</button>
+                <div className="panel-head-actions">
+                  {clusterTraining && (
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["iteration", "inertia"],
+                          clusterTraining.snapshots.map((s) => [s.iteration, s.inertia.toFixed(6)]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedCurve("kmeans");
+                            window.setTimeout(() => setCopiedCurve((p) => (p === "kmeans" ? null : p)), 1800);
+                          })
+                          .catch(() => setError("Could not copy inertia curve in this browser."));
+                      }}
+                    >
+                      {copiedCurve === "kmeans" ? "Copied!" : "Copy CSV"}
+                    </button>
+                  )}
+                  <div className="segmented-toggle" role="group" aria-label="Inertia chart Y scale">
+                    <button type="button" aria-pressed={!inertiaLogScale} className={!inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(false)}>Linear</button>
+                    <button type="button" aria-pressed={inertiaLogScale} className={inertiaLogScale ? "is-active" : ""} onClick={() => setInertiaLogScale(true)}>Log</button>
+                  </div>
                 </div>
               </div>
               {clusterTraining ? <LossChart stepLabel="Iteration" valueLabel="Inertia"
