@@ -3049,6 +3049,9 @@ function App() {
             {(() => {
               const purity = summarizeLeafPurity(decisionTree);
               const depthProfile = summarizeDepthProfile(decisionTree);
+              const leafSizes = collectTreeLeaves(decisionTree, xLabel, yLabel).map((l) => l.total);
+              const minLeafSize = leafSizes.length ? Math.min(...leafSizes) : null;
+              const maxLeafSize = leafSizes.length ? Math.max(...leafSizes) : null;
               const giniReduction = Math.max(0, decisionTree.impurity - purity.weightedGini);
               const totalLeaves = purity.pureLeaves + purity.mixedLeaves;
               const purePct = totalLeaves > 0 ? (purity.pureLeaves / totalLeaves) * 100 : 0;
@@ -3057,6 +3060,12 @@ function App() {
                   <div className="convergence-strip" aria-label="Leaf purity summary">
                     <span className="class-balance-chip"><strong>Pure leaves</strong><span>{purity.pureLeaves}</span></span>
                     <span className="class-balance-chip"><strong>Mixed leaves</strong><span>{purity.mixedLeaves}</span></span>
+                    {minLeafSize !== null && maxLeafSize !== null && (
+                      <span className="class-balance-chip" title="Smallest and largest training sample count across all leaves">
+                        <strong>Leaf n</strong>
+                        <span>{minLeafSize === maxLeafSize ? `${minLeafSize}` : `${minLeafSize}–${maxLeafSize}`}</span>
+                      </span>
+                    )}
                     <span className="class-balance-chip"><strong>Weighted leaf Gini</strong><span>{format(purity.weightedGini, 3)}</span></span>
                     <span className="class-balance-chip" title={`Root Gini (${format(decisionTree.impurity, 3)}) minus weighted leaf Gini (${format(purity.weightedGini, 3)})`}>
                       <strong>Gini drop</strong>
@@ -3222,6 +3231,20 @@ function App() {
             <div className="eval-class-list">
               {algorithm === "knn-class" && hyperparameterSweep && (() => {
                 const active = hyperparameterSweep.find((s) => s.value === neighbors);
+                if (!active) return null;
+                const gapPts = (active.trainAccuracy - active.accuracy) * 100;
+                return (
+                  <span
+                    className={gapPts >= 15 ? "overfit-chip" : "class-balance-chip"}
+                    title="Difference between training accuracy and held-out CV accuracy; ≥15 pts suggests overfitting"
+                  >
+                    <strong>Train {format(active.trainAccuracy * 100, 1)}%</strong>
+                    <span>gap {gapPts >= 0 ? "+" : ""}{format(gapPts, 1)} pts</span>
+                  </span>
+                );
+              })()}
+              {algorithm === "decision-tree" && hyperparameterSweep && (() => {
+                const active = hyperparameterSweep.find((s) => s.value === treeDepth);
                 if (!active) return null;
                 const gapPts = (active.trainAccuracy - active.accuracy) * 100;
                 return (
