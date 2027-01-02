@@ -2434,6 +2434,10 @@ function App() {
             </div>}
             {(() => {
               const activeNeighbors = knnResult?.neighbors ?? classResult?.neighbors ?? [];
+              const dists = activeNeighbors.map((n) => n.distance);
+              const minD = dists.length ? Math.min(...dists) : 0;
+              const maxD = dists.length ? Math.max(...dists) : 0;
+              const meanD = dists.length ? dists.reduce((s, d) => s + d, 0) / dists.length : 0;
               const exactMatches = activeNeighbors.filter((n) => n.distance === 0).length;
               const rawWeights = knnWeighting === "distance"
                 ? activeNeighbors.map((n) => (exactMatches > 0 ? (n.distance === 0 ? 1 : 0) : 1 / n.distance))
@@ -2441,6 +2445,22 @@ function App() {
               const totalWeight = rawWeights.reduce((sum, w) => sum + w, 0) || 1;
               return (
                 <>
+                  {dists.length > 0 && (
+                    <div className="convergence-strip" aria-label="Selected neighbor distance summary">
+                      <span className="class-balance-chip"><strong>Min dist</strong><span>{format(minD, 4)}</span></span>
+                      <span className="class-balance-chip"><strong>Mean dist</strong><span>{format(meanD, 4)}</span></span>
+                      <span className="class-balance-chip"><strong>Max dist</strong><span>{format(maxD, 4)}</span></span>
+                      {knnResult && (() => {
+                        const ys = knnResult.neighbors.map((n) => n.point.y);
+                        return (
+                          <span className="class-balance-chip">
+                            <strong>Neighbor {yLabel} range</strong>
+                            <span>{format(Math.min(...ys))} – {format(Math.max(...ys))}</span>
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  )}
                   <div className="neighbor-head"><span>Selected example</span><span>Distance</span><span>Contribution</span></div>
                   <ol className="neighbor-rows">{activeNeighbors.map(({ point, distance, index: pointIndex }, rank) => {
                     const share = rawWeights[rank] / totalWeight;
