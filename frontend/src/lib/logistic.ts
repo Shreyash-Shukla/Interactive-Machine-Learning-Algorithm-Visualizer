@@ -228,6 +228,29 @@ export function findBestF1Threshold(
   return best;
 }
 
+/** Find the threshold in [0.10, 0.90] (step 0.05) maximizing Youden's J = TPR - FPR. */
+export function findBestYoudenThreshold(
+  snapshot: LogisticSnapshot,
+  points: readonly LabeledPoint[],
+  classes: [string, string],
+): { threshold: number; j: number } | null {
+  let best: { threshold: number; j: number } | null = null;
+  for (let step = 10; step <= 90; step += 5) {
+    const threshold = step / 100;
+    const { tp, fp, fn, tn } = logisticConfusionMetrics(snapshot, points, classes, threshold);
+    if (tp + fn === 0 || fp + tn === 0) continue;
+    const j = tp / (tp + fn) - fp / (fp + tn);
+    if (
+      !best ||
+      j > best.j + 1e-9 ||
+      (Math.abs(j - best.j) <= 1e-9 && Math.abs(threshold - 0.5) < Math.abs(best.threshold - 0.5))
+    ) {
+      best = { threshold, j };
+    }
+  }
+  return best;
+}
+
 export type RocResult = {
   points: [number, number][];
   auc: number;

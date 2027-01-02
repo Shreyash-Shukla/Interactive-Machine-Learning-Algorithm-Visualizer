@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LogisticSnapshot } from "../types";
-import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData, sweepLogisticThresholds } from "./logistic";
+import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, findBestYoudenThreshold, logisticBoundarySegment, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sigmoidCurveData, sweepLogisticThresholds } from "./logistic";
 
 const sampleSnapshot: LogisticSnapshot = {
   epoch: 100,
@@ -126,6 +126,11 @@ describe("logistic regression helpers", () => {
     expect(best).not.toBeNull();
     expect(best!.f1).toBe(1);
     expect(best!.threshold).toBe(0.5);
+
+    const bestJ = findBestYoudenThreshold(sampleSnapshot, separable, ["No", "Yes"]);
+    expect(bestJ).not.toBeNull();
+    expect(bestJ!.j).toBeCloseTo(1, 10);
+    expect(bestJ!.threshold).toBe(0.5);
 
     expect(describeAuc(0.95)).toBe("Excellent");
     expect(describeAuc(0.82)).toBe("Good");

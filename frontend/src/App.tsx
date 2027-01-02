@@ -34,7 +34,7 @@ import { evaluateKnnRegression, predictKnn, sweepKnnRegression } from "./lib/knn
 import { classifyKnn, type KnnWeighting } from "./lib/knn-classification";
 import { centroidDistanceMatrix, classifyCentroid, fitCentroids } from "./lib/nearest-centroid";
 import { classifyNaiveBayes, fitNaiveBayes, predictNaiveBayes } from "./lib/naive-bayes";
-import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
+import { computeBrierScore, computeRocCurve, describeAuc, findBestF1Threshold, findBestYoudenThreshold, logisticConfusionMetrics, logisticDecisionRegions, predictLogistic, sigmoid, sweepLogisticThresholds } from "./lib/logistic";
 import { collectTreeLeaves, featureImportance, fitDecisionTree, formatTreeRules, predictDecisionTree, summarizeDepthProfile, summarizeLeafPurity, summarizeTree, traceTreePath } from "./lib/decision-tree";
 import { LossChart, RegressionChart, ResidualChart } from "./components/Charts";
 import { ClassificationChart, ClusterChart, KnnChart, LogisticChart } from "./components/AlgorithmCharts";
@@ -4381,6 +4381,20 @@ function App() {
                     onClick={() => setLogisticThreshold(best.threshold)}
                   >
                     Best F1 ({best.threshold.toFixed(2)} → {format(best.f1 * 100, 1)}%)
+                  </button>
+                );
+              })()}
+              {(() => {
+                const bestJ = findBestYoudenThreshold(logisticSnapshot, classPoints, [displayClasses[0], displayClasses[1]]);
+                if (!bestJ || Math.abs(bestJ.threshold - logisticThreshold) < 0.001) return null;
+                return (
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    title={`Set threshold to ${bestJ.threshold.toFixed(2)} for Youden's J = ${format(bestJ.j, 3)}`}
+                    onClick={() => setLogisticThreshold(bestJ.threshold)}
+                  >
+                    Best J ({bestJ.threshold.toFixed(2)} → {format(bestJ.j, 2)})
                   </button>
                 );
               })()}
