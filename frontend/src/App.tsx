@@ -2448,6 +2448,16 @@ function App() {
               <div className="summary-stat"><span>MAE</span><strong>{format(knnEval.mae)}</strong><small>Mean absolute error</small></div>
               <div className="summary-stat"><span>R² score</span><strong>{format(knnEval.r2, 3)}</strong><small>Held-out explained variation</small></div>
             </div>
+            <div className="convergence-strip" aria-label="KNN cross-validation residual bounds">
+              <span className="class-balance-chip" title="Mean (predicted − actual) across held-out folds; near 0 means unbiased">
+                <strong>Bias (mean err)</strong>
+                <span>{knnEval.meanError > 0 ? "+" : ""}{format(knnEval.meanError, 3)}</span>
+              </span>
+              <span className="class-balance-chip" title="Largest absolute prediction error across held-out folds">
+                <strong>Max |err|</strong>
+                <span>{format(knnEval.maxError, 3)}</span>
+              </span>
+            </div>
             {knnSweep.length > 1 && <KnnSweepChart rows={knnSweep} activeK={neighbors} onSelect={setNeighbors} />}
           </section>}
 

@@ -39,6 +39,8 @@ describe("KNN regression", () => {
     expect(evalResult!.evaluated).toBe(5);
     expect(evalResult!.rmse).toBeGreaterThan(0);
     expect(evalResult!.r2).toBeLessThan(1);
+    expect(evalResult!.maxError).toBeGreaterThanOrEqual(evalResult!.mae);
+    expect(Number.isFinite(evalResult!.meanError)).toBe(true);
 
     const sweep = sweepKnnRegression(line, [1, 3, 5, 7]);
     expect(sweep.map((row) => row.k)).toEqual([1, 3]);

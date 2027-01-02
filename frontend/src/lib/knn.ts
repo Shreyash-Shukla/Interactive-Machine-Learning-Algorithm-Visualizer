@@ -70,6 +70,8 @@ export type KnnRegressionEval = {
   rmse: number;
   mae: number;
   r2: number | null;
+  meanError: number;
+  maxError: number;
 };
 
 export type KnnSweepRow = {
@@ -109,11 +111,13 @@ export function evaluateKnnRegression(
   if (!errors.length) return null;
   const mse = errors.reduce((sum, e) => sum + e * e, 0) / errors.length;
   const mae = errors.reduce((sum, e) => sum + Math.abs(e), 0) / errors.length;
+  const meanError = errors.reduce((sum, e) => sum + e, 0) / errors.length;
+  const maxError = errors.reduce((max, e) => Math.max(max, Math.abs(e)), 0);
   const meanY = actuals.reduce((sum, y) => sum + y, 0) / actuals.length;
   const ssTot = actuals.reduce((sum, y) => sum + (y - meanY) ** 2, 0);
   const ssRes = errors.reduce((sum, e) => sum + e * e, 0);
   const r2 = ssTot > 0 ? 1 - ssRes / ssTot : null;
-  return { method, evaluated: errors.length, rmse: Math.sqrt(mse), mae, r2 };
+  return { method, evaluated: errors.length, rmse: Math.sqrt(mse), mae, r2, meanError, maxError };
 }
 
 /** Sweep held-out KNN regression RMSE/MAE/R2 across candidate K values. */
