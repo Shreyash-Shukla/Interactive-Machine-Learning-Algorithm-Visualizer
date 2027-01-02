@@ -1937,6 +1937,31 @@ function App() {
                     </span>
                   )}
                 </div>
+                <div className="cluster-share-bar" style={{ marginTop: 10 }} aria-label="Point role breakdown">
+                  {dbscanResult.coreCount > 0 && (
+                    <span
+                      title={`Core: ${dbscanResult.coreCount} (${format((dbscanResult.coreCount / dbscanResult.labels.length) * 100, 1)}%)`}
+                      style={{ width: `${(dbscanResult.coreCount / dbscanResult.labels.length) * 100}%`, backgroundColor: "#4e9a81" }}
+                    />
+                  )}
+                  {dbscanResult.borderCount > 0 && (
+                    <span
+                      title={`Border: ${dbscanResult.borderCount} (${format((dbscanResult.borderCount / dbscanResult.labels.length) * 100, 1)}%)`}
+                      style={{ width: `${(dbscanResult.borderCount / dbscanResult.labels.length) * 100}%`, backgroundColor: "#d69e2e" }}
+                    />
+                  )}
+                  {dbscanResult.noiseCount > 0 && (
+                    <span
+                      title={`Noise: ${dbscanResult.noiseCount} (${format((dbscanResult.noiseCount / dbscanResult.labels.length) * 100, 1)}%)`}
+                      style={{ width: `${(dbscanResult.noiseCount / dbscanResult.labels.length) * 100}%`, backgroundColor: "var(--muted)" }}
+                    />
+                  )}
+                </div>
+                <div className="cluster-share-legend">
+                  <span><i style={{ backgroundColor: "#4e9a81" }} /> Core: {format((dbscanResult.coreCount / dbscanResult.labels.length) * 100, 0)}%</span>
+                  <span><i style={{ backgroundColor: "#d69e2e" }} /> Border: {format((dbscanResult.borderCount / dbscanResult.labels.length) * 100, 0)}%</span>
+                  <span><i style={{ backgroundColor: "var(--muted)" }} /> Noise: {format((dbscanResult.noiseCount / dbscanResult.labels.length) * 100, 0)}%</span>
+                </div>
               </div>
             )}
             {dbscanKDistances.length > 0 && (
