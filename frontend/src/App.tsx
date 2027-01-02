@@ -4997,7 +4997,10 @@ function App() {
               <div className="panel-title">
                 <div>
                   <h3>Dataset profile</h3>
-                  <span>{datasetSummary.count} usable observations · {xLabel} and {yLabel} summary</span>
+                  <span>
+                    {datasetSummary.count} usable observations · {xLabel} and {yLabel} summary
+                    {datasetSummary.duplicateCount > 0 ? ` · ${datasetSummary.duplicateCount} duplicate (X, Y)` : ""}
+                  </span>
                 </div>
               </div>
               <button

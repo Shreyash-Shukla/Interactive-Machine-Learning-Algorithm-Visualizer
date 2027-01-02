@@ -20,6 +20,7 @@ export type DatasetSummary = {
   x: AxisStats;
   y: AxisStats;
   correlation: number | null;
+  duplicateCount: number;
   classCounts: ClassBalance[] | null;
 };
 
@@ -101,7 +102,15 @@ export function summarizeDataset(points: readonly (Point | LabeledPoint)[]): Dat
     }));
   }
 
-  return { count: points.length, x, y, correlation, classCounts };
+  const seen = new Set<string>();
+  let duplicateCount = 0;
+  for (const p of points) {
+    const key = `${p.x}|${p.y}`;
+    if (seen.has(key)) duplicateCount += 1;
+    else seen.add(key);
+  }
+
+  return { count: points.length, x, y, correlation, duplicateCount, classCounts };
 }
 
 /** Describe distribution asymmetry from population skewness. */

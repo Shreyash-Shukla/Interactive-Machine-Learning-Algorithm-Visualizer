@@ -43,6 +43,7 @@ describe("summarizeDataset", () => {
     expect(positive?.y.kurtosis).toBeCloseTo(-1.5, 10);
     expect(positive?.y.cv).toBeCloseTo(Math.sqrt(8 / 3) / 5, 10);
     expect(positive?.correlation).toBeCloseTo(1, 6);
+    expect(positive?.duplicateCount).toBe(0);
     expect(positive?.classCounts).toBeNull();
     expect(describeCorrelation(positive!.correlation)).toBe("Strong positive");
 
@@ -109,5 +110,15 @@ describe("summarizeDataset", () => {
     expect(bins.reduce((sum, b) => sum + b.count, 0)).toBe(8);
     expect(computeHistogram([5, 5, 5])).toEqual([{ start: 5, end: 5, count: 3 }]);
     expect(computeHistogram([])).toEqual([]);
+  });
+
+  it("counts duplicate (X, Y) coordinate pairs accurately", () => {
+    const dup = summarizeDataset([
+      { x: 1, y: 2 },
+      { x: 1, y: 2 },
+      { x: 1, y: 2 },
+      { x: 3, y: 4 },
+    ]);
+    expect(dup?.duplicateCount).toBe(2);
   });
 });
