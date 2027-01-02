@@ -62,6 +62,7 @@ import { algorithmGuides } from "./lib/algorithm-guides";
 import { computeKMeansElbow, suggestElbowK } from "./lib/kmeans-elbow";
 import { classificationColors, clusterColors } from "./lib/chartColors";
 import { computeCentroidDrifts, computeSilhouette, kmeansCentroidMatrix, summarizeClusters } from "./lib/cluster-stats";
+import { centroidPathLengths } from "./lib/centroid-paths";
 import { decisionRegions } from "./lib/decision-regions";
 import { bayesBreakdown, closestOverlappingPairs, fisherSeparation, posteriorUncertainty, topTwoBayesFactor } from "./lib/bayes-breakdown";
 import { correlationWithoutOutliers, describeCorrelation, describeSkewness, findTukeyOutliers, summarizeDataset } from "./lib/dataset-stats";
@@ -236,6 +237,12 @@ function App() {
   const centroidDrifts = useMemo(
     () => (clusterTraining?.snapshots.length && clusterSnapshot
       ? computeCentroidDrifts(points, clusterTraining.snapshots[0], clusterSnapshot)
+      : []),
+    [points, clusterTraining, clusterSnapshot],
+  );
+  const centroidTotalPaths = useMemo(
+    () => (clusterTraining?.snapshots.length && clusterSnapshot
+      ? centroidPathLengths(points, clusterTraining.snapshots, clusterSnapshot.iteration)
       : []),
     [points, clusterTraining, clusterSnapshot],
   );
@@ -4047,14 +4054,18 @@ function App() {
                 ))}
               </div>
             </div>}
-            <div className="cluster-stat-head with-drift"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Drift</span><span>Silhouette</span></div>
+            <div className="cluster-stat-head with-drift"><span>Cluster and center</span><span>Points</span><span>RMS spread</span><span>Drift (path)</span><span>Silhouette</span></div>
             <div className="cluster-stat-rows">{clusterStats.map(({ group, count, rmsSpread }) => <div className="cluster-stat-row with-drift" key={group}>
               <div className="cluster-identity"><i style={{ backgroundColor: clusterColors[group] }} />
                 <div><strong>Cluster {group + 1}</strong><small>Center ({format(clusterSnapshot.centroids[group][0])}, {format(clusterSnapshot.centroids[group][1])})</small></div>
               </div>
               <strong>{count}</strong>
               <strong>{rmsSpread === null ? "—" : format(rmsSpread, 3)}</strong>
-              <strong>{centroidDrifts[group] === null || centroidDrifts[group] === undefined ? "—" : format(centroidDrifts[group], 3)}</strong>
+              <strong title="Net displacement (cumulative path length) in scaled units">
+                {centroidDrifts[group] === null || centroidDrifts[group] === undefined
+                  ? "—"
+                  : `${format(centroidDrifts[group], 3)}${centroidTotalPaths[group] !== undefined ? ` (${format(centroidTotalPaths[group], 3)})` : ""}`}
+              </strong>
               <strong>{silhouette?.perCluster[group] === null || silhouette?.perCluster[group] === undefined ? "—" : format(silhouette.perCluster[group], 3)}</strong>
             </div>)}</div>
             {silhouette && <SilhouettePlot silhouette={silhouette} />}
