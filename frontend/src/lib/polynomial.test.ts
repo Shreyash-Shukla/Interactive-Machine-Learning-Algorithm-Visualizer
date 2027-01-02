@@ -35,6 +35,8 @@ describe("polynomial regression", () => {
     expect(sweep[1].cvRmse!).toBeLessThan(sweep[0].cvRmse!);
     expect(sweep[1].adjR2!).toBeGreaterThan(sweep[0].adjR2!);
     expect(sweep[1].aic!).toBeLessThan(sweep[0].aic!);
+    expect(sweep[1].bic!).toBeLessThan(sweep[0].bic!);
+    expect(sweep[1].bic!).toBeGreaterThan(sweep[1].aic!); // ln(12) > 2
   });
 
   it("returns null for insufficient points or constant X", () => {
@@ -75,10 +77,10 @@ describe("polynomial regression", () => {
 
   it("diagnoses best, underfitting, and overfitting degrees from CV RMSE", () => {
     const rows = [
-      { degree: 1, trainRmse: 8, cvRmse: 9, adjR2: 0.4, aic: 50 },
-      { degree: 2, trainRmse: 2, cvRmse: 2.2, adjR2: 0.9, aic: 25 },
-      { degree: 3, trainRmse: 1.9, cvRmse: 3.1, adjR2: 0.88, aic: 27 },
-      { degree: 4, trainRmse: 1.2, cvRmse: 5.5, adjR2: 0.85, aic: 29 },
+      { degree: 1, trainRmse: 8, cvRmse: 9, adjR2: 0.4, aic: 50, bic: 51 },
+      { degree: 2, trainRmse: 2, cvRmse: 2.2, adjR2: 0.9, aic: 25, bic: 26 },
+      { degree: 3, trainRmse: 1.9, cvRmse: 3.1, adjR2: 0.88, aic: 27, bic: 29 },
+      { degree: 4, trainRmse: 1.2, cvRmse: 5.5, adjR2: 0.85, aic: 29, bic: 32 },
     ];
     expect(diagnosePolynomialFit(rows, 2)?.status).toBe("best");
     expect(diagnosePolynomialFit(rows, 1)?.status).toBe("underfitting");

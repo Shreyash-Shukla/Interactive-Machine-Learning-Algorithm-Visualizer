@@ -2086,7 +2086,7 @@ function App() {
                 )}
                 <PolynomialSweepChart rows={polySweep} activeDegree={polyDegree} onSelect={setPolyDegree} />
                 <div className="comparison-scroll"><table className="comparison-table" aria-label="Polynomial degree comparison">
-              <thead><tr><th scope="col">Degree</th><th scope="col">Train RMSE</th><th scope="col">CV RMSE</th><th scope="col">Adj R²</th><th scope="col">AIC</th></tr></thead>
+              <thead><tr><th scope="col">Degree</th><th scope="col">Train RMSE</th><th scope="col">CV RMSE</th><th scope="col">Adj R²</th><th scope="col">AIC</th><th scope="col">BIC</th></tr></thead>
               <tbody>{polySweep.map((row) => (
                 <tr key={row.degree}>
                   <th scope="row">
@@ -2098,6 +2098,7 @@ function App() {
                   <td>{row.cvRmse === null ? "—" : format(row.cvRmse)}</td>
                   <td>{row.adjR2 === null ? "—" : format(row.adjR2, 3)}</td>
                   <td>{row.aic === null ? "—" : format(row.aic, 1)}</td>
+                  <td>{row.bic === null ? "—" : format(row.bic, 1)}</td>
                 </tr>
               ))}</tbody>
             </table></div>

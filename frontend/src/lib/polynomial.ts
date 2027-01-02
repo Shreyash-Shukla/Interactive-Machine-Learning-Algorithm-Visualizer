@@ -18,6 +18,7 @@ export type PolynomialDegreeScore = {
   cvRmse: number | null;
   adjR2: number | null;
   aic: number | null;
+  bic: number | null;
 };
 
 function solveLinearSystem(matrix: number[][], rhs: number[]): number[] | null {
@@ -183,12 +184,16 @@ export function sweepPolynomialDegrees(
     const aic = full.mse > 0 && points.length > 0
       ? points.length * Math.log(full.mse) + 2 * (degree + 1)
       : null;
+    const bic = full.mse > 0 && points.length > 1
+      ? points.length * Math.log(full.mse) + (degree + 1) * Math.log(points.length)
+      : null;
     scores.push({
       degree,
       trainRmse: full.rmse,
       cvRmse: evaluated > 0 ? Math.sqrt(sumSq / evaluated) : null,
       adjR2: adjustedR2(full.r2, points.length, degree),
       aic,
+      bic,
     });
   }
   return scores;
