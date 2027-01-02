@@ -182,6 +182,7 @@ function App() {
   const [copiedCentroidDists, setCopiedCentroidDists] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
   const [copiedRoc, setCopiedRoc] = useState(false);
+  const [copiedCurve, setCopiedCurve] = useState<"linear" | "logistic" | "perceptron" | "kmeans" | null>(null);
   const [matrixMode, setMatrixMode] = useState<"counts" | "percent">("counts");
   const [theme, setTheme] = useState<Theme>(() => loadInitialTheme());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -3657,9 +3658,36 @@ function App() {
                   <h3>{perceptronCurveMode === "mistakes" ? "Mistakes per epoch" : "Training accuracy"}</h3>
                   <span>{perceptronCurveMode === "mistakes" ? "Click the curve to inspect any recorded epoch." : "Share of training points classified correctly per epoch."}</span>
                 </div></div>
-                <div className="segmented-toggle" role="group" aria-label="Perceptron training chart metric">
-                  <button type="button" aria-pressed={perceptronCurveMode === "mistakes"} className={perceptronCurveMode === "mistakes" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("mistakes")}>Mistakes</button>
-                  <button type="button" aria-pressed={perceptronCurveMode === "accuracy"} className={perceptronCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("accuracy")}>Accuracy</button>
+                <div className="panel-head-actions">
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => {
+                      const csv = serializeCsv(
+                        ["epoch", "mistakes", "accuracy", "w1", "w2", "bias"],
+                        perceptronTraining.snapshots.map((s) => [
+                          s.epoch,
+                          s.mistakes,
+                          s.accuracy.toFixed(6),
+                          s.w1.toFixed(6),
+                          s.w2.toFixed(6),
+                          s.bias.toFixed(6),
+                        ]),
+                      );
+                      void navigator.clipboard.writeText(csv)
+                        .then(() => {
+                          setCopiedCurve("perceptron");
+                          window.setTimeout(() => setCopiedCurve((p) => (p === "perceptron" ? null : p)), 1800);
+                        })
+                        .catch(() => setError("Could not copy training curve in this browser."));
+                    }}
+                  >
+                    {copiedCurve === "perceptron" ? "Copied!" : "Copy CSV"}
+                  </button>
+                  <div className="segmented-toggle" role="group" aria-label="Perceptron training chart metric">
+                    <button type="button" aria-pressed={perceptronCurveMode === "mistakes"} className={perceptronCurveMode === "mistakes" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("mistakes")}>Mistakes</button>
+                    <button type="button" aria-pressed={perceptronCurveMode === "accuracy"} className={perceptronCurveMode === "accuracy" ? "is-active" : ""} onClick={() => setPerceptronCurveMode("accuracy")}>Accuracy</button>
+                  </div>
                 </div>
               </div>
               <LossChart stepLabel="Epoch"
