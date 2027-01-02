@@ -168,6 +168,7 @@ function App() {
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedTreePath, setCopiedTreePath] = useState(false);
   const [copiedLeaves, setCopiedLeaves] = useState(false);
+  const [copiedDepthCsv, setCopiedDepthCsv] = useState(false);
   const [copiedShortcuts, setCopiedShortcuts] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedOlsEq, setCopiedOlsEq] = useState(false);
@@ -3030,6 +3031,25 @@ function App() {
                     {copiedTreePath ? <Check size={14} /> : <Copy size={14} />} {copiedTreePath ? "Path copied" : "Copy path"}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="ghost export-button"
+                  onClick={() => {
+                    const rows = summarizeDepthProfile(decisionTree);
+                    const csv = serializeCsv(
+                      ["depth", "splits", "leaves"],
+                      rows.map((r) => [r.depth, r.splits, r.leaves]),
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedDepthCsv(true);
+                        window.setTimeout(() => setCopiedDepthCsv(false), 1800);
+                      })
+                      .catch(() => setError("Could not copy tree depth profile in this browser."));
+                  }}
+                >
+                  {copiedDepthCsv ? <Check size={14} /> : <Copy size={14} />} {copiedDepthCsv ? "Copied" : "Depth CSV"}
+                </button>
                 <button
                   type="button"
                   className="ghost export-button"
