@@ -83,6 +83,19 @@ export function DataTablePanel({
     }
   }
 
+  const isModified = query.trim().length > 0 || sortKey !== "index" || !ascending || page !== 1;
+  const filteredRange = useMemo(() => {
+    if (!query.trim() || allFiltered.length === 0) return null;
+    const xs = allFiltered.map((r) => r.x);
+    const ys = allFiltered.map((r) => r.y);
+    return {
+      minX: Math.min(...xs),
+      maxX: Math.max(...xs),
+      minY: Math.min(...ys),
+      maxY: Math.max(...ys),
+    };
+  }, [query, allFiltered]);
+
   const ariaSortFor = (col: SortKey): "ascending" | "descending" | "none" =>
     sortKey === col ? (ascending ? "ascending" : "descending") : "none";
 
@@ -120,6 +133,15 @@ export function DataTablePanel({
             {matchCount} match{matchCount === 1 ? "" : "es"}
           </span>
         )}
+        {isModified && (
+          <button
+            type="button"
+            className="inline-degree-btn"
+            onClick={() => { setQuery(""); setSortKey("index"); setAscending(true); setPage(1); }}
+          >
+            Reset view
+          </button>
+        )}
         <button
           type="button"
           className="inline-degree-btn"
@@ -129,6 +151,12 @@ export function DataTablePanel({
           <Download size={12} aria-hidden="true" /> Export {query.trim() ? `filtered (${matchCount})` : "CSV"}
         </button>
       </div>
+      {filteredRange && (
+        <div className="convergence-strip" aria-label="Filtered subset range" style={{ marginBottom: 6 }}>
+          <span className="class-balance-chip"><strong>{xLabel} range</strong><span>{fmt(filteredRange.minX)} – {fmt(filteredRange.maxX)}</span></span>
+          <span className="class-balance-chip"><strong>{yLabel} range</strong><span>{fmt(filteredRange.minY)} – {fmt(filteredRange.maxY)}</span></span>
+        </div>
+      )}
       <div className="table-scroll">
         <table className="comparison-table" aria-label="Active dataset observations">
           <thead>
