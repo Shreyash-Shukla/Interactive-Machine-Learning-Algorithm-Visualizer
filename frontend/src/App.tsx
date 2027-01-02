@@ -2025,6 +2025,9 @@ function App() {
                 )}
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
+                {polyAlpha > 0 && (
+                  <button type="button" onClick={() => setPolyAlpha(0)}>Reset λ=0</button>
+                )}
               </div>
             </div>
             <div className="column-grid">
