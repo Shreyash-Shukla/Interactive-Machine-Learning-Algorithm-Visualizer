@@ -188,6 +188,7 @@ function App() {
   const [copiedPairwise, setCopiedPairwise] = useState<"centroid" | "kmeans" | null>(null);
   const [copiedCentroidDists, setCopiedCentroidDists] = useState(false);
   const [copiedMatrix, setCopiedMatrix] = useState(false);
+  const [copiedBinaryMatrix, setCopiedBinaryMatrix] = useState<"logistic" | "perceptron" | null>(null);
   const [copiedRoc, setCopiedRoc] = useState(false);
   const [copiedCurve, setCopiedCurve] = useState<"linear" | "logistic" | "perceptron" | "kmeans" | null>(null);
   const [copiedResiduals, setCopiedResiduals] = useState<"linear" | "polynomial" | null>(null);
@@ -4335,9 +4336,32 @@ function App() {
                 <h3>Training confusion matrix</h3>
                 <span>At epoch {logisticSnapshot.epoch} · positive class: {displayClasses[1]} (threshold P ≥ {logisticThreshold.toFixed(2)})</span>
               </div></div>
-              <div className="eval-score" aria-live="polite">
-                <span>F1 score</span>
-                <strong>{logisticEval.f1 === null ? "—" : `${format(logisticEval.f1 * 100, 1)}%`}</strong>
+              <div className="panel-head-actions">
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["actual\\predicted", displayClasses[0], displayClasses[1]],
+                      [
+                        [displayClasses[0], logisticEval.tn, logisticEval.fp],
+                        [displayClasses[1], logisticEval.fn, logisticEval.tp],
+                      ],
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedBinaryMatrix("logistic");
+                        window.setTimeout(() => setCopiedBinaryMatrix((p) => (p === "logistic" ? null : p)), 1800);
+                      })
+                      .catch(() => setError("Could not copy confusion matrix in this browser."));
+                  }}
+                >
+                  {copiedBinaryMatrix === "logistic" ? "Copied!" : "Copy matrix"}
+                </button>
+                <div className="eval-score" aria-live="polite">
+                  <span>F1 score</span>
+                  <strong>{logisticEval.f1 === null ? "—" : `${format(logisticEval.f1 * 100, 1)}%`}</strong>
+                </div>
               </div>
             </div>
             <div className="threshold-row">
