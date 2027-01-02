@@ -175,6 +175,15 @@ export function LossLandscapeChart({
         renderItem: renderCell,
       },
       {
+        name: "Start (epoch 0)",
+        type: "scatter",
+        symbol: "circle",
+        symbolSize: 10,
+        data: [[snapshots[0].normalized_slope, snapshots[0].normalized_intercept]],
+        itemStyle: { color: "transparent", borderColor: palette.dataPoint, borderWidth: 2 },
+        z: 4,
+      },
+      {
         name: "Optimum (r, 0)",
         type: "scatter",
         symbol: "diamond",
