@@ -2173,11 +2173,13 @@ function App() {
           </section>}
           {algorithm === "polynomial" && polyModel && polyResiduals.length > 0 && (() => {
             const polyDiag = diagnosticsFromErrors(polyResiduals.map((r) => r.error));
+            const df = polyResiduals.length - polyModel.degree - 1;
+            const polyRse = df > 0 ? Math.sqrt((polyModel.mse * polyResiduals.length) / df) : null;
             return (
           <section className="panel residual-panel">
             <div className="panel-head-row">
               <div className="panel-title"><div><h3>Residuals (degree {polyModel.degree})</h3>
-                <span>Actual minus predicted · RMSE {format(polyModel.rmse)} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
+                <span>Actual minus predicted · RMSE {format(polyModel.rmse)}{polyRse !== null ? ` · RSE ${format(polyRse)}` : ""} · MAE {format(polyModel.mae)}. Look for curved patterns disappearing as degree fits the trend.</span>
               </div></div>
               <button
                 type="button"
