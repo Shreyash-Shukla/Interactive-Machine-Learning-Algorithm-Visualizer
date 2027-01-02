@@ -3818,6 +3818,33 @@ function App() {
                   <span>{logisticCurveMode === "loss" ? `Binary cross-entropy over epochs (${logisticLossLogScale ? "log₁₀" : "linear"} scale). Lower means better separation.` : "Share of points classified correctly at P ≥ 0.50."}</span>
                 </div></div>
                 <div className="panel-head-actions">
+                  {logisticTraining && (
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["epoch", "log_loss", "accuracy", "w1", "w2", "bias"],
+                          logisticTraining.snapshots.map((s) => [
+                            s.epoch,
+                            s.loss.toFixed(6),
+                            s.accuracy.toFixed(6),
+                            s.w1.toFixed(6),
+                            s.w2.toFixed(6),
+                            s.bias.toFixed(6),
+                          ]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedCurve("logistic");
+                            window.setTimeout(() => setCopiedCurve((p) => (p === "logistic" ? null : p)), 1800);
+                          })
+                          .catch(() => setError("Could not copy training curve in this browser."));
+                      }}
+                    >
+                      {copiedCurve === "logistic" ? "Copied!" : "Copy CSV"}
+                    </button>
+                  )}
                   {logisticCurveMode === "loss" && (
                     <div className="segmented-toggle" role="group" aria-label="Log loss chart Y scale">
                       <button type="button" aria-pressed={!logisticLossLogScale} className={!logisticLossLogScale ? "is-active" : ""} onClick={() => setLogisticLossLogScale(false)}>Linear</button>
