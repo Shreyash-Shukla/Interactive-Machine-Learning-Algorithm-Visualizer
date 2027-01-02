@@ -703,10 +703,17 @@
   .region-controls,
   .example-pills,
   .quick-presets,
+  .segmented-toggle,
+  .table-filter-row,
+  .sweep-pills,
+  .panel-head-actions,
+  .convergence-strip button,
+  .sort-btn svg,
   .chart-reset,
   .chart-hint,
   .error-banner,
   .slow-banner { display: none !important; }
+  .inline-degree-btn { text-decoration: none; }
   .workspace { display: block; max-width: none; min-height: 0; }
   .main-content { padding: 12px 0; }
   .panel { break-inside: avoid; box-shadow: none; }
