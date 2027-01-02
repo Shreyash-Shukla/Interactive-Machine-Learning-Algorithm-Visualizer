@@ -44,6 +44,44 @@ export function computeOlsReference(points: readonly Point[]): OlsLine | null {
   return { slope, intercept, mse, r2 };
 }
 
+export type OlsInference = OlsLine & {
+  n: number;
+  rse: number | null;
+  seSlope: number | null;
+  seIntercept: number | null;
+  tSlope: number | null;
+  tIntercept: number | null;
+};
+
+/**
+ * Compute closed-form OLS parameter standard errors, residual standard error (RSE),
+ * and t-statistics from scratch (requires n >= 3 for n - 2 residual degrees of freedom).
+ */
+export function computeOlsInference(points: readonly Point[]): OlsInference | null {
+  const ols = computeOlsReference(points);
+  if (!ols) return null;
+  const n = points.length;
+  if (n < 3) {
+    return { ...ols, n, rse: null, seSlope: null, seIntercept: null, tSlope: null, tIntercept: null };
+  }
+  const meanX = points.reduce((sum, p) => sum + p.x, 0) / n;
+  let sxx = 0;
+  let rss = 0;
+  for (const p of points) {
+    const dx = p.x - meanX;
+    sxx += dx * dx;
+    const err = ols.slope * p.x + ols.intercept - p.y;
+    rss += err * err;
+  }
+  if (sxx <= 0 || !Number.isFinite(sxx) || !Number.isFinite(rss)) return null;
+  const rse = Math.sqrt(rss / (n - 2));
+  const seSlope = rse / Math.sqrt(sxx);
+  const seIntercept = rse * Math.sqrt(1 / n + (meanX * meanX) / sxx);
+  const tSlope = seSlope > 0 ? ols.slope / seSlope : null;
+  const tIntercept = seIntercept > 0 ? ols.intercept / seIntercept : null;
+  return { ...ols, n, rse, seSlope, seIntercept, tSlope, tIntercept };
+}
+
 export type ScalingStats = {
   meanX: number;
   stdX: number;
