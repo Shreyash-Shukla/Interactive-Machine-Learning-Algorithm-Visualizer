@@ -3457,9 +3457,38 @@ function App() {
                     <span>Mean squared error over time ({lossLogScale ? "log₁₀" : "linear"} scale)</span>
                   </div>
                 </div>
-                <div className="segmented-toggle" role="group" aria-label="Loss chart Y scale">
-                  <button type="button" aria-pressed={!lossLogScale} className={!lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(false)}>Linear</button>
-                  <button type="button" aria-pressed={lossLogScale} className={lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(true)}>Log</button>
+                <div className="panel-head-actions">
+                  {training && (
+                    <button
+                      type="button"
+                      className="inline-degree-btn"
+                      onClick={() => {
+                        const csv = serializeCsv(
+                          ["epoch", "slope", "intercept", "mse", "mae", "r2"],
+                          training.snapshots.map((s) => [
+                            s.epoch,
+                            s.slope.toFixed(6),
+                            s.intercept.toFixed(6),
+                            s.mse.toFixed(6),
+                            s.mae.toFixed(6),
+                            s.r2 === null ? "" : s.r2.toFixed(6),
+                          ]),
+                        );
+                        void navigator.clipboard.writeText(csv)
+                          .then(() => {
+                            setCopiedCurve("linear");
+                            window.setTimeout(() => setCopiedCurve((p) => (p === "linear" ? null : p)), 1800);
+                          })
+                          .catch(() => setError("Could not copy training curve in this browser."));
+                      }}
+                    >
+                      {copiedCurve === "linear" ? "Copied!" : "Copy CSV"}
+                    </button>
+                  )}
+                  <div className="segmented-toggle" role="group" aria-label="Loss chart Y scale">
+                    <button type="button" aria-pressed={!lossLogScale} className={!lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(false)}>Linear</button>
+                    <button type="button" aria-pressed={lossLogScale} className={lossLogScale ? "is-active" : ""} onClick={() => setLossLogScale(true)}>Log</button>
+                  </div>
                 </div>
               </div>
               {training ? (
