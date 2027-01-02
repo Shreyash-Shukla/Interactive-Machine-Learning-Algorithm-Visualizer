@@ -171,6 +171,7 @@ function App() {
   const [copiedShortcuts, setCopiedShortcuts] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedOlsEq, setCopiedOlsEq] = useState(false);
+  const [copiedPrediction, setCopiedPrediction] = useState<"linear" | "polynomial" | null>(null);
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
@@ -2224,6 +2225,22 @@ function App() {
               <div className="quick-presets">
                 <button type="button" onClick={fillQueryMean}>Try mean</button>
                 <button type="button" onClick={fillQueryRandom}>Try random</button>
+                {linearX !== null && linearPrediction !== null && Number.isFinite(linearPrediction) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = `${xLabel} = ${format(linearX, 4)} → predicted ${yLabel} = ${format(linearPrediction, 4)} (Linear GD epoch ${training.total_epochs})`;
+                      void navigator.clipboard.writeText(text)
+                        .then(() => {
+                          setCopiedPrediction("linear");
+                          window.setTimeout(() => setCopiedPrediction((p) => (p === "linear" ? null : p)), 1800);
+                        })
+                        .catch(() => setError("Could not copy prediction in this browser."));
+                    }}
+                  >
+                    {copiedPrediction === "linear" ? "Copied!" : "Copy prediction"}
+                  </button>
+                )}
               </div>
             </div>
             <div className="prediction-row">
