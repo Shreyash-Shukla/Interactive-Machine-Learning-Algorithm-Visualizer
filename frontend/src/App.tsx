@@ -1842,6 +1842,23 @@ function App() {
                   onChange={(event) => setDbscanMinPts(Number(event.target.value))} />
               </div>
             </div>
+            <div className="quick-presets" role="group" aria-label="Quick compare epsilon at active MinPts" style={{ marginTop: 8, flexWrap: "wrap" }}>
+              {[0.2, 0.3, 0.4, 0.5, 0.65].map((epsVal) => {
+                const preview = runDbscan(points, epsVal, dbscanMinPts);
+                const isActive = Math.abs(dbscanEps - epsVal) < 0.005;
+                return (
+                  <button
+                    key={epsVal}
+                    type="button"
+                    aria-pressed={isActive}
+                    className={isActive ? "is-active" : ""}
+                    onClick={() => setDbscanEps(epsVal)}
+                  >
+                    ε={epsVal.toFixed(2)}: {preview.clusterCount}c / {preview.noiseCount}n
+                  </button>
+                );
+              })}
+            </div>
             <div className="quick-presets" role="group" aria-label="Quick compare MinPts at active epsilon" style={{ marginTop: 8, flexWrap: "wrap" }}>
               {[2, 3, 4, 5, 6].map((mp) => {
                 const preview = runDbscan(points, dbscanEps, mp);
