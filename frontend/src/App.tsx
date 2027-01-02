@@ -5052,7 +5052,11 @@ function App() {
               <div className="summary-stat">
                 <span>Linear correlation (r)</span>
                 <strong>{format(datasetSummary.correlation, 3)}</strong>
-                <small>{describeCorrelation(datasetSummary.correlation)}{datasetSummary.correlation !== null ? ` · r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}</small>
+                <small>
+                  {describeCorrelation(datasetSummary.correlation)}
+                  {datasetSummary.correlation !== null ? ` · r² = ${format(datasetSummary.correlation ** 2, 3)}` : ""}
+                  {datasetSummary.spearman !== null ? ` · Spearman ρ = ${format(datasetSummary.spearman, 3)}` : ""}
+                </small>
               </div>
             </div>
             {datasetSummary.classCounts && (

@@ -121,4 +121,25 @@ describe("summarizeDataset", () => {
     ]);
     expect(dup?.duplicateCount).toBe(2);
   });
+
+  it("computes Spearman rank correlation for monotonic nonlinear trends and ties", () => {
+    // y = x^3 is strictly monotonic (rho = 1) even though Pearson r < 1
+    const mono = summarizeDataset([
+      { x: 1, y: 1 },
+      { x: 2, y: 8 },
+      { x: 3, y: 27 },
+      { x: 4, y: 64 },
+      { x: 10, y: 1000 },
+    ]);
+    expect(mono?.spearman).toBeCloseTo(1, 10);
+    expect(mono!.spearman!).toBeGreaterThan(mono!.correlation!);
+
+    const tied = summarizeDataset([
+      { x: 1, y: 10 },
+      { x: 2, y: 20 },
+      { x: 2, y: 20 },
+      { x: 4, y: 5 },
+    ]);
+    expect(Number.isFinite(tied?.spearman)).toBe(true);
+  });
 });

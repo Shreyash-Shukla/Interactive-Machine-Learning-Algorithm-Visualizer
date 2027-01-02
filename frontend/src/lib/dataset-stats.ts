@@ -20,6 +20,7 @@ export type DatasetSummary = {
   x: AxisStats;
   y: AxisStats;
   correlation: number | null;
+  spearman: number | null;
   duplicateCount: number;
   classCounts: ClassBalance[] | null;
 };
@@ -60,7 +61,40 @@ function computeAxisStats(values: number[]): AxisStats {
   return { min, max, mean, std, median, q1, q3, iqr, outlierCount, skewness, kurtosis, cv };
 }
 
-/** Summarize feature ranges, dispersion, Pearson correlation, and optional class balance. */
+function computeRanks(values: readonly number[]): number[] {
+  const indexed = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const ranks = Array.from({ length: values.length }, () => 0);
+  let i = 0;
+  while (i < indexed.length) {
+    let j = i;
+    while (j + 1 < indexed.length && indexed[j + 1].v === indexed[i].v) j += 1;
+    const avgRank = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k += 1) ranks[indexed[k].i] = avgRank;
+    i = j + 1;
+  }
+  return ranks;
+}
+
+function pearson(xs: readonly number[], ys: readonly number[]): number | null {
+  if (xs.length < 2 || xs.length !== ys.length) return null;
+  const meanX = xs.reduce((s, v) => s + v, 0) / xs.length;
+  const meanY = ys.reduce((s, v) => s + v, 0) / ys.length;
+  let num = 0;
+  let sumSqX = 0;
+  let sumSqY = 0;
+  for (let i = 0; i < xs.length; i += 1) {
+    const dx = xs[i] - meanX;
+    const dy = ys[i] - meanY;
+    num += dx * dy;
+    sumSqX += dx * dx;
+    sumSqY += dy * dy;
+  }
+  const denom = Math.sqrt(sumSqX * sumSqY);
+  if (denom === 0) return null;
+  return Math.max(-1, Math.min(1, num / denom));
+}
+
+/** Summarize feature ranges, dispersion, Pearson/Spearman correlation, and optional class balance. */
 export function summarizeDataset(points: readonly (Point | LabeledPoint)[]): DatasetSummary | null {
   if (points.length === 0) return null;
   const xs = points.map((point) => point.x);
@@ -68,23 +102,8 @@ export function summarizeDataset(points: readonly (Point | LabeledPoint)[]): Dat
   const x = computeAxisStats(xs);
   const y = computeAxisStats(ys);
 
-  let correlation: number | null = null;
-  if (points.length >= 2) {
-    let numerator = 0;
-    let sumSqX = 0;
-    let sumSqY = 0;
-    for (const point of points) {
-      const dx = point.x - x.mean;
-      const dy = point.y - y.mean;
-      numerator += dx * dy;
-      sumSqX += dx * dx;
-      sumSqY += dy * dy;
-    }
-    const denominator = Math.sqrt(sumSqX * sumSqY);
-    if (denominator > 0) {
-      correlation = Math.max(-1, Math.min(1, numerator / denominator));
-    }
-  }
+  const correlation = pearson(xs, ys);
+  const spearman = points.length >= 2 ? pearson(computeRanks(xs), computeRanks(ys)) : null;
 
   const hasLabels = points.every((point): point is LabeledPoint =>
     "label" in point && typeof point.label === "string" && point.label.length > 0,
@@ -110,7 +129,7 @@ export function summarizeDataset(points: readonly (Point | LabeledPoint)[]): Dat
     else seen.add(key);
   }
 
-  return { count: points.length, x, y, correlation, duplicateCount, classCounts };
+  return { count: points.length, x, y, correlation, spearman, duplicateCount, classCounts };
 }
 
 /** Describe distribution asymmetry from population skewness. */
