@@ -4148,9 +4148,32 @@ function App() {
                 <h3>Training confusion matrix</h3>
                 <span>At epoch {perceptronSnapshot.epoch} · positive class: {displayClasses[1]} (w·x + b ≥ 0)</span>
               </div></div>
-              <div className="eval-score" aria-live="polite">
-                <span>F1 score</span>
-                <strong>{perceptronEval.f1 === null ? "—" : `${format(perceptronEval.f1 * 100, 1)}%`}</strong>
+              <div className="panel-head-actions">
+                <button
+                  type="button"
+                  className="inline-degree-btn"
+                  onClick={() => {
+                    const csv = serializeCsv(
+                      ["actual\\predicted", displayClasses[0], displayClasses[1]],
+                      [
+                        [displayClasses[0], perceptronEval.tn, perceptronEval.fp],
+                        [displayClasses[1], perceptronEval.fn, perceptronEval.tp],
+                      ],
+                    );
+                    void navigator.clipboard.writeText(csv)
+                      .then(() => {
+                        setCopiedBinaryMatrix("perceptron");
+                        window.setTimeout(() => setCopiedBinaryMatrix((p) => (p === "perceptron" ? null : p)), 1800);
+                      })
+                      .catch(() => setError("Could not copy confusion matrix in this browser."));
+                  }}
+                >
+                  {copiedBinaryMatrix === "perceptron" ? "Copied!" : "Copy matrix"}
+                </button>
+                <div className="eval-score" aria-live="polite">
+                  <span>F1 score</span>
+                  <strong>{perceptronEval.f1 === null ? "—" : `${format(perceptronEval.f1 * 100, 1)}%`}</strong>
+                </div>
               </div>
             </div>
             <div className="dataset-summary-grid">
