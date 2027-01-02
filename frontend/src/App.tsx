@@ -2557,7 +2557,7 @@ function App() {
                   </div>
                 </div>
                 <div className="neighbor-value"><small>Mean (X, Y)</small><strong>({format(row.x)}, {format(row.y)})</strong></div>
-                <div className="neighbor-value"><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
+                <div className="neighbor-value" title={`Scaled offset: Δ${xLabel} = ${format(row.scaledDeltaX, 3)}, Δ${yLabel} = ${format(row.scaledDeltaY, 3)}`}><small>Scaled distance</small><strong>{format(row.distance, 4)}</strong></div>
               </li>
               );
             })}</ol>
@@ -2574,7 +2574,7 @@ function App() {
                 <>
                   <div className="convergence-strip" aria-label="Decision margin">
                     <span className="class-balance-chip"><strong>Margin vs {centroidResult.distances[1].label}</strong><span>+{format(margin, 4)} ({format(relMargin, 1)}%)</span></span>
-                    <span className="class-balance-chip"><strong>Confidence</strong><span>{relMargin < 15 ? "Borderline query" : relMargin < 40 ? "Moderate margin" : "Clear separation"}</span></span>
+                    <span className={relMargin < 15 ? "overfit-chip" : "class-balance-chip"}><strong>Confidence</strong><span>{relMargin < 15 ? "Borderline query" : relMargin < 40 ? "Moderate margin" : "Clear separation"}</span></span>
                   </div>
                   <div className="importance-bars" aria-label="Relative inverse-distance affinity">
                     {centroidResult.distances.map((row, idx) => {
