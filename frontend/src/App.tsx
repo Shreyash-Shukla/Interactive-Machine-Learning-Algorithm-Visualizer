@@ -2405,10 +2405,22 @@ function App() {
           </section>}
 
           {(knnResult || classResult) && <section className="panel neighbor-details">
-            <div className="panel-title"><div><h3>Neighbors behind this result</h3>
-              <span>{knnResult ? "Distance is the absolute difference in X; each Y contributes equally to the average." :
-                "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
-            </div></div>
+            <div className="panel-head-row">
+              <div className="panel-title"><div><h3>Neighbors behind this result</h3>
+                <span>{knnResult ? "Distance is the absolute difference in X; each Y contributes equally to the average." :
+                  "Distance uses both features after scaling by their data ranges; each neighbor casts one vote."}</span>
+              </div></div>
+              {classResult && classResult.votes.length > 0 && (() => {
+                const isUnanimous = classResult.votes.length === 1;
+                const isTie = classResult.votes.length >= 2 && Math.abs(classResult.votes[0].weight - classResult.votes[1].weight) < 1e-9;
+                return (
+                  <span className={isTie ? "overfit-chip" : "class-balance-chip"}>
+                    <strong>Vote</strong>
+                    <span>{isUnanimous ? "Unanimous" : isTie ? "Tie-break" : "Majority"}</span>
+                  </span>
+                );
+              })()}
+            </div>
             {classResult && <div className="importance-bars" aria-label="Neighbor vote share">
               {(() => {
                 const totalWeight = classResult.votes.reduce((s, v) => s + v.weight, 0) || 1;
