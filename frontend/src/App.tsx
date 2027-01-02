@@ -168,6 +168,7 @@ function App() {
   const [copiedRules, setCopiedRules] = useState(false);
   const [copiedTreePath, setCopiedTreePath] = useState(false);
   const [copiedLeaves, setCopiedLeaves] = useState(false);
+  const [copiedShortcuts, setCopiedShortcuts] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
@@ -4834,6 +4835,33 @@ function App() {
               <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Switch to previous or next algorithm</dd></div>
               <div><dt>Click plot</dt><dd>Query a point on prediction charts or scrub a loss curve</dd></div>
             </dl>
+            <div className="panel-head-row" style={{ marginTop: 12, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="inline-degree-btn"
+                onClick={() => {
+                  const text = [
+                    "ML Lab Keyboard Shortcuts",
+                    "- Space: Play or pause training replay",
+                    "- ← / →: Step backward or forward one recorded frame",
+                    "- Shift+← / →: Jump backward or forward five recorded frames",
+                    "- Home / End: Jump to first or final snapshot",
+                    "- R: Restart playback from step 0",
+                    "- [ / ]: Switch to previous or next algorithm",
+                    "- ?: Toggle shortcuts dialog",
+                    "- Click plot: Query a point or scrub a loss/landscape curve",
+                  ].join("\n");
+                  void navigator.clipboard.writeText(text)
+                    .then(() => {
+                      setCopiedShortcuts(true);
+                      window.setTimeout(() => setCopiedShortcuts(false), 1800);
+                    })
+                    .catch(() => setError("Could not copy shortcuts in this browser."));
+                }}
+              >
+                {copiedShortcuts ? "Copied!" : "Copy cheat sheet"}
+              </button>
+            </div>
             <Dialog.Close className="dialog-close" aria-label="Close">
               <X size={18} />
             </Dialog.Close>
