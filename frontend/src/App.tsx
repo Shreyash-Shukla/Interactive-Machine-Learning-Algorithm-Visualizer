@@ -178,6 +178,7 @@ function App() {
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
   const [copiedElbow, setCopiedElbow] = useState(false);
+  const [copiedKDist, setCopiedKDist] = useState(false);
   const [copiedFormula, setCopiedFormula] = useState(false);
   const [copiedGuideMd, setCopiedGuideMd] = useState(false);
   const [copiedBenchmark, setCopiedBenchmark] = useState<"clf" | "reg" | null>(null);
@@ -1938,7 +1939,31 @@ function App() {
                 </div>
               </div>
             )}
-            {dbscanKDistances.length > 0 && <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} suggestedEps={dbscanSuggestedEps} onSelectEps={setDbscanEps} />}
+            {dbscanKDistances.length > 0 && (
+              <>
+                <div className="panel-head-row" style={{ marginTop: 10, justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => {
+                      const csv = serializeCsv(
+                        ["rank", `k${dbscanMinPts}_distance`],
+                        dbscanKDistances.map((d, i) => [i + 1, d.toFixed(6)]),
+                      );
+                      void navigator.clipboard.writeText(csv)
+                        .then(() => {
+                          setCopiedKDist(true);
+                          window.setTimeout(() => setCopiedKDist(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy k-distances in this browser."));
+                    }}
+                  >
+                    {copiedKDist ? "Copied!" : "Copy k-distances CSV"}
+                  </button>
+                </div>
+                <KDistanceChart distances={dbscanKDistances} eps={dbscanEps} minPts={dbscanMinPts} suggestedEps={dbscanSuggestedEps} onSelectEps={setDbscanEps} />
+              </>
+            )}
             {(() => {
               const rows = summarizeDbscanClusters(points, dbscanResult);
               if (!rows.length && dbscanResult.noiseCount === 0) return null;
