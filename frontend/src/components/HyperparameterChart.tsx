@@ -301,6 +301,7 @@ export function PolynomialSweepChart({
           ...(gap !== null ? [`Gap (CV − Train): <b>${gap >= 0 ? "+" : ""}${fmtNum(gap)}</b>`] : []),
           ...(row.adjR2 !== null ? [`Adj R²: <b>${fmtNum(row.adjR2)}</b>`] : []),
           ...(row.aic !== null ? [`AIC: <b>${fmtNum(row.aic)}</b>`] : []),
+          ...(row.bic !== null ? [`BIC: <b>${fmtNum(row.bic)}</b>`] : []),
         ].join("<br/>");
       },
     },
