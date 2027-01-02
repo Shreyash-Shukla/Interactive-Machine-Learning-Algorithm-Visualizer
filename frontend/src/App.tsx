@@ -170,6 +170,7 @@ function App() {
   const [copiedLeaves, setCopiedLeaves] = useState(false);
   const [copiedShortcuts, setCopiedShortcuts] = useState(false);
   const [copiedEquation, setCopiedEquation] = useState(false);
+  const [copiedOlsEq, setCopiedOlsEq] = useState(false);
   const [copiedPolyCoeffs, setCopiedPolyCoeffs] = useState(false);
   const [copiedBoundary, setCopiedBoundary] = useState(false);
   const [copiedClusters, setCopiedClusters] = useState(false);
@@ -3471,7 +3472,24 @@ function App() {
             </p>}
             {showOlsReference && olsReference && (
               <div className="top-residuals">
-                <div className="top-residuals-title">Gradient descent vs closed-form OLS optimum (epoch {snapshot.epoch})</div>
+                <div className="panel-head-row" style={{ alignItems: "center" }}>
+                  <div className="top-residuals-title" style={{ margin: 0 }}>Gradient descent vs closed-form OLS optimum (epoch {snapshot.epoch})</div>
+                  <button
+                    type="button"
+                    className="inline-degree-btn"
+                    onClick={() => {
+                      const text = equation(olsReference.slope, olsReference.intercept);
+                      void navigator.clipboard.writeText(text)
+                        .then(() => {
+                          setCopiedOlsEq(true);
+                          window.setTimeout(() => setCopiedOlsEq(false), 1800);
+                        })
+                        .catch(() => setError("Could not copy OLS equation in this browser."));
+                    }}
+                  >
+                    {copiedOlsEq ? "Copied!" : "Copy OLS equation"}
+                  </button>
+                </div>
                 <div className="comparison-scroll">
                   <table className="comparison-table" aria-label="Gradient descent versus OLS optimum">
                     <thead><tr><th scope="col">Parameter</th><th scope="col">Epoch {snapshot.epoch}</th><th scope="col">OLS optimum</th><th scope="col">Gap</th></tr></thead>
